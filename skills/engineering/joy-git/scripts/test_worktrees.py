@@ -84,6 +84,7 @@ class WorktreeTests(unittest.TestCase):
     def create_args(self, branch="task/search", **overrides):
         values = {"repo": str(self.repo), "root": str(self.root / "managed"), "branch": branch,
                   "task": "Fix search", "reason": "Keep search changes isolated",
+                  "root-reason": "Test fixture root",
                   "session": "test-session", "target": "main",
                   "cleanup-when": "adopted and no occupancy", **overrides}
         return ["create", *[item for key, value in values.items() for item in ("--" + key, value)]]
@@ -163,6 +164,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(plan["record"]["reason"], "Keep search changes isolated")
         self.assertIsNotNone(plan["record"]["created_at"])
         self.assertEqual(self.row(path)["task"], "Fix search")
+        self.assertEqual(self.row(path)["record"]["root_reason"], "Test fixture root")
         if os.name != "nt":
             self.assertEqual(self.index.stat().st_mode & 0o777, 0o600)
 
@@ -467,6 +469,25 @@ class WorktreeTests(unittest.TestCase):
         plan = self.cli(*self.create_args(root=str(self.repo / "worktrees")))
         self.assertFalse(plan["applied"])
         self.assertFalse((self.repo / "worktrees").exists())
+
+    def test_default_root_is_grouped_and_override_requires_reason(self):
+        args = self.create_args()
+        root_index = args.index("--root")
+        del args[root_index:root_index + 2]
+        reason_index = args.index("--root-reason")
+        del args[reason_index:reason_index + 2]
+        plan = self.cli(*args)
+        expected_root = self.root / ".codex" / "worktrees"
+        self.assertTrue(Path(plan["path"]).is_relative_to(expected_root))
+        self.assertEqual(Path(plan["path"]).parent.name,
+                         "repo-" + worktrees.repository(self.repo)["id"])
+        self.assertIsNone(plan["root_reason"])
+        created = self.cli(*args, "--apply")
+        self.assertEqual(created["path"], plan["path"])
+        self.assertEqual(self.row(Path(created["path"]))["record"]["session"], "test-session")
+        denied = self.cli(*self.create_args(root=str(self.root / "sibling"), **{"root-reason": ""}), ok=False)
+        self.assertIn("requires --root-reason", denied.stderr)
+        self.assertFalse((self.root / "sibling").exists())
 
     def test_git_metadata_is_not_a_destination(self):
         result = self.cli(*self.create_args(root=str(self.repo / ".git")), ok=False)

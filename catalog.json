@@ -69,7 +69,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按平台授权交付，在 Codex 工作树目录按仓库分组创建并盘点 worktree；通过 CLI 或本地网页维护台账与安全清理"
+    "summary": "按平台授权交付，通过 create --apply 在 Codex 工作树目录按仓库分组创建并登记 worktree；回读 Git 与台账，通过 CLI 或本地网页维护状态与安全清理"
   },
   {
     "name": "joy-continue",

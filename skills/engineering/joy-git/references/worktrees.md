@@ -6,7 +6,10 @@
 
 默认在当前 checkout 工作。确有隔离需要时，先查仓库协议和当前 worktree 列表，复用适合该任务的已有目录；不要为了治理改成一律新建。
 
+Agent 自建目录统一走本页 `create --apply`；它在一次受控操作中调用 Git 并登记台账。完成后执行 `list --repo`，回读 Git 路径、分支与台账任务、会话，逐项匹配创建计划；任一项缺失即报告创建未闭环并按失败恢复处理。原生 `git worktree add` 只用于脚本内部，不作为 Agent 的创建入口。
+
 - 项目或用户明确指定的位置在平台权限内优先；默认自建目录使用 `$CODEX_HOME/worktrees/<repo>-<repository-id>/<task-slug>`（未配置 `CODEX_HOME` 时为 `~/.codex/worktrees`）。这只是共用目录，JoyStack 自建目录仍由 JoyStack 登记和清理，不能当作 Codex 托管会话自动删除。家目录由环境解析，不从 cwd/工作区推断。repository-id 来自 Git common directory 指纹，避免同名仓库互撞；目录名体现任务语义。
+- 指定非默认 `--root` 时须同时传 `--root-reason`，写明项目或用户的具体位置要求；脚本在创建前拒绝缺少原因的覆盖，并把原因记入计划与台账。
 - 宿主目录保留宿主路径。已有散落目录先只读盘点，确认用途后登记；不批量搬家，不从名字、提交时间或相似 diff 推断归属。
 - 项目内位置须已被 Git 忽略；脚本检查，不自动修改或提交 `.gitignore`。Git metadata 目录不作为工作目录。
 - 任务台账在 `~/.joystack/state/worktrees.json`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。

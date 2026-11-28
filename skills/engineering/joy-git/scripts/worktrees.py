@@ -248,6 +248,7 @@ def remember(data, repo, row, args, created=False):
     entry = {**old, "id": old.get("id", str(uuid.uuid4())), "repository_id": repo["id"],
              "path": row["path"], "branch": row.get("branch"), "task": args.task,
              "reason": old.get("reason") or args.reason,
+             "root_reason": old.get("root_reason") or getattr(args, "root_reason", None),
              "session": args.session, "target": args.target, "cleanup_when": args.cleanup_when,
              "state": old.get("state", getattr(args, "state", "active"))
              if old.get("branch") == row.get("branch") else getattr(args, "state", "active"),
@@ -278,6 +279,9 @@ def create(args, index):
     # Git expands checkout shorthand such as @{-1}; check/write the same ref.
     args.branch = text(git(repo["common_dir"], "check-ref-format", "--branch", args.branch))
     root = checked_path(args.root, "worktree root")
+    default_root = managed_root().expanduser().resolve()
+    if root != default_root and not (args.root_reason or "").strip():
+        raise Error("Non-default --root requires --root-reason from the project or user")
     path = root / (slug(repo["name"]) + "-" + repo["id"]) / slug(args.slug or args.task)
     path = checked_path(path, "worktree destination")
     if path.is_relative_to(Path(repo["common_dir"])):
@@ -292,7 +296,7 @@ def create(args, index):
                 raise Error("Project-local worktree destination must already be ignored; no automatic .gitignore edit")
     plan = {"action": "create", "applied": False, "path": str(path), "branch": args.branch,
             "base_commit": base, "target": args.target, "task": args.task,
-            "reason": args.reason, "session": args.session}
+            "reason": args.reason, "root_reason": args.root_reason, "session": args.session}
     if not args.apply:
         return plan
     with locked_index(index) as data:
@@ -652,6 +656,7 @@ def parser():
             command.add_argument("--branch", required=True)
             command.add_argument("--slug")
             command.add_argument("--root", default=str(managed_root()))
+            command.add_argument("--root-reason", help="Project or user instruction for a non-default root")
             command.add_argument("--apply", action="store_true", help="Create and register; otherwise only print the plan")
         else:
             command.add_argument("--path", required=True)

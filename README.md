@@ -91,7 +91,7 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- 创建计划默认不写入；实际创建时登记任务、会话、基线、目标分支与清理条件。
+- 创建计划默认不写入；Agent 自建目录统一由 `joy-git` 的 `create --apply` 创建并登记任务、会话、基线、目标分支与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
 - 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
