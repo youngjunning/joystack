@@ -6,7 +6,7 @@
 
 默认在当前 checkout 工作。确有隔离需要时，先查仓库协议和当前 worktree 列表，复用适合该任务的已有目录；不要为了治理改成一律新建。
 
-- 项目或用户明确指定的位置在平台权限内优先；默认自建目录使用当前环境家目录下 `.joystack/worktrees/<repo>-<repository-id>/<task-slug>`。家目录由环境解析，不从 cwd/工作区推断。repository-id 来自 Git common directory 指纹，避免同名仓库互撞；目录名体现任务语义。
+- 项目或用户明确指定的位置在平台权限内优先；默认自建目录使用 `$CODEX_HOME/worktrees/<repo>-<repository-id>/<task-slug>`（未配置 `CODEX_HOME` 时为 `~/.codex/worktrees`）。这只是共用目录，JoyStack 自建目录仍由 JoyStack 登记和清理，不能当作 Codex 托管会话自动删除。家目录由环境解析，不从 cwd/工作区推断。repository-id 来自 Git common directory 指纹，避免同名仓库互撞；目录名体现任务语义。
 - 宿主目录保留宿主路径。已有散落目录先只读盘点，确认用途后登记；不批量搬家，不从名字、提交时间或相似 diff 推断归属。
 - 项目内位置须已被 Git 忽略；脚本检查，不自动修改或提交 `.gitignore`。Git metadata 目录不作为工作目录。
 - 任务台账在 `~/.joystack/state/worktrees.json`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
@@ -37,7 +37,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" list --json
 python3 "$SKILL_DIR/scripts/worktrees.py" scan --json
 ```
 
-指定 `--repo` 时只查这些仓库，可重复该参数。未指定时查台账已知仓库、当前 Git 仓库，以及 `.joystack/worktrees/<repo>-<12位仓库指纹>/<task-slug>` 分组布局；不主动发现根目录下的旧平铺目录。对每个发现的 Git worktree 通过原生 Git 找到所属仓库并列出该仓库的全部 worktree，包括根目录外的关联目录。不扫描其他磁盘位置或宿主历史；首次盘点其他仓库时显式传入获准路径。非分组目录和分组下没有 `.git` 标记的目录单列为 `unresolved_managed_paths`，不能当作已清理。报告覆盖范围及读取失败，失败不等于无 worktree。
+指定 `--repo` 时只查这些仓库，可重复该参数。未指定时查台账已知仓库、当前 Git 仓库、`$CODEX_HOME/worktrees` 下的 Codex 目录与 JoyStack 分组目录，以及旧 `.joystack/worktrees/<repo>-<12位仓库指纹>/<task-slug>` 分组目录；不主动发现旧根目录下的平铺目录。对每个发现的 Git worktree 通过原生 Git 找到所属仓库并列出该仓库的全部 worktree，包括根目录外的关联目录。不扫描其他磁盘位置或宿主历史；首次盘点其他仓库时显式传入获准路径。无法识别的受管目录单列为 `unresolved_managed_paths`，不能当作已清理。报告覆盖范围及读取失败，失败不等于无 worktree。
 
 `list` 和 `cleanup-plan` 只读。`scan` 执行同一盘点并原子写入版本化 JSON 快照，记录观察时间、覆盖范围、任务状态、Git 阻塞项及读取错误；不创建任务台账记录，也不替未知目录推断用途。再次扫描会更新快照。`--output` 可指定获准的本机快照路径。
 

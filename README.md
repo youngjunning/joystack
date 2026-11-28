@@ -78,21 +78,22 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 `joy-git` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
 
-持久运行数据默认放在**当前运行环境解析出的用户家目录下的 `.joystack`**。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
+台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
 
 ```text
 ~/.joystack/
-├── worktrees/
-│   └── <repo>-<repository-id>/<task-slug>/
 └── state/
     ├── worktrees.json
     ├── worktree-inventory.json
     └── worktrees.json.lock
+
+$CODEX_HOME/worktrees/
+└── <repo>-<repository-id>/<task-slug>/
 ```
 
 - 创建计划默认不写入；实际创建时登记任务、会话、基线、目标分支与清理条件。
-- 总览覆盖已登记、明确指定及 `.joystack/worktrees/<仓库名>-<仓库指纹>/<任务目录>` 内发现的仓库；JoyStack 创建时保证这个分组布局，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
-- 旧目录与宿主管理的 worktree 不自动搬迁或认领；目录很久未使用只能触发复查。
+- 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
+- 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
 - 可运行 `python3 skills/engineering/joy-git/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
 - 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场、移除目录并回读注销登记，保留分支。

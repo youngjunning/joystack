@@ -35,6 +35,15 @@ def global_home():
     return Path(configured).expanduser() if configured else Path.home() / ".joystack"
 
 
+def managed_root():
+    codex_home = os.environ.get("CODEX_HOME")
+    return (Path(codex_home).expanduser() if codex_home else Path.home() / ".codex") / "worktrees"
+
+
+def legacy_managed_root():
+    return global_home() / "worktrees"
+
+
 def checked_path(path, label="path"):
     resolved = Path(path).expanduser().resolve()
     if WORKSPACE is not None and not resolved.is_relative_to(WORKSPACE):
@@ -458,21 +467,33 @@ def inventory(args, index):
                 errors.append({"requested_path": absolute(path), "error": str(exc)})
     else:
         repos.update(data["repositories"])
-        root = checked_path(global_home() / "worktrees", "managed worktree root")
-        if root.exists():
+        for root, allow_host_worktrees in ((checked_path(managed_root(), "managed worktree root"), True),
+                                           (checked_path(legacy_managed_root(), "legacy worktree root"), False)):
+            if not root.exists():
+                continue
             try:
                 for group in root.iterdir():
                     if not group.is_dir():
                         continue
                     if (group / ".git").exists():
-                        continue  # Legacy flat worktree; default discovery only follows grouped layout.
-                    if not re.fullmatch(r".+-[0-9a-f]{12}", group.name):
+                        if allow_host_worktrees:
+                            try:
+                                repo = repository(group)
+                                repos[repo["id"]] = repo
+                            except (Error, OSError, subprocess.TimeoutExpired) as exc:
+                                errors.append({"requested_path": str(group), "error": str(exc)})
+                        continue  # Legacy flat worktrees remain opt-in.
+                    grouped = re.fullmatch(r".+-[0-9a-f]{12}", group.name) is not None
+                    if not grouped and not allow_host_worktrees:
                         unresolved_paths.append(str(checked_path(group, "non-grouped managed directory")))
                         continue
                     candidates = [child for child in group.iterdir() if child.is_dir()]
+                    if not candidates and not grouped:
+                        unresolved_paths.append(str(checked_path(group, "unresolved managed directory")))
                     for candidate in candidates:
                         if not (candidate / ".git").exists():
-                            unresolved_paths.append(str(checked_path(candidate, "unresolved managed directory")))
+                            if grouped:
+                                unresolved_paths.append(str(checked_path(candidate, "unresolved managed directory")))
                             continue
                         try:
                             repo = repository(candidate)
@@ -630,7 +651,7 @@ def parser():
             command.add_argument("--repo", required=True)
             command.add_argument("--branch", required=True)
             command.add_argument("--slug")
-            command.add_argument("--root", default=str(home / "worktrees"))
+            command.add_argument("--root", default=str(managed_root()))
             command.add_argument("--apply", action="store_true", help="Create and register; otherwise only print the plan")
         else:
             command.add_argument("--path", required=True)
@@ -659,13 +680,13 @@ def main():
         checked_path(global_home(), "JoyStack home")
         if args.command == "init":
             home = checked_path(global_home(), "JoyStack home")
-            checked_path(home / "worktrees", "worktree root")
+            root = checked_path(managed_root(), "worktree root")
             home.mkdir(mode=0o700, parents=True, exist_ok=True)
             with locked_index(index) as data:
-                (home / "worktrees").mkdir(mode=0o700, exist_ok=True)
+                root.mkdir(mode=0o700, parents=True, exist_ok=True)
                 if not index.exists():
                     save_json(index, data)
-            print(json.dumps({"home": str(home), "worktree_root": str(home / "worktrees"),
+            print(json.dumps({"home": str(home), "worktree_root": str(root),
                               "index": str(index), "records": len(data["worktrees"])}))
             return 0
         for key in ("task", "reason", "session", "target", "cleanup_when"):

@@ -28,6 +28,7 @@ class WorktreeTests(unittest.TestCase):
         self.index = self.root / "state" / "index.json"
         self.env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                     "GIT_TERMINAL_PROMPT": "0", "JOYSTACK_HOME": str(self.root / ".joystack"),
+                    "CODEX_HOME": str(self.root / ".codex"),
                     "GIT_CEILING_DIRECTORIES": str(self.root)}
         for name in worktrees.GIT_PATH_OVERRIDES:
             self.env.pop(name, None)
@@ -97,7 +98,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(before, (self.repo / ".git/index").read_bytes())
 
     def test_default_inventory_discovers_grouped_managed_worktrees(self):
-        managed = self.root / ".joystack" / "worktrees"
+        managed = self.root / ".codex" / "worktrees"
         grouped = self.native(name="grouped", path=managed / ("repo-" + worktrees.repository(self.repo)["id"]) / "grouped-task")
         other = self.root / "other-repo"
         self.init_repo(other)
@@ -105,23 +106,31 @@ class WorktreeTests(unittest.TestCase):
         self.run_git(other, "worktree", "add", "-b", "other-task", str(other_path), "main")
         flat_repo = self.root / "flat-only-repo"
         self.init_repo(flat_repo)
-        flat = managed / "legacy-flat"
+        flat = self.root / ".joystack/worktrees/legacy-flat"
         self.run_git(flat_repo, "worktree", "add", "-b", "flat-task", str(flat), "main")
-        unresolved = managed / "orphaned"
+        legacy_grouped = self.native(name="legacy-grouped", path=self.root / ".joystack/worktrees" /
+                                     ("repo-" + worktrees.repository(self.repo)["id"]) / "old-task")
+        host_repo = self.root / "host-repo"
+        self.init_repo(host_repo)
+        host = managed / "host-session" / "checkout"
+        self.run_git(host_repo, "worktree", "add", "--detach", str(host), "main")
+        unresolved = self.root / ".joystack/worktrees/orphaned"
         unresolved.mkdir(parents=True)
         report = self.cli("list", "--json")
         paths = {row["path"] for row in report["worktrees"]}
         self.assertIn(str(grouped), paths)
         self.assertIn(str(other_path), paths)
+        self.assertIn(str(host), paths)
+        self.assertIn(str(legacy_grouped), paths)
         self.assertNotIn(str(flat), paths)
-        self.assertEqual(len(report["repositories"]), 2)
+        self.assertEqual(len(report["repositories"]), 3)
         self.assertEqual(self.row(grouped)["state"], "unknown")
         self.assertIn(str(unresolved), report["unresolved_managed_paths"])
         self.assertEqual(report["coverage"], "known-repositories-plus-managed-root-and-current-if-git")
         self.assertFalse(self.index.exists())
 
     def test_scan_saves_observed_json_without_claiming_unknown_task(self):
-        managed = self.root / ".joystack" / "worktrees"
+        managed = self.root / ".codex" / "worktrees"
         path = self.native(name="scan-task", path=managed / ("repo-" + worktrees.repository(self.repo)["id"]) / "scan-task")
         report = self.cli("scan", "--json")
         snapshot = Path(report["snapshot_path"])
@@ -549,9 +558,10 @@ class WorktreeTests(unittest.TestCase):
         values = self.create_args()
         root_flag = values.index("--root")
         del values[root_flag:root_flag + 2]
-        with patch.dict(os.environ, {"JOYSTACK_HOME": str(self.root / ".joystack")}):
+        with patch.dict(os.environ, {"JOYSTACK_HOME": str(self.root / ".joystack"),
+                                         "CODEX_HOME": str(self.root / ".codex")}):
             args = worktrees.parser().parse_args(values)
-        self.assertEqual(Path(args.root), self.root / ".joystack/worktrees")
+        self.assertEqual(Path(args.root), self.root / ".codex/worktrees")
         self.assertFalse((self.root / ".joystack").exists())
 
     def test_init_is_idempotent_and_preserves_existing_records(self):
@@ -563,7 +573,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(first["records"], 1)
         self.assertEqual(second["records"], 1)
         self.assertEqual(self.index.read_bytes(), before)
-        self.assertTrue((self.root / ".joystack/worktrees").is_dir())
+        self.assertTrue((self.root / ".codex/worktrees").is_dir())
 
     def test_init_and_creation_use_global_defaults_without_overrides(self):
         args = self.create_args()
@@ -580,7 +590,7 @@ class WorktreeTests(unittest.TestCase):
         initialized = run("init")
         self.assertEqual(initialized["index"], str(home / "state/worktrees.json"))
         created = run(*args, "--apply")
-        self.assertTrue(Path(created["path"]).is_relative_to(home / "worktrees"))
+        self.assertTrue(Path(created["path"]).is_relative_to(self.root / ".codex/worktrees"))
         self.assertEqual(len(json.loads((home / "state/worktrees.json").read_text())["worktrees"]), 1)
         self.assertFalse(self.index.exists())
 
