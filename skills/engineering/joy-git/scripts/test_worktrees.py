@@ -252,6 +252,8 @@ class WorktreeTests(unittest.TestCase):
         self.assertTrue(path.exists())
         denied = self.cli("close", "--path", path, "--apply", ok=False)
         self.assertIn("--sessions-clear", denied.stderr)
+        unreviewed = self.cli("close", "--path", path, "--apply", "--sessions-clear", ok=False)
+        self.assertIn("requires --expected-head", unreviewed.stderr)
         with patch.object(worktrees, "occupied_cwd", return_value=False):
             result = self.cli("close", "--path", path, "--apply", "--sessions-clear",
                               "--expected-head", preview["head"],
@@ -274,9 +276,14 @@ class WorktreeTests(unittest.TestCase):
         denied = self.cli("close", "--path", path, "--apply", "--sessions-clear", ok=False)
         self.assertIn("uncommitted-or-untracked", denied.stderr)
         (path / "unsaved.txt").unlink()
+        preview = self.cli("close", "--path", path)
         with patch.object(worktrees, "occupied_cwd", return_value=True):
             args = worktrees.parser().parse_args(["--index", str(self.index), "close", "--path", str(path),
-                                                  "--apply", "--sessions-clear"])
+                                                  "--apply", "--sessions-clear",
+                                                  "--expected-head", preview["head"],
+                                                  "--expected-target-commit", preview["target_commit"],
+                                                  "--expected-task", preview["task"],
+                                                  "--expected-session", preview["session"]])
             with self.assertRaisesRegex(worktrees.Error, "A process is using"):
                 worktrees.closeout(args, self.index)
         self.assertTrue(path.exists())

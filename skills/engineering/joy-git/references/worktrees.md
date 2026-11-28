@@ -25,7 +25,7 @@
 python3 "$SKILL_DIR/scripts/worktree_web.py"
 ```
 
-命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；终端按 Ctrl+C 即停止，安装或普通 CLI 调用不会启动服务。`--no-open` 适合无图形环境或自行复制地址。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
+命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
 
 网页按仓库显示 Git 状态、用途、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 
@@ -91,7 +91,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
 2. **成果采用。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，原工作分支已接回或有明确可恢复采用路径。推送任务分支不等于合回。squash/rebase 使祖先检查不通过时单独核对采用映射；脚本保守阻塞，不自动作内容等价判断或强删。
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
-4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
+4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 
 本地分支是另一对象：开放 PR、尚未采用提交或唯一恢复入口仍需保留；只有已采用且不再被任何 worktree/任务使用时，按授权单独安全删除本地分支。没有远端分支删除授权。`git worktree prune` 仅清理失效 metadata，不清理目录；用途不明、锁定或外接盘暂不可用时不自动 prune。手工移动导致登记不一致时先检查原路径与宿主状态，按 Git repair 流程恢复，不把“不见了”当“已清理”。
 

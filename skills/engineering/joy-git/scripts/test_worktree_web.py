@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -88,6 +89,32 @@ class WebTests(unittest.TestCase):
             self.assertEqual(self.fetch(path)[0], 200)
         self.assertEqual(self.fetch("/api/close")[0], 404)
         self.assertEqual(self.fetch("/api/close", "POST", {})[0], 404)
+
+    def test_default_launcher_survives_parent_and_reuses_server(self):
+        command = [os.sys.executable, str(Path(worktree_web.__file__)), "--no-open"]
+        first = subprocess.run(command, env=self.env, cwd=self.repo, check=True,
+                               capture_output=True, text=True, timeout=10)
+        url = first.stdout.strip().split()[-1]
+        state = self.home / "state/worktree-web.json"
+        try:
+            self.assertTrue(state.exists())
+            with urlopen(url, timeout=2) as response:
+                self.assertEqual(response.status, 200)
+            second = subprocess.run(command, env=self.env, cwd=self.repo, check=True,
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(second.stdout.strip().split()[-1], url)
+            mismatch = subprocess.run([*command, "--index", str(self.index)], env=self.env,
+                                      cwd=self.repo, capture_output=True, text=True, timeout=10)
+            self.assertNotEqual(mismatch.returncode, 0)
+            self.assertIn("different options", mismatch.stderr)
+        finally:
+            subprocess.run([*command, "--stop"], env=self.env, cwd=self.repo,
+                           capture_output=True, text=True, timeout=10, check=True)
+        for _ in range(40):
+            if not state.exists():
+                break
+            time.sleep(0.05)
+        self.assertFalse(state.exists())
 
 
 if __name__ == "__main__":

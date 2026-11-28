@@ -553,6 +553,10 @@ def closeout(args, index):
             raise Error("Worktree or target changed since the reviewed closeout plan")
         if row["cleanup"] != "needs-occupancy-review":
             raise Error("Closeout blocked: " + ", ".join(row["cleanup_blockers"]))
+        if not all((args.expected_head, args.expected_target_commit,
+                    args.expected_task, args.expected_session)):
+            raise Error("Closeout requires --expected-head, --expected-target-commit, "
+                        "--expected-task and --expected-session from a reviewed preview")
         if Path.cwd().resolve().is_relative_to(Path(path)) or occupied_cwd(path):
             raise Error("A process is using this worktree as its working directory")
         # Re-read the target and worktree immediately before the native removal.

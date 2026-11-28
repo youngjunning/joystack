@@ -3,12 +3,19 @@
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
 import sys
+import threading
+import time
 from urllib.parse import parse_qs, urlsplit
+from urllib.request import Request, urlopen
+from urllib.error import URLError
 import webbrowser
+
+import worktrees
 
 
 SCRIPT = Path(__file__).with_name("worktrees.py")
@@ -80,6 +87,11 @@ def handler_for(index=None, workspace=None, token=None):
                     self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":
                 self._json(200, {"token": token})
+            elif request.path == "/api/health":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                self._json(200, {"pid": os.getpid()})
             else:
                 self._json(404, {"error": "Not found"})
 
@@ -91,6 +103,10 @@ def handler_for(index=None, workspace=None, token=None):
                 self._json(403, {"error": "Invalid session or content type"})
                 return
             command = self.path.removeprefix("/api/")
+            if command == "stop":
+                self._json(200, {"stopping": True})
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return
             if command not in ("register", "update"):
                 self._json(404, {"error": "Not found"})
                 return
@@ -122,21 +138,112 @@ def handler_for(index=None, workspace=None, token=None):
     return Handler
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--index", help="Override the default JoyStack ledger path")
-    parser.add_argument("--workspace", help="Platform-approved path boundary")
-    parser.add_argument("--no-open", action="store_true", help="Do not open the browser")
-    args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(args.index, args.workspace)) as server:
+def state_path(workspace):
+    worktrees.WORKSPACE = Path(workspace).expanduser().resolve() if workspace else None
+    worktrees.checked_path(Path.cwd(), "current working directory")
+    return worktrees.checked_path(worktrees.global_home() / "state/worktree-web.json", "web server state")
+
+
+def live_instance(state):
+    try:
+        data = json.loads(state.read_text())
+        port, token = data["port"], data["token"]
+        if not isinstance(port, int) or not 0 < port < 65536 or not isinstance(token, str):
+            return None
+        url = f"http://127.0.0.1:{port}/"
+        request = Request(url + "api/health", headers={"X-JoyStack-Token": token})
+        with urlopen(request, timeout=1) as response:
+            health = json.load(response)
+        if health.get("pid") == data.get("pid"):
+            return url, data
+    except (OSError, ValueError, KeyError, TypeError, URLError):
+        pass
+    return None
+
+
+def serve(args, state):
+    token = secrets.token_urlsafe(32)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(args.index, args.workspace, token)) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
+        state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        worktrees.save_json(state, {"pid": os.getpid(), "port": server.server_port,
+                                    "token": token, "index": args.index, "workspace": args.workspace})
         print(f"JoyStack worktree ledger: {url}", flush=True)
-        if not args.no_open:
+        if args.foreground and not args.no_open:
             webbrowser.open(url)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            try:
+                if json.loads(state.read_text()).get("pid") == os.getpid():
+                    state.unlink()
+            except (OSError, ValueError):
+                pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--index", help="Override the default JoyStack ledger path")
+    parser.add_argument("--workspace", help="Platform-approved path boundary")
+    parser.add_argument("--no-open", action="store_true", help="Do not open the browser")
+    parser.add_argument("--foreground", action="store_true", help="Keep the server in this terminal")
+    parser.add_argument("--stop", action="store_true", help="Stop this local web server")
+    parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    state = state_path(args.workspace)
+    if args.serve:
+        serve(args, state)
+        return
+    existing = live_instance(state)
+    if args.stop:
+        if not existing:
+            print("JoyStack worktree ledger is not running")
+            return
+        url, data = existing
+        request = Request(url + "api/stop", data=b"{}", method="POST",
+                          headers={"Origin": url.rstrip("/"), "Content-Type": "application/json",
+                                   "X-JoyStack-Token": data["token"]})
+        with urlopen(request, timeout=3):
+            pass
+        print("JoyStack worktree ledger stopped")
+        return
+    if existing and (existing[1].get("index") != args.index or
+                     existing[1].get("workspace") != args.workspace):
+        raise SystemExit("A JoyStack web server is already running with different options; stop it first")
+    if args.foreground and existing:
+        raise SystemExit("A JoyStack web server is already running; stop it before foreground mode")
+    if args.foreground:
+        serve(args, state)
+        return
+    if existing:
+        url = existing[0]
+    else:
+        command = [sys.executable, str(Path(__file__).resolve()), "--serve"]
+        for name in ("index", "workspace"):
+            value = getattr(args, name)
+            if value:
+                command += ["--" + name, value]
+        log = state.with_suffix(".log")
+        state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with log.open("ab") as output:
+            child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output,
+                                     stderr=subprocess.STDOUT, start_new_session=True)
+        url = None
+        for _ in range(100):
+            instance = live_instance(state)
+            if instance and instance[1]["pid"] == child.pid:
+                url = instance[0]
+                break
+            if child.poll() is not None:
+                break
+            time.sleep(0.05)
+        if not url:
+            raise SystemExit(f"JoyStack web server failed to start; see {log}")
+    print(f"JoyStack worktree ledger: {url}", flush=True)
+    if not args.no_open:
+        webbrowser.open(url)
 
 
 if __name__ == "__main__":
