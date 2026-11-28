@@ -93,7 +93,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
 4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 
-本地分支是另一对象：开放 PR、尚未采用提交或唯一恢复入口仍需保留；只有已采用且不再被任何 worktree/任务使用时，按授权单独安全删除本地分支。没有远端分支删除授权。`git worktree prune` 仅清理失效 metadata，不清理目录；用途不明、锁定或外接盘暂不可用时不自动 prune。手工移动导致登记不一致时先检查原路径与宿主状态，按 Git repair 流程恢复，不把“不见了”当“已清理”。
+本地分支是另一对象：开放 PR、尚未采用提交或唯一恢复入口仍需保留；只有已采用且不再被任何 worktree/任务使用时，按授权单独安全删除本地分支。没有远端分支删除授权。`git worktree prune` 仅清理失效 metadata，不清理目录；用途不明、锁定或外接盘暂不可用时不自动 prune。手工移动导致登记不一致时先检查原路径与宿主状态，按 Git repair 流程恢复，不把“不见了”当“已清理”。若仓库搬迁后旧台账的 common-dir 已不存在，先在新仓库修复或移除工作树并确认原目录消失，再用 `forget --path <旧工作树> --replacement-repo <新仓库>` 核验新仓库不再登记该目录并注销旧记录；此时返回 `old_common_dir_missing: true`，不声称旧仓库还可核验。
 
 ## 管理结果
 

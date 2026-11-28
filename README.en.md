@@ -92,6 +92,7 @@ Persistent runtime data defaults to **`.joystack` under the user home directory 
 - Creation plans do not write by default. Actual creation records the task, session, base commit, target branch, and cleanup conditions.
 - The inventory covers registered or explicitly selected repositories and the grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
 - Existing directories and host-managed worktrees are not automatically moved or claimed. Age alone can prompt review, not deletion.
+- After a repository move, repair linked worktrees with Git. Once a worktree is natively removed and its path is absent, `forget --replacement-repo` verifies that the new repository no longer registers it before retiring a stale record.
 - Run `python3 skills/engineering/joy-git/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
 - Cleanup plans do not delete directories. A desktop UI can claim, update, and preview through this CLI without editing the ledger itself. Actual cleanup rechecks the reviewed HEAD and target commit, adopted work, unsaved files, retention reasons, and active sessions and processes.
 

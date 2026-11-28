@@ -69,7 +69,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按平台授权交付，盘点分组 worktree；通过 CLI 或本地网页维护台账，预览并安全关闭工作树"
+    "summary": "按平台授权交付，盘点分组 worktree；通过 CLI 或本地网页维护台账，预览并安全关闭或注销旧工作树"
   },
   {
     "name": "joy-continue",

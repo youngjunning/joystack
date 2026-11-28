@@ -330,11 +330,25 @@ def mutate(args, index):
             if not entry:
                 raise Error("No task record for this path")
             repo = data["repositories"][entry["repository_id"]]
-            if (Path(path).exists() or Path(path).is_symlink()
-                    or any(r["path"] == path for r in worktrees(repo["common_dir"]))):
+            if Path(path).exists() or Path(path).is_symlink():
+                raise Error("Path still exists or Git still registers it; preserve the record")
+            common = Path(repo["common_dir"])
+            if not common.exists():
+                if not args.replacement_repo:
+                    raise Error("Old Git common-dir is missing; pass --replacement-repo to verify native removal")
+                replacement = repository(args.replacement_repo)
+                observed = worktrees(replacement["common_dir"])
+            else:
+                observed = worktrees(common)
+            if any(r["path"] == path for r in observed):
                 raise Error("Path still exists or Git still registers it; preserve the record")
             del data["worktrees"][path]
-            result = {"forgotten": path, "worktree_deleted": False}
+            if not common.exists() and not any(
+                row["repository_id"] == repo["id"] for row in data["worktrees"].values()
+            ):
+                del data["repositories"][repo["id"]]
+            result = {"forgotten": path, "worktree_deleted": False,
+                      "old_common_dir_missing": not common.exists()}
         else:
             repo, row = actual_worktree(path)
             if args.expected_head and row["head"] != args.expected_head:
@@ -632,6 +646,7 @@ def parser():
         command.add_argument("--" + key)
     command = sub.add_parser("forget", help="Remove metadata only after native Git removal and path disappearance")
     command.add_argument("--path", required=True)
+    command.add_argument("--replacement-repo", help="Required when the recorded Git common-dir moved; verify the new repository no longer registers this path")
     return cli
 
 

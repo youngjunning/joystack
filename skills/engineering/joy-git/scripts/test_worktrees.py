@@ -410,6 +410,31 @@ class WorktreeTests(unittest.TestCase):
         self.cli("forget", "--path", path, ok=False)
         self.assertTrue(moved.exists())
 
+    def test_forget_after_repository_move_and_native_removal(self):
+        path = self.native()
+        entry = self.register(path)
+        self.run_git(self.repo, "worktree", "remove", str(path))
+        data = json.loads(self.index.read_text())
+        data["repositories"][entry["repository_id"]]["common_dir"] = str(self.root / "moved-repository" / ".git")
+        self.index.write_text(json.dumps(data))
+        denied = self.cli("forget", "--path", path, ok=False)
+        self.assertIn("--replacement-repo", denied.stderr)
+        result = self.cli("forget", "--path", path, "--replacement-repo", self.repo)
+        self.assertTrue(result["old_common_dir_missing"])
+        saved = json.loads(self.index.read_text())
+        self.assertFalse(saved["worktrees"])
+        self.assertNotIn(entry["repository_id"], saved["repositories"])
+
+    def test_forget_after_repository_move_rejects_still_registered_path(self):
+        path = self.native()
+        entry = self.register(path)
+        path.rename(self.root / "moved-worktree")
+        data = json.loads(self.index.read_text())
+        data["repositories"][entry["repository_id"]]["common_dir"] = str(self.root / "old-repository" / ".git")
+        self.index.write_text(json.dumps(data))
+        denied = self.cli("forget", "--path", path, "--replacement-repo", self.repo, ok=False)
+        self.assertIn("Git still registers it", denied.stderr)
+
     def test_corrupt_index_is_not_replaced(self):
         self.index.parent.mkdir()
         self.index.write_text("corrupt original")

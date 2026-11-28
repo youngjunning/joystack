@@ -53,8 +53,24 @@ def handler_for(index=None, workspace=None, token=None):
             self.end_headers()
 
         def _json(self, status, value):
-            self._headers(status, "application/json; charset=utf-8")
-            self.wfile.write(json.dumps(value, ensure_ascii=False).encode())
+            body = json.dumps(value, ensure_ascii=False).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _discard_small_body(self):
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return
+            if 0 < size <= 16384:
+                self.rfile.read(size)
 
         def _allowed(self):
             host = self.headers.get("Host", "")
@@ -97,17 +113,21 @@ def handler_for(index=None, workspace=None, token=None):
 
         def do_POST(self):
             if not self._allowed() or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
+                self._discard_small_body()
                 self._json(403, {"error": "Invalid origin"})
                 return
             if self.headers.get("X-JoyStack-Token") != token or self.headers.get("Content-Type") != "application/json":
+                self._discard_small_body()
                 self._json(403, {"error": "Invalid session or content type"})
                 return
             command = self.path.removeprefix("/api/")
             if command == "stop":
+                self._discard_small_body()
                 self._json(200, {"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
             if command not in ("register", "update"):
+                self._discard_small_body()
                 self._json(404, {"error": "Not found"})
                 return
             try:
