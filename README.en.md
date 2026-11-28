@@ -107,14 +107,19 @@ Before updating, check the installation source, project or global scope, and any
 
 ### Installed with the Skills CLI
 
-From the original project directory, update the existing JoyStack modules:
+From the original project directory, update every JoyStack module and add newly published modules in one command:
 
 ```bash
-npx skills update -p joy-stack joy-understand joy-shape joy-build \
-  joy-test joy-verify joy-debug joy-review joy-loop joy-govern joy-git joy-continue joy-token
+npx skills add youngjunning/joystack --skill '*' -y
 ```
 
-For a global installation, use the same command with `-g` instead of `-p`. Naming the modules avoids updating unrelated suites. This updates installed, CLI-tracked modules in the selected scope. To add modules introduced upstream, rerun `skills add` in the appropriate scope and select the complete module set. Refer to the [CLI documentation](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) and `npx skills --help` for available options.
+For a global installation, use:
+
+```bash
+npx skills add youngjunning/joystack -g --skill '*' -y
+```
+
+These commands install the complete current module set from JoyStack only and overwrite existing skills with the same names. `-y` skips confirmation and uses the agents detected by the CLI. Add `-a codex` to target Codex only. Back up local customizations first, or omit `-y` to review the overwrite summary. `npx skills update -g` updates global skills from **every source**, so it is not the JoyStack-only command. See the [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md).
 
 ### Used from a source checkout
 

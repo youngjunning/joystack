@@ -108,14 +108,19 @@ $CODEX_HOME/worktrees/
 
 ### 通过 Skills CLI 安装
 
-在原项目目录更新现有 JoyStack 模块：
+在原项目目录一键更新 JoyStack 全部模块，并补装上游新增模块：
 
 ```bash
-npx skills update -p joy-stack joy-understand joy-shape joy-build \
-  joy-test joy-verify joy-debug joy-review joy-loop joy-govern joy-git joy-continue joy-token
+npx skills add youngjunning/joystack --skill '*' -y
 ```
 
-全局安装使用同一命令，将 `-p` 改为 `-g`。显式列出模块名，避免顺带更新其他套件。命令只更新选定范围内已安装、由 CLI 跟踪的模块；上游新增模块时，重新执行对应范围的 `skills add`，选择完整模块集。具体选项以 [CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)和 `npx skills --help` 为准。
+全局安装使用：
+
+```bash
+npx skills add youngjunning/joystack -g --skill '*' -y
+```
+
+这两条命令只从 JoyStack 仓库安装当前完整模块集，覆盖同名的现有安装；`-y` 跳过确认并使用 CLI 检测到的宿主。只更新 Codex 时可加 `-a codex`。有本地定制时先备份，或去掉 `-y` 查看覆盖清单。`npx skills update -g` 会更新**所有来源**的全局 Skill，不适合作为只更新 JoyStack 的命令。具体选项见 [Skills CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)。
 
 ### 从源码 checkout 使用
 
