@@ -43,7 +43,7 @@ The agent selects from the Skills available in its host. Missing modules, tools,
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | Work crosses boundaries, is underspecified, or needs verification and continuation | Selects necessary modules and keeps a shared task boundary |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, or impact are unclear | Current facts, sources, inferences, and unknowns |
-| [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, tradeoffs, or acceptance criteria are unresolved | An implementable goal, boundaries, and acceptance criteria |
+| [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, recurring workflows, tradeoffs, or acceptance criteria are unresolved | An implementable goal or workflow specification, boundaries, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
@@ -65,6 +65,8 @@ The module moved from joyally-test on November 24, 2026. Use joy-test as the ins
 ## How work is handled
 
 The November 24, 2026 [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps separate review axes, executable diagnosis, active domain modeling, module interfaces, logic/UI prototypes, primary research and architecture audits to existing modules. Research belongs to joy-understand, domain/interface/prototype decisions to joy-shape, and architecture-friction candidates to joy-govern. Design and diagrams retain their specialist owners; no retired Matt entrypoints or mandatory all-stage workflow are required.
+
+For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 
 - **Establish scope first.** Current code, configuration, and runtime state are the sources of truth. Historical summaries are pointers, not current evidence. Other tasks' files and uncommitted changes are preserved.
 - **Match checks to risk.** Small changes do not require the full suite of workflows. Behavioral changes use `joy-loop` for independent review, fixes, and reverification; unresolved important issues retain a clear blocking reason.

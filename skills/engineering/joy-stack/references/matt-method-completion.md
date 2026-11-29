@@ -17,6 +17,10 @@
 
 本记录只作来源与能力导航。调用时按名称发现对应模块，从其实际目录读取上述参考，不要求模块相邻，不从此表拼装宿主路径。
 
+## 2026-11-29：loop-me 的工作流规格方法
+
+另核对 [loop-me 固定源码](https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/in-progress/loop-me/SKILL.md) 及同版本 [MIT 许可](https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/LICENSE)。它设计反复发生的生活或工作活动；JoyStack 取其「一次运行的触发与边界、按需人审、准备好再请求决定、可实施的规格」这一方法，独立写入 joy-shape 的重复工作流设计参考。规格仍按项目已有位置保存；不要求安装上游 Skill、使用其生活笔记工作区或调用其 `/grilling` 入口，也不改变 joy-loop 的代码评审职责。文档与校验只能证明路由和边界，实际工作流效果需由目标任务验证。
+
 ## 删除范围不是“全部融合”
 
 本次可移除的独立全局入口是 codebase-design、domain-modeling、prototype、research、improve-codebase-architecture、grill-with-docs。其常用有价值分支已接入上述所有者，原宿主绑定和过度固定的默认值有意不引入，不称为上游全文或运行时的等价复制。删除前仍需核对安装来源、配套文件、调用方、替代模块、测试和恢复档案。

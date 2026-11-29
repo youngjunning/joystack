@@ -18,7 +18,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 
 - 不清楚现状、行为、历史原因或影响范围：`joy-understand`；
 - 目标、边界、术语或验收条件尚未清楚：`joy-shape`；
-- 领域建模、模块接口或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
+- 重复工作流、领域建模、模块接口或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
 - 实现一个已经清楚的改变：`joy-build`；
 - 测试策略、TDD、用例实现与运行、测试失败或 AI/Agent evals：`joy-test`；
 - 需要证明交付是否真的成立：`joy-verify`；

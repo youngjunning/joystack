@@ -44,7 +44,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 任务跨边界、目标模糊或需要验证与续接 | 选择必要模块，保持共同任务边界 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因或影响范围 | 当前事实、来源、推断与未知项 |
-| [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、取舍或验收尚未明确 | 可实施的目标、边界与验收条件 |
+| [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、重复工作流、取舍或验收尚未明确 | 可实施的目标、工作流规格、边界与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
@@ -66,6 +66,8 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 ## 工作方式与边界
 
 2026-11-24 的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、可运行诊断、主动领域建模、深模块接口、逻辑/UI 原型、一手研究和架构体检接入既有模块。用户仍直接描述任务：事实研究交 joy-understand，领域/接口/原型交 joy-shape，架构摩擦候选交 joy-govern；视觉与图表由专业 Skill 主导，不要求安装 Matt 原入口或按固定流程全部运行。
+
+需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码变更的独立评审闭环。
 
 - **先确定任务范围。** 当前代码、配置与运行状态是事实来源，历史摘要只作定位线索。其他任务的文件和未提交改动保持原样。
 - **按风险选择检查。** 简单修改不强制走完整套流程；实质行为改动按 `joy-loop` 进行独立评审、修正与复验，重要问题未解决时保留阻塞原因。
