@@ -37,6 +37,8 @@ npx skills add youngjunning/joystack -g
 
 Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
 
+计划、原型和代码变更可以接受定位到具体产物版本的人工批注。批注默认异步：没有反馈时继续已有授权的工作；需要人决定的具体步骤才等待。批注入口由宿主或产品提供，JoyStack 负责将反馈交给对应工程模块处理并复验，详情见[审阅契约](skills/engineering/joy-stack/references/plannotator-integration.md)。
+
 ## 工程能力
 
 | 模块 | 何时使用 | 主要结果 |
