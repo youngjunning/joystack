@@ -34,7 +34,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 | Verify | 主张与风险 | 已执行证据、覆盖盲点与目标环境待验项 |
 | Debug | 可观察异常 | 已复现事实、已排除假设、根因与回归保护 |
 | Review | 变更与原目标 | 范围/契约/维护性问题及证据 |
-| Loop | 已初步验证的任务 diff、独立评审结论与轮次预算 | finding ledger、最新验证证据，以及当前 diff 的 APPROVE 或有证据的 BLOCKED |
+| Loop | 已初步验证的代码 diff，或提交前的安全敏感平台配置对照；独立评审结论与轮次预算 | finding ledger、最新验证证据，以及当前变更集的 APPROVE 或有证据的 BLOCKED；预提交批准不代表配置生效 |
 | Govern | 仓库文档、测试、规则与 Git 卫生事实 | 分级治理清单、确定性检查候选；worktree 管理交给 Git Delivery |
 | Git Delivery & Worktrees | 任务改动、验证证据、项目交付规则或 worktree 管理请求 | Git 交付与提交/远端/PR 证据；位置、任务用途、状态、保留原因、清理条件和实际处置结果 |
 | Continue | 已确认状态 | 可续接摘要、仍有效的决定与下一步条件 |

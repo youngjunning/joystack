@@ -57,7 +57,7 @@
     "name": "joy-loop",
     "category": "engineering",
     "path": "skills/engineering/joy-loop",
-    "summary": "以当前基线、轮次与时间预算协调独立评审、最小修正、复验和终止确认"
+    "summary": "对行为代码和安全敏感平台配置，以固定变更集、轮次与时间预算协调独立评审、修正及复验"
   },
   {
     "name": "joy-govern",

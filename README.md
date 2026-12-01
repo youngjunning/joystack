@@ -50,7 +50,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败或性能回退 | 复现、根因、修复与回归保护 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
-| [joy-loop](skills/engineering/joy-loop/SKILL.md) | 实质行为改动需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
+| [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、规则或 Git 卫生需要治理 | 有证据的治理清单与最小处置建议 |
 | [joy-git](skills/engineering/joy-git/SKILL.md) | 提交、推送、PR、合并或 worktree 管理 | Git 交付事实及任务目录的生命周期状态 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息 |
@@ -67,10 +67,10 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 2026-11-24 的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、可运行诊断、主动领域建模、深模块接口、逻辑/UI 原型、一手研究和架构体检接入既有模块。用户仍直接描述任务：事实研究交 joy-understand，领域/接口/原型交 joy-shape，架构摩擦候选交 joy-govern；视觉与图表由专业 Skill 主导，不要求安装 Matt 原入口或按固定流程全部运行。
 
-需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码变更的独立评审闭环。
+需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
 
 - **先确定任务范围。** 当前代码、配置与运行状态是事实来源，历史摘要只作定位线索。其他任务的文件和未提交改动保持原样。
-- **按风险选择检查。** 简单修改不强制走完整套流程；实质行为改动按 `joy-loop` 进行独立评审、修正与复验，重要问题未解决时保留阻塞原因。
+- **按风险选择检查。** 简单修改不强制走完整套流程；代码行为改动和安全敏感平台配置按 `joy-loop` 进行独立评审、修正与复验，重要问题未解决时保留阻塞原因。
 - **分别报告证据。** 测试、构建、提交、推送、部署和真实业务结果分别确认，前一步成功不代表后一步已完成。
 - **在授权内交付。** 平台权限是上限，项目协议与用户当次要求决定具体动作。已授权的自动交付正常推进；安装 Skills 不授予提交、推送、合并、删除或发布权限。
 

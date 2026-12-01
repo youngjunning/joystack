@@ -4,7 +4,7 @@
 
 ## 启动前固定预算与证据
 
-建立本轮 checkpoint：原目标和最新纠正、仓库/commit、scoped 行为 diff（包括 untracked）、范围外事项、现有验证和开放 finding ID。记录 reviewer ID、启动时间、单轮 deadline、Loop 剩余预算与允许的终止方法。
+建立本轮 checkpoint：原目标和最新纠正、仓库/commit 与 scoped 行为 diff（包括 untracked），或平台对象、当前值及拟提交值的固定对照；再记录范围外事项、现有验证和开放 finding ID。记录 reviewer ID、启动时间、单轮 deadline、Loop 剩余预算与允许的终止方法。
 
 未指定时间时，单轮默认最多 10 分钟，默认 3 轮总计 30 分钟；符合主 Skill 高风险条件延长至 5 轮时，总计上限 50 分钟。预算包含等待、reviewer 重试和作者修正，不因换 reviewer 或中断恢复而重新计数；用户或宿主预算更小则使用更小者。延长范围以本次授权为准，不自创付费额度。调用/费用预算有返回值时记录，无返回值只报告未知，不编造。
 
@@ -14,7 +14,7 @@
 
 | 观察 | 处理 |
 | --- | --- |
-| reviewer 正常完成 | 核对完整 findings/APPROVE、checkpoint 与当前 diff；交作者逐项核实 |
+| reviewer 正常完成 | 核对完整 findings/APPROVE、checkpoint 与当前变更集；交作者逐项核实 |
 | 已输出完整 verdict，仍运行 | 到达 deadline 后使用获准取消并确认终止；只在结果完整、对应固定基线且终止已确认时接受该结果 |
 | 超时、失败、缺正文或基线变化 | 保存已知证据，非批准；确认旧 reviewer 终止后才可在剩余预算内重试，重试计入本轮时间与总调用预算 |
 | 无取消/终止观察能力，不能确认 reviewer 已停止 | 保持 scoped 文件不变，交接最小恢复条件并结束为 BLOCKED；不强杀其它任务、不制造并行冲突者 |
@@ -22,7 +22,7 @@
 
 在 deadline 内没有可立即推进的非重叠工作时正常有界等待，不为了“不能闲着”重读 scoped 文件或再启 reviewer。中断恢复先回查原 reviewer 与已耗预算，不让旧任务和新任务同时工作。
 
-## 修正后重新核对当前行为 diff
+## 修正后重新核对当前变更集
 
 维护同一原始任务基线与每轮 checkpoint，记录新增行为及开放 finding；可以用相同 `git diff` 与 `git diff --shortstat` 辅助，但行数不是质量门禁。每项新增 lock/cache/helper/guard/兼容分支/测试都需对应任务内的真实问题与验证。范围外建议写明拒绝理由或交后续，不为讨好 reviewer 加复杂度。
 
