@@ -145,6 +145,13 @@ git pull --ff-only
 
 更新后核对当前宿主能发现所需模块；是否需重载由宿主决定。Skills 文件更新与 `.joystack` 运行数据分开管理，不自动清理台账、移动目录或重跑历史任务。
 
+## 版本与发布
+
+[`main` 的发布工作流](.github/workflows/release.yml)通过仓库校验和测试后，自动为验证过的提交创建 `vX.Y.Z` tag，并在 [GitHub Releases](https://github.com/youngjunning/joystack/releases) 发布说明。稳定版本以 tag 为准，不另存手工版本号；首版为 `v0.1.0`。
+
+- 此后的增量以自上一个稳定 tag 以来的提交为准：Conventional Commit 标题中的 `!` 或正文的 `BREAKING CHANGE:` / `BREAKING-CHANGE:` 升 major；`feat:` 或 `feat(scope):` 升 minor；其余改动升 patch，包括文档和工作流维护。多个提交取最大升级级别，短时间内的推送可合并为一次发布。
+- 发布任务串行执行，过时的提交不分配新版本。同一提交已发布时不会重复发版；若 tag 已创建但 Release 失败，重跑该提交的原 Actions 运行，补发仍属于 `main` 历史的同一 tag，再重跑最新的 `main`。前一个稳定 tag 尚未发布时，不会跳过它发下一版。验证失败不会发版；可从 `main` 手动运行，无需输入版本号。
+
 ## 开发与验证
 
 2026-11-23 从 tstack 局部吸收旧变更语义重审、接手贡献保留、问题优先的 PR/评论、观察门禁分离和有界评审生命周期。均补强已有模块，不新增 Full Send/Stop、可执行 watcher 或强制三供应商 Council。映射、十二个案例与验收边界见[tstack 融合记录](skills/engineering/joy-stack/references/tstack-integration.md)，实施原文见[融合方案](docs/plans/2026-11-23-tstack-integration.md)。静态契约测试不证明真实 PR/MR 或多模型运行成功。

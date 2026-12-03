@@ -1,0 +1,74 @@
+name: Release JoyStack
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: joystack-release-${{ github.ref }}
+  queue: max
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.snapshot.outputs.commit }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Record the exact commit to verify
+        id: snapshot
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          commit=$(git rev-parse HEAD)
+          test "$commit" = "$GITHUB_SHA"
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+      - name: Validate and test
+        run: |
+          python3 scripts/validate.py
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ needs.verify.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan the next version
+        id: version
+        env:
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        shell: bash
+        run: |
+          main_ref=$(git ls-remote --exit-code origin refs/heads/main)
+          args=()
+          if [[ "${main_ref%%$'\t'*}" != "$COMMIT" ]]; then
+            args+=(--resume-only)
+          fi
+          python3 scripts/release_version.py "${args[@]}" >> "$GITHUB_OUTPUT"
+      - name: Publish and verify the release
+        if: steps.version.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+          ALREADY_TAGGED: ${{ steps.version.outputs.already_tagged }}
+        shell: bash
+        run: bash scripts/publish_release.sh

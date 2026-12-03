@@ -142,6 +142,13 @@ Obtain the selected version again, back up local customizations, and use the pla
 
 After updating, check that the host can discover the required modules. Reload requirements depend on the host. Skill files and `.joystack` runtime data are managed separately: updates do not automatically clear records, move directories, or rerun historical tasks.
 
+## Versions and releases
+
+The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
+
+- After the first release, commits since the last stable tag determine the largest bump: a Conventional Commit `!` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` marker bumps major, `feat:` or `feat(scope):` bumps minor, and other commits, including documentation and workflow changes, bump patch. Closely spaced pushes may be grouped into a single release.
+- Runs publish serially and do not assign a new version to superseded commits. Reruns cannot duplicate a release. If tag creation succeeded but publishing failed, rerun that commit's original Actions run to publish the same tag as long as the commit is still in `main` history, then retry the current `main` run. The workflow does not skip an unpublished stable tag to create a newer version. Failed validation cannot publish. A manual run from `main` requires no version input.
+
 ## Development and verification
 
 On November 23, 2026, JoyStack selectively incorporated tstack methods for semantic refresh of old changes, takeover credit, problem-first PR communication, observation versus merge gates, and bounded review lifecycles. These extend existing modules: no Full Send/Stop controllers, watcher runtime, or mandatory three-provider council were added. See the [integration record](skills/engineering/joy-stack/references/tstack-integration.md) for mappings, twelve cases and evidence limits, and the [implementation plan](docs/plans/2026-11-23-tstack-integration.md). Static contract tests do not establish real PR/MR or multi-model execution success.
