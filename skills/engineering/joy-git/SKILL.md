@@ -16,9 +16,9 @@ metadata:
 
 Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通过，或用户明确要求 commit、push、PR、merge、Git 收尾时进入。输入是任务边界、项目协议、验证结果与当前仓库状态；输出是 Git 交付结果、提交/远端/PR 证据和保留事项。
 
-准备创建隔离 worktree，或用户问目录用途、查 worktree 总览、认领、续接或清理时，直接进入 [worktree 生命周期](references/worktrees.md)，不必等实现完成。管理只读查询和本机台账不制造提交；没有本任务仓库改动时，Git 交付结果为 `no-action`，但仍完成所请求的管理工作。
+默认使用当前 checkout，不把每个任务或每次提交变成新 worktree。编辑前发现明确隔离要求、当前 checkout 无法安全承载任务，或用户询问目录用途、盘点、认领、续接和清理时，进入 [worktree 生命周期](references/worktrees.md)，不等实现完成。没有明确要求新建时，优先复用适合本任务的已有 worktree。管理只读查询和本机台账不制造提交；没有本任务仓库改动时，Git 交付结果为 `no-action`，但仍完成所请求的管理工作。
 
-Agent 自建 worktree 必须使用 `worktrees.py create --apply`，由同一入口完成原生 Git 创建与台账登记。创建前核对默认根目录或项目/用户明确指定的覆盖位置；创建后回读 Git 列表和台账，四项均吻合才算完成：路径、分支、任务、会话。直接执行 `git worktree add` 不满足这个完成条件；创建或登记失败时保留现场并按生命周期协议恢复。
+Agent 自建 worktree 必须使用 `worktrees.py create --apply`，由同一入口完成原生 Git 创建与台账登记。创建前核对默认根目录或项目/用户明确指定的覆盖位置；创建后回读 Git 列表和台账，四项均吻合才算完成：路径、分支、任务、会话。实际为本任务新建 worktree 后（含宿主管理的），先核验并立即在当前对话主动提醒用户，再继续实现；不要只留在工具输出或最终汇报。直接执行 `git worktree add` 不满足这个完成条件；创建或登记失败时及时说明实际状态，保留现场并按生命周期协议恢复。
 
 平台执行权限是上限；项目 `AGENTS.md`、发布协议和用户当次要求在该上限内优先于本模块。它们决定作者身份、默认交付方式、目标分支、PR/merge 门禁，以及 push 或 merge 是否具有发布副作用；本模块不猜测规则，不把安装当授权，也不把 Git 操作当发布或业务验收。受限平台从按名称发现的 `joy-stack` 读取其 `references/global-home.md`，在执行前校验实际路径与 Git common-dir。
 
@@ -30,7 +30,7 @@ Agent 自建 worktree 必须使用 `worktrees.py create --apply`，由同一入�
 
 ## 隔离交付
 
-交付模式和目标 ref 唯一时，脏工作区或分叉是隔离条件，不是默认停止理由：
+交付模式和目标 ref 唯一、当前 checkout 无法安全交付时才隔离；可安全分离的 unstaged/untracked 文件本身不触发隔离。以下是确需隔离时的交付步骤：
 
 1. 获取目标远端的最新状态，按 [worktree 生命周期](references/worktrees.md) 从目标 ref 的确切 commit 创建任务专用分支与目录，立即登记任务、会话、基线、目标和清理条件。
 2. 只带入本任务文件或可审查补丁，不复制整个脏目录，也不 stash、reset、rebase 或改写原 checkout。

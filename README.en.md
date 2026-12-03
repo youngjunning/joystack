@@ -79,6 +79,8 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 
 `joy-git` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
 
+Work in the current checkout by default. Isolate only if the user or project requires it, or if the current checkout cannot safely support the task. Reuse a suitable worktree unless a new one is explicitly required. After verifying a new worktree, promptly tell the user its path, branch, baseline, and why it was needed; do not wait for the final report.
+
 The task ledger defaults to **`.joystack/state` under the user home directory resolved by the current environment**. New worktrees default to Codex's `$CODEX_HOME/worktrees` (`~/.codex/worktrees` when unset). The environment determines home; it is not a hard-coded account path or inferred from the working directory or workspace.
 
 ```text
