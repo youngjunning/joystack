@@ -36,11 +36,13 @@ There is no need to memorize or invoke each module. Describe the task and its co
 
 The agent selects from the Skills available in its host. Missing modules, tools, permissions, or an independent reviewer must be reported; checks that were not run must not be presented as passed.
 
+You can add constraints, correct a requirement, or ask for progress while work is in flight. JoyStack replans the remaining work and resumes open goals after answering a side question. An explicit pause, cancellation, or replacement stops the original goal. See the [task continuity contract](skills/engineering/joy-stack/references/task-continuity.md).
+
 ## Engineering capabilities
 
 | Module | When to use it | Main result |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Work crosses boundaries, is underspecified, or needs verification and continuation | Selects necessary modules and keeps a shared task boundary |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Work crosses boundaries, is underspecified, receives an interruption, or needs verification and continuation | Selects necessary modules, replans, and resumes open work |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, or impact are unclear | Current facts, sources, inferences, and unknowns |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, recurring workflows, tradeoffs, or acceptance criteria are unresolved | An implementable goal or workflow specification, boundaries, and acceptance criteria |
@@ -52,7 +54,7 @@ The agent selects from the Skills available in its host. Missing modules, tools,
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, rules, or Git hygiene need maintenance | Evidence-backed maintenance findings and minimal actions |
 | [joy-git](skills/engineering/joy-git/SKILL.md) | Commit, push, PR, merge, or worktree management is needed | Git delivery evidence and task-directory lifecycle state |
-| [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that supports continuation |
+| [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that retains open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
 

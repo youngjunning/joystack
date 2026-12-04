@@ -37,13 +37,15 @@ npx skills add youngjunning/joystack -g
 
 Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
 
+执行中可以随时补充要求、纠错或询问进度。JoyStack 会根据新消息重排剩余工作；回答临时问题后继续仍开放的原任务。明确暂停、取消或替换时才停止原任务。具体判断见[任务连续性契约](skills/engineering/joy-stack/references/task-continuity.md)。
+
 计划、原型和代码变更可以接受定位到具体产物版本的人工批注。批注默认异步：没有反馈时继续已有授权的工作；需要人决定的具体步骤才等待。批注入口由宿主或产品提供，JoyStack 负责将反馈交给对应工程模块处理并复验，详情见[审阅契约](skills/engineering/joy-stack/references/plannotator-integration.md)。
 
 ## 工程能力
 
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 任务跨边界、目标模糊或需要验证与续接 | 选择必要模块，保持共同任务边界 |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 任务跨边界、目标模糊、收到插话或需要验证与续接 | 选择必要模块，重计划并恢复仍开放的任务 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因或影响范围 | 当前事实、来源、推断与未知项 |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、重复工作流、取舍或验收尚未明确 | 可实施的目标、工作流规格、边界与验收条件 |
@@ -55,7 +57,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、规则或 Git 卫生需要治理 | 有证据的治理清单与最小处置建议 |
 | [joy-git](skills/engineering/joy-git/SKILL.md) | 提交、推送、PR、合并或 worktree 管理 | Git 交付事实及任务目录的生命周期状态 |
-| [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息 |
+| [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息；保留仍开放的原目标 |
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
 
