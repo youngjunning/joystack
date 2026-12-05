@@ -18,6 +18,12 @@
     "summary": "还原当前事实和影响，按一手资料研究工程问题，区分版本、推断与失败边界"
   },
   {
+    "name": "joy-arch",
+    "category": "engineering",
+    "path": "skills/engineering/joy-arch",
+    "summary": "基于业务、产品与技术证据判断重大架构取舍，渐进设计 AI 系统并交接可验收结果"
+  },
+  {
     "name": "joy-shape",
     "category": "engineering",
     "path": "skills/engineering/joy-shape",

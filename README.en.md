@@ -45,6 +45,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | Work crosses boundaries, is underspecified, receives an interruption, or needs verification and continuation | Selects necessary modules, replans, and resumes open work |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, or impact are unclear | Current facts, sources, inferences, and unknowns |
+| [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, recurring workflows, tradeoffs, or acceptance criteria are unresolved | An implementable goal or workflow specification, boundaries, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
@@ -57,6 +58,8 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that retains open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
+
+`joy-arch` was promoted from `joyally-arch` in the public `youngjunning/joyally-skills` repository, retaining its MIT license and source attribution. It owns consequential architecture decisions; `joy-shape` turns the chosen direction into an implementation contract. The internal platform adapter `joy-ali` remains privately maintained and is not distributed in this public suite.
 
 ### Testing work
 

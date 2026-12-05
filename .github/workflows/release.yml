@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 scripts/validate.py
           python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -m unittest discover -s skills/engineering/joy-arch/tests -p 'test_*.py'
           python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
 
   publish:

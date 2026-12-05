@@ -48,6 +48,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 任务跨边界、目标模糊、收到插话或需要验证与续接 | 选择必要模块，重计划并恢复仍开放的任务 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因或影响范围 | 当前事实、来源、推断与未知项 |
+| [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、重复工作流、取舍或验收尚未明确 | 可实施的目标、工作流规格、边界与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
@@ -60,6 +61,8 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息；保留仍开放的原目标 |
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
+
+`joy-arch` 从公开的 `youngjunning/joyally-skills` 中原 `joyally-arch` 晋升，保留原 MIT 许可证与来源说明。它负责有后果的架构决策，`joy-shape` 负责实施契约；集团内部平台适配 `joy-ali` 仍在内网维护，不随本公开套件分发。
 
 ### 测试工作
 
