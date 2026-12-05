@@ -30,7 +30,7 @@ Deliver a complete path from input to accepted result with a narrow segment and 
 
 For existing users/data, specify compatibility, sequencing, migration/rehearsal, rollout cohorts, detection, abort/rollback, and data correction. A code rollback may not reverse writes or external effects. Keep schema, migration, service deployment, and consumer adoption as distinct gates under the project's actual process.
 
-For libraries, CLIs, and frameworks, verify source/build outputs, package contents, published dependencies, installation, and consumer contracts independently. Keep one toolchain authority per concern and a reproducible contributor path. See [framework-source-benchmarks.md](framework-source-benchmarks.md) and [cli-architecture.md](cli-architecture.md) when those branches apply.
+For libraries, CLIs, and frameworks, verify source/build outputs, package contents, published dependencies, installation, and consumer contracts independently. Keep one toolchain authority per concern and a reproducible contributor path. Use [package boundaries](package-boundaries.md) when deciding SDK/runtime/CLI/adapter roles or splitting a monorepo; see [framework source benchmarks](framework-source-benchmarks.md) and [CLI architecture](cli-architecture.md) when those branches apply.
 
 ## Operate the promise
 

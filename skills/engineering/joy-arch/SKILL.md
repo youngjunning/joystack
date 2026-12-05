@@ -99,6 +99,7 @@ For a consequential open choice, compare at least two viable options under the s
 - **CLI contracts, TTY/CI behavior, child processes, and cross-platform delivery:** [cli-architecture.md](references/cli-architecture.md). For named upstream comparisons also read [cli-source-benchmarks.md](references/cli-source-benchmarks.md).
 - **JS/TS memory, CPU, caches, retention, or hot paths:** [javascript-runtime-performance.md](references/javascript-runtime-performance.md).
 - **Reusable frameworks compared with named open-source projects:** [framework-source-benchmarks.md](references/framework-source-benchmarks.md). Re-pin revisions; separate source observation from inference, public contracts from private implementation, and publication from consumer acceptance.
+- **Package architecture or SDK/runtime/CLI/kit boundaries:** [package-boundaries.md](references/package-boundaries.md). Read when a product is becoming a monorepo, absorbing an existing package, or deciding what deserves a separately installed artifact.
 
 ## 4. Test the assumption that could change the decision
 
