@@ -45,7 +45,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 任务跨边界、目标模糊、收到插话或需要验证与续接 | 选择必要模块，重计划并恢复仍开放的任务 |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话或需要验证与续接 | 选择必要模块、给出项目发布顺序，并恢复仍开放的任务 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因或影响范围 | 当前事实、来源、推断与未知项 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |

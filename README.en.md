@@ -42,7 +42,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 
 | Module | When to use it | Main result |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Work crosses boundaries, is underspecified, receives an interruption, or needs verification and continuation | Selects necessary modules, replans, and resumes open work |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, or work needing verification and continuation | Selects necessary modules, gives the project release order, and resumes open work |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, or impact are unclear | Current facts, sources, inferences, and unknowns |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |

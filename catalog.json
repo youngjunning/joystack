@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "宿主中立的工程工作流底座，按技能名协调理解、构建、验证与交付；用户插话后重计划并恢复开放任务"
+    "summary": "宿主中立的工程工作流底座，协调理解、构建、验证与交付；跨项目设计给出发布顺序，用户插话后恢复开放任务"
   },
   {
     "name": "joy-token",
