@@ -99,7 +99,7 @@ register 只登记真实、完整的 linked worktree 根路径，不登记主 ch
 
 桌面管理界面可把用户确认的任务信息交给本脚本：未登记目录用 `register --state` 一次写入，已登记目录用 `update`；两者可传 `--expected-head` 防止界面观察后 HEAD 改变。界面应回读台账，不能自行改写 JSON 或把 Git 状态推断成创建原因。无法获得真实宿主会话 ID 时，使用明确标注为手工管理的本地任务标识，不冒充宿主会话。
 
-任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。done 不能替代实时 Git、PR、占用和成果采用证据；有保留原因时继续保留。更新后回读；续接或交付时给出下一步和清理条件。
+任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 干净、已包含当前采用目标且没有进行中的 Git 操作；CLI 在写入 `done` 前确定性检查这些条件。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已经推送但主目录仍落后、分叉、脏、冲突或正在 merge/rebase 时保持 `merge`，不能以保留原因掩盖未回收。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
 
 ## 清理：候选不是授权
 
@@ -112,7 +112,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 执行删除前，由 Agent 再核对：
 
 1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
-2. **成果采用。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，原工作分支已接回或有明确可恢复采用路径。推送任务分支不等于合回。squash/rebase 使祖先检查不通过时单独核对采用映射；脚本保守阻塞，不自动作内容等价判断或强删。
+2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 干净且已包含当前采用目标。推送任务分支或只更新远端目标都不等于主目录已接回。主目录可安全快进时直接回收并回读；存在本地提交时按项目规则做非破坏性合并；有任何未提交改动、Git 操作或语义冲突时保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
 4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 

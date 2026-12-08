@@ -183,6 +183,10 @@ def load_index(path):
                     raise ValueError(f"invalid worktree {field}")
             if not isinstance(entry.get("keep_reason", ""), str):
                 raise ValueError("invalid retention reason")
+            if entry.get("adopted_commit") is not None and not isinstance(entry["adopted_commit"], str):
+                raise ValueError("invalid adopted_commit")
+            if entry.get("adoption_evidence") is not None and not isinstance(entry["adoption_evidence"], str):
+                raise ValueError("invalid adoption_evidence")
             if entry.get("reason") is not None and (not isinstance(entry["reason"], str) or not entry["reason"].strip()):
                 raise ValueError("invalid isolation reason")
             if entry.get("admission") is not None and entry["admission"] not in ADMISSION_TYPES:
@@ -247,6 +251,48 @@ def actual_worktree(path):
     if not row or row.get("primary") or row.get("bare"):
         raise Error("Select an exact linked worktree path, not the primary checkout or a subdirectory")
     return repo, row
+
+
+def operation_names(path):
+    gitdir = Path(text(git(path, "rev-parse", "--absolute-git-dir")))
+    return [name for name in OPERATIONS if (gitdir / name).exists()]
+
+
+def primary_changes(path):
+    return [item for item in git(path, "status", "--porcelain=v1", "-z", "--untracked-files=all",
+                                 "--ignore-submodules=none").stdout.split(b"\0") if item]
+
+
+def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption_evidence=None):
+    """Only allow done after the adopted target is present in the primary checkout."""
+    target = revision(repo["common_dir"], target_ref)
+    mapped = revision(repo["common_dir"], adopted_commit) if adopted_commit else None
+    if mapped and not (adoption_evidence or "").strip():
+        raise Error("--adopted-commit requires non-empty --adoption-evidence")
+    adoption_source = mapped or row["head"]
+    adopted = git(repo["common_dir"], "merge-base", "--is-ancestor", adoption_source, target, check=False)
+    if adopted.returncode == 1:
+        label = "Mapped adoption commit" if mapped else "Task HEAD"
+        raise Error(label + " is not adopted by the target; keep state merge until it is merged")
+    if adopted.returncode:
+        raise Error("Unable to check task adoption into the target")
+    primary = next((item for item in worktrees(repo["common_dir"])
+                    if item.get("primary") and not item.get("bare")), None)
+    if not primary:
+        raise Error("Primary checkout is unavailable; keep state merge until handback can be verified")
+    operations = operation_names(primary["path"])
+    if operations:
+        raise Error("Primary checkout has an in-progress Git operation (" + ", ".join(operations)
+                    + "); preserve it and keep state merge")
+    if primary_changes(primary["path"]):
+        raise Error("Primary checkout has uncommitted or untracked changes; preserve it and keep state merge")
+    synced = git(repo["common_dir"], "merge-base", "--is-ancestor", target, primary["head"], check=False)
+    if synced.returncode == 1:
+        raise Error("Primary checkout does not contain the adopted target; reconcile it and keep state merge")
+    if synced.returncode:
+        raise Error("Unable to check primary checkout handback")
+    return {"path": primary["path"], "head": primary["head"], "target_commit": target,
+            "adopted_commit": mapped}
 
 
 def remember(data, repo, row, args, created=False):
@@ -402,6 +448,12 @@ def mutate(args, index):
             if args.command == "register":
                 revision(repo["common_dir"], args.target)
                 result = remember(data, repo, row, args)
+                if result["state"] == "done":
+                    require_primary_handoff(repo, row, result["target"], args.adopted_commit,
+                                            args.adoption_evidence)
+                if args.adopted_commit is not None:
+                    result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
+                    result["adoption_evidence"] = args.adoption_evidence
             else:
                 result = data["worktrees"].get(path)
                 if not result or result["repository_id"] != repo["id"]:
@@ -411,12 +463,21 @@ def mutate(args, index):
                 handoff = any(getattr(args, key, None) not in (None, result[key]) for key in ("task", "session"))
                 if handoff and args.state is None:
                     raise Error("Task/session handoff requires an explicit --state; completion is not inherited")
+                target = args.target if args.target is not None else result["target"]
+                if args.state == "done":
+                    adopted_commit = args.adopted_commit if args.adopted_commit is not None else result.get("adopted_commit")
+                    adoption_evidence = (args.adoption_evidence if args.adoption_evidence is not None
+                                         else result.get("adoption_evidence"))
+                    require_primary_handoff(repo, row, target, adopted_commit, adoption_evidence)
                 for key in ("state", "task", "reason", "session", "target", "cleanup_when", "keep_reason"):
                     value = getattr(args, key, None)
                     if value is not None:
                         if key == "target":
                             revision(repo["common_dir"], value)
                         result[key] = value
+                if args.adopted_commit is not None:
+                    result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
+                    result["adoption_evidence"] = args.adoption_evidence
                 result["updated_at"] = now()
         save_json(index, data)
         return result
@@ -466,19 +527,44 @@ def snapshot(repo, row, entry, review_days):
                 blockers.append("uncommitted-or-untracked")
             if result["ignored_files"]:
                 blockers.append("ignored-files-need-review")
-            gitdir = Path(text(git(row["path"], "rev-parse", "--absolute-git-dir")))
-            result["operations"] = [name for name in OPERATIONS if (gitdir / name).exists()]
+            result["operations"] = operation_names(row["path"])
             if result["operations"]:
                 blockers.append("git-operation-in-progress")
             result["last_commit_at"] = text(git(row["path"], "log", "-1", "--format=%cI", "HEAD"))
             if entry:
                 target = revision(repo["common_dir"], entry["target"])
                 result["target_commit"] = target
-                adopted = git(repo["common_dir"], "merge-base", "--is-ancestor", row["head"], target, check=False)
+                adoption_source = (revision(repo["common_dir"], entry["adopted_commit"])
+                                   if entry.get("adopted_commit") else row["head"])
+                result["adoption_source"] = adoption_source
+                if entry.get("adopted_commit"):
+                    result["adopted_commit"] = adoption_source
+                    result["adoption_evidence"] = entry.get("adoption_evidence")
+                adopted = git(repo["common_dir"], "merge-base", "--is-ancestor",
+                              adoption_source, target, check=False)
                 if adopted.returncode == 1:
                     blockers.append("head-not-in-target-history")
                 elif adopted.returncode:
                     raise Error("Unable to check target ancestry")
+                primary = next((item for item in worktrees(repo["common_dir"])
+                                if item.get("primary") and not item.get("bare")), None)
+                if primary:
+                    result["primary_checkout"] = primary["path"]
+                    result["primary_head"] = primary["head"]
+                    result["primary_operations"] = operation_names(primary["path"])
+                    if result["primary_operations"]:
+                        blockers.append("primary-checkout-git-operation-in-progress")
+                    result["primary_dirty"] = bool(primary_changes(primary["path"]))
+                    if result["primary_dirty"]:
+                        blockers.append("primary-checkout-dirty")
+                    synced = git(repo["common_dir"], "merge-base", "--is-ancestor",
+                                 target, primary["head"], check=False)
+                    if synced.returncode == 1:
+                        blockers.append("primary-checkout-missing-target")
+                    elif synced.returncode:
+                        raise Error("Unable to check primary checkout handback")
+                else:
+                    blockers.append("primary-checkout-unavailable")
             upstream = git(row["path"], "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}", check=False)
             if upstream.returncode == 0:
                 result["upstream"] = text(upstream)
@@ -684,6 +770,8 @@ def parser():
         command.add_argument("--target", required=True, help="Explicit adoption target ref; local cached refs only")
         command.add_argument("--cleanup-when", required=True)
         command.add_argument("--base", help="Known base ref/commit; unknown for adopted worktrees when omitted")
+        command.add_argument("--adopted-commit", help="Reviewed squash/rebase result commit adopted by target")
+        command.add_argument("--adoption-evidence", help="Why adopted-commit represents this task result")
         if name == "create":
             command.add_argument("--repo", required=True)
             command.add_argument("--branch", required=True)
@@ -709,6 +797,8 @@ def parser():
     command.add_argument("--path", required=True)
     command.add_argument("--state", choices=STATES)
     command.add_argument("--expected-head", help="Reject if HEAD changed since review")
+    command.add_argument("--adopted-commit", help="Reviewed squash/rebase result commit adopted by target")
+    command.add_argument("--adoption-evidence", help="Why adopted-commit represents this task result")
     for key in ("task", "reason", "session", "target", "cleanup-when", "keep-reason"):
         command.add_argument("--" + key)
     command = sub.add_parser("forget", help="Remove metadata only after native Git removal and path disappearance")
@@ -735,6 +825,8 @@ def main():
             print(json.dumps({"home": str(home), "worktree_root": str(root),
                               "index": str(index), "records": len(data["worktrees"])}))
             return 0
+        if bool(getattr(args, "adopted_commit", None)) != bool(getattr(args, "adoption_evidence", None)):
+            raise Error("--adopted-commit and --adoption-evidence must be provided together")
         for key in ("task", "reason", "session", "target", "cleanup_when",
                     "admission_evidence", "in_place_blocker"):
             value = getattr(args, key, None)

@@ -40,7 +40,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 | Review | 变更与原目标 | 范围/契约/维护性问题及证据 |
 | Loop | 已初步验证的代码 diff，或提交前的安全敏感平台配置对照；独立评审结论与轮次预算 | finding ledger、最新验证证据，以及当前变更集的 APPROVE 或有证据的 BLOCKED；预提交批准不代表配置生效 |
 | Govern | 仓库文档、测试、规则与 Git 卫生事实 | 分级治理清单、确定性检查候选；worktree 管理交给 Git Delivery |
-| Git Delivery & Worktrees | 任务改动、验证证据、项目交付规则或 worktree 管理请求 | Git 交付与提交/远端/PR 证据；交付终点的依据；隔离选择、新建后的即时提醒、位置、任务用途、状态、保留原因、清理条件和实际处置结果；不从 worktree 状态推导外部变更对象 |
+| Git Delivery & Worktrees | 任务改动、验证证据、项目交付规则或 worktree 管理请求 | Git 交付与提交/远端/PR 证据；交付终点的依据；成果安全回收到项目主 checkout；隔离选择、新建后的即时提醒、位置、任务用途、状态、保留原因、清理条件和实际处置结果；不从 worktree 状态推导外部变更对象 |
 | Continue | 已确认状态 | 可续接摘要、仍有效的决定与下一步条件 |
 
 当前对话内的重计划由 `joy-stack` 协调，不要求 `joy-continue` 为每条插话创建持久记录；跨轮或暂停后的交接才由 Continue 保存最小、可回查的状态。结束前核对仍开放的请求，回答旁问不构成交付原目标。
@@ -71,7 +71,7 @@ Git 拥有 `references/pr-delivery.md` 与 `references/pr-observation.md` 的 PR
 
 `Loop` 是组合控制能力，不重复其他模块的专业判断：`Review` 定义 finding，`Build` 完成经核实的最小修正，`Verify` 更新证据，`Loop` 只维护轮次、ledger 与停止条件。一次只读评审可以直接使用 `Review`；需要作者修正并复验到可信终态时进入 `Loop`；通过后再由 `Git Delivery` 按项目规则选择直接提交推送或分支/PR 合入。
 
-`Git Delivery` 同时拥有 worktree 生命周期（按技能名发现 `joy-git`，再从其实际目录读取 `references/worktrees.md`）。默认留在当前 checkout；编辑前判断任务文件与并行工作是否实际冲突，交付前再判断 index、历史与目标 ref。分支分叉或可分离的无关改动不单独触发新目录；明确要求独立目录或当前 checkout 确实无法安全承载任务时，优先复用合适目录。Agent 新建目录必须由 `joy-git` 的 `create --apply` 创建并登记，随后回读 Git 与台账确认路径、分支、任务和会话；默认使用 Codex worktrees 的仓库分组目录，项目或用户明确指定位置时才覆盖。直接调用 `git worktree add` 不构成 JoyStack 的创建完成。因本任务新建目录时，核验后立即在当前对话提醒用户，再继续实现；核验或登记失败也要及时区分实际状态。Govern 只发现治理需要，不另建台账或清理规则。
+`Git Delivery` 同时拥有 worktree 生命周期（按技能名发现 `joy-git`，再从其实际目录读取 `references/worktrees.md`）。默认留在当前 checkout；编辑前判断任务文件与并行工作是否实际冲突，交付前再判断 index、历史与目标 ref。分支分叉或可分离的无关改动不单独触发新目录；明确要求独立目录或当前 checkout 确实无法安全承载任务时，优先复用合适目录。Agent 新建目录必须由 `joy-git` 的 `create --apply` 创建并登记，随后回读 Git 与台账确认路径、分支、任务和会话；默认使用 Codex worktrees 的仓库分组目录，项目或用户明确指定位置时才覆盖。直接调用 `git worktree add` 不构成 JoyStack 的创建完成。成果进入采用目标后，还要让项目主 checkout 包含当前目标；能安全快进时立即回收，不能安全回收时保持 `merge` 并报告现场，不以远端推送替代主目录交接。因本任务新建目录时，核验后立即在当前对话提醒用户，再继续实现；核验或登记失败也要及时区分实际状态。Govern 只发现治理需要，不另建台账或清理规则。
 
 默认盘点汇总台账、Codex 根目录与旧分组目录，`scan` 将观察事实写入独立 JSON 快照；未知用途与未识别目录单独呈现。本地网页可按仓库展示、扫描指定仓库并通过 CLI 登记或更新用途；桌面界面通过 CLI 登记、维护与预览。JoyStack 独占台账写入和安全关闭检查。查询不修改 Git，本机登记不制造仓库提交，清理候选不授权删除。关闭命令在授权、会话核对后复查 Git 和进程占用，移除目录后才注销台账，保留分支；仓库搬迁后的失效旧路径只在原生移除且路径消失后注销。
 

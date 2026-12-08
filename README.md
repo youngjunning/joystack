@@ -57,7 +57,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、规则或 Git 卫生需要治理 | 有证据的治理清单与最小处置建议 |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | 提交、推送、PR、合并或 worktree 管理 | Git 交付终点及证据、任务目录生命周期状态；不从 worktree 自动推导评审或平台变更对象 |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | 提交、推送、PR、合并或 worktree 管理 | Git 交付终点及证据、成果回收至项目主 checkout、任务目录生命周期状态；不从 worktree 自动推导评审或平台变更对象 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息；保留仍开放的原目标 |
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
@@ -90,6 +90,8 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件或分支分叉本身不要求新目录。只有项目或用户明确要求独立目录，或当前 checkout 确实无法安全承载任务时才隔离；先复用合适的已有 worktree，确需新建才创建。为任务新建 worktree 后，核验完立即在对话中说明路径、分支、基线和原因，不等到最终汇报。
 
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
+
+worktree 中的成果进入采用目标后，还必须安全回收到项目日常主 checkout。主目录干净且只落后时立即快进并回读；存在任何未提交改动、分叉冲突或进行中的 Git 操作时不覆盖现场，任务保持“待合回”，不能只因远端已推送就标为完成。squash/rebase 合入用平台回读的 result commit 建立显式采用映射，仍须通过主目录回收门禁。
 
 台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
 

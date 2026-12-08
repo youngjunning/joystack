@@ -54,7 +54,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, rules, or Git hygiene need maintenance | Evidence-backed maintenance findings and minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Commit, push, PR, merge, or worktree management is needed | The chosen Git delivery endpoint and evidence, plus task-directory lifecycle state; a worktree does not imply a review or platform change object |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Commit, push, PR, merge, or worktree management is needed | The chosen Git delivery endpoint and evidence, handback into the project's primary checkout, plus task-directory lifecycle state; a worktree does not imply a review or platform change object |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that retains open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
@@ -87,6 +87,8 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 Work in the current checkout by default. Isolate only if the user or project requires it, or if the current checkout cannot safely support the task. Reuse a suitable worktree unless a new one is explicitly required. After verifying a new worktree, promptly tell the user its path, branch, baseline, and why it was needed; do not wait for the final report.
 
 Decide worktrees, working branches, PRs/MRs, and non-Git release or change objects separately. Keep using a long-lived working branch when that is the project convention; completing a worktree, commit, or push does not create a PR/MR or platform change object by default. PRs/MRs still follow project or user requirements plus head/base and review gates. Non-Git release or change objects also require a separately verified target, ownership, environment, risk, rollback path, and authorization.
+
+After worktree results enter the adopted target, hand that target back into the project's primary day-to-day checkout. Fast-forward a clean checkout that is only behind and read it back. If any local changes, divergent conflicts, or an in-progress Git operation make handback unsafe, preserve the checkout and keep the task in `merge` rather than calling it `done` merely because the remote target moved. Squash/rebase adoption records the reviewed result commit and evidence explicitly, without bypassing the primary-checkout gate.
 
 The task ledger defaults to **`.joystack/state` under the user home directory resolved by the current environment**. New worktrees default to Codex's `$CODEX_HOME/worktrees` (`~/.codex/worktrees` when unset). The environment determines home; it is not a hard-coded account path or inferred from the working directory or workspace.
 

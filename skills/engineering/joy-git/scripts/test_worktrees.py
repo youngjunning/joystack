@@ -340,10 +340,47 @@ class WorktreeTests(unittest.TestCase):
         (path / "file.txt").write_text("feature\n")
         self.run_git(path, "commit", "-am", "feature")
         self.run_git(self.repo, "update-ref", "refs/remotes/origin/feature", self.run_git(path, "rev-parse", "HEAD"))
-        self.cli("update", "--path", path, "--state", "done")
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("not adopted by the target", denied.stderr)
+        self.cli("update", "--path", path, "--state", "merge")
         self.assertIn("head-not-in-target-history", self.row(path)["cleanup_blockers"])
         self.run_git(self.repo, "merge", "--ff-only", "feature")
+        self.cli("update", "--path", path, "--state", "done")
         self.assertEqual(self.row(path)["cleanup"], "needs-occupancy-review")
+
+    def test_done_requires_adopted_target_in_primary_checkout(self):
+        path = self.native()
+        self.run_git(self.repo, "update-ref", "refs/remotes/origin/main",
+                     self.run_git(self.repo, "rev-parse", "main"))
+        self.register(path, "refs/remotes/origin/main")
+        (path / "file.txt").write_text("feature\n")
+        self.run_git(path, "commit", "-am", "feature")
+        head = self.run_git(path, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", "refs/remotes/origin/main", head)
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("Primary checkout does not contain", denied.stderr)
+        self.assertEqual(self.row(path)["state"], "active")
+        self.assertIn("primary-checkout-missing-target", self.row(path)["cleanup_blockers"])
+        self.run_git(self.repo, "merge", "--ff-only", "refs/remotes/origin/main")
+        record = self.cli("update", "--path", path, "--state", "done")
+        self.assertEqual(record["state"], "done")
+
+    def test_done_rejects_primary_checkout_with_git_operation(self):
+        path = self.native()
+        self.register(path)
+        gitdir = Path(self.run_git(self.repo, "rev-parse", "--absolute-git-dir"))
+        (gitdir / "MERGE_HEAD").write_text(self.run_git(self.repo, "rev-parse", "HEAD") + "\n")
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("in-progress Git operation", denied.stderr)
+        self.assertIn("primary-checkout-git-operation-in-progress", self.row(path)["cleanup_blockers"])
+
+    def test_done_rejects_dirty_primary_checkout(self):
+        path = self.native()
+        self.register(path)
+        (self.repo / "file.txt").write_text("local override\n")
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("uncommitted or untracked changes", denied.stderr)
+        self.assertIn("primary-checkout-dirty", self.row(path)["cleanup_blockers"])
 
     def test_uncommitted_untracked_and_ignored_files_block_candidates(self):
         path = self.native()
@@ -428,8 +465,26 @@ class WorktreeTests(unittest.TestCase):
         self.run_git(path, "commit", "-am", "feature")
         self.run_git(self.repo, "merge", "--squash", "feature")
         self.run_git(self.repo, "commit", "-m", "squashed feature")
-        self.cli("update", "--path", path, "--state", "done")
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("not adopted by the target", denied.stderr)
         self.assertIn("head-not-in-target-history", self.row(path)["cleanup_blockers"])
+        result_commit = self.run_git(self.repo, "rev-parse", "HEAD")
+        record = self.cli("update", "--path", path, "--state", "done",
+                          "--adopted-commit", result_commit,
+                          "--adoption-evidence", "PR 123 squash result commit")
+        self.assertEqual(record["adopted_commit"], result_commit)
+        self.assertEqual(record["state"], "done")
+        row = self.row(path)
+        self.assertEqual(row["adoption_source"], result_commit)
+        self.assertNotIn("head-not-in-target-history", row["cleanup_blockers"])
+        self.assertEqual(row["cleanup"], "needs-occupancy-review")
+
+    def test_adoption_mapping_requires_commit_and_evidence_together(self):
+        path = self.native()
+        self.register(path)
+        denied = self.cli("update", "--path", path, "--state", "done",
+                          "--adopted-commit", self.run_git(self.repo, "rev-parse", "HEAD"), ok=False)
+        self.assertIn("must be provided together", denied.stderr)
 
     def test_forget_requires_both_native_removal_and_path_disappearance(self):
         path = self.native()
