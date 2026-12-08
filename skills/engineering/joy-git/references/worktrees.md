@@ -7,19 +7,20 @@
 默认在当前 checkout 工作。编辑前检查项目规则、任务文件、当前分支/基线、已有改动和并行任务是否会实际互相干扰；交付前再检查 index、历史和目标 ref，不把交付风险提前等同于新目录需求：
 
 - 只读查询、可安全完成的小改动，以及文件可可靠分离的任务：继续用当前 checkout。无关脏文件、分支分叉、任务分支或 PR 都不单独要求新目录；交付时再核对 index 和历史能否只包含本任务。
-- 用户或项目明确要求独立目录，或任务文件实际重叠、并行任务占用、必要基线无法在当前目录安全使用，以及交付时确实无法避开无关暂存或历史：才使用隔离目录。先查当前 worktree 列表，确认仓库、分支/基线、任务归属和占用后，复用适合本任务的已有目录。没有可复用目录且确需独立目录时才进入创建流程。
+- 人当前明确要求新建目录，或项目要求隔离且没有可复用目录，或任务文件实际重叠、并行任务占用、必要基线无法在当前目录安全使用，以及交付时确实无法避开无关暂存或历史：才考虑创建。先查当前 worktree 列表，确认仓库、分支/基线、任务归属和占用后，复用适合本任务的已有目录。项目协议、目录更干净或一般性的隔离偏好都不能跳过复用判断。
 
 ## 创建准入门
 
-调用 JoyStack CLI、宿主 worktree API 或原生 Git 之前，先形成一份内部准入记录；这不是要求用户填写表单。记录必须同时包含：一个准入类型、可核对的具体证据，以及当前 checkout 与已有 worktree 均不能安全承载的原因。允许的类型只有：
+调用 JoyStack CLI、宿主 worktree API 或原生 Git 之前，先形成一份内部准入记录；这不是要求用户填写表单。准入分成两条互斥路径：人当前明确要求**新建**时，只记录该当前请求，不编造当前 checkout 不安全；其余由 Agent 或项目规则推导的新建，必须同时包含准入类型、可核对的具体证据、当前 checkout 阻塞、现有 worktree 逐项处置，以及至少一个已核对但不能成立的原地方案。读取失败、用途或占用未知、只列结论不列排除过程时，不得生成创建计划。允许的类型只有：
 
-- `explicit-requirement`：用户或项目协议明确要求独立目录，证据写明要求来源。
+- `explicit-requirement`：人当前明确要求**新建** worktree，而不只是要求隔离或使用 worktree；证据写明当前请求来源。
+- `project-required-isolation`：项目协议强制独立 checkout；证据引用具体规则，同时仍须证明没有可复用的既有 worktree。
 - `task-path-overlap`：本任务路径与未提交的并行任务实际重叠，必须列出精确 `--conflict-path`；“仓库很脏”不是路径证据。
 - `active-checkout-use`：另一个会话或进程正在使用同一 checkout，且本任务所需操作会扰动它，证据写明占用对象和扰动方式。
 - `required-baseline`：本任务必须使用的基线无法在当前 checkout 安全取得，证据写明基线及已排除的原地方案。
 - `unsafe-delivery-history`：交付会不可避免地夹带其他提交或改写共享历史，证据写明目标 ref 及为何任务分支、显式路径暂存等原地方案均不成立。
 
-当前 checkout 脏、ahead/behind 或 detached、存在可分离的 staged/unstaged/untracked 文件、预计创建分支或 PR、希望目录更干净，均不是准入类型。没有具体证据、不能说明原地方案为何失败，或已有合适 worktree 可复用时，不得调用任何创建入口，继续使用当前 checkout。
+当前 checkout 脏、ahead/behind 或 detached、存在可分离的 staged/unstaged/untracked 文件、任务规模较大、预计创建分支或 PR、希望目录更干净或笼统认为隔离更安全，均不是准入类型。Agent/项目推导路径至少先核对明确路径暂存、当前目录任务分支、补丁转移或等待当前目录释放等与现场相关的原地方案；CLI 只接受受控类型、观察事实和失败原因。它还把实时 Git worktree inventory 纳入计划，并要求每个 linked non-primary worktree 都有精确路径、处置状态和观察事实；`reusable` 或 `unknown` 一律拒绝创建。没有具体证据、无法完整盘点既有 worktree、不能说明原地方案为何失败，或已有合适目录可复用时，不得调用任何创建入口，继续使用当前 checkout。
 
 通过准入门只允许生成只读创建计划，不授权创建。先运行不带 `--apply` 的 `create`，把计划中的仓库、目标路径、分支、基线和隔离理由交给人；只有人明确确认当前这份计划后，才可执行。用户在当前任务中已经明确给出同一组具体值时可以作为确认；项目协议、历史偏好、Agent 判断、宿主权限或“需要隔离”的一般性表述都不能替代。确认依据只保留最小非敏感说明，不复制完整对话或个人信息。
 
@@ -76,11 +77,13 @@ python3 "$SKILL_DIR/scripts/worktrees.py" create \
   --admission task-path-overlap --conflict-path src/search.ts \
   --admission-evidence 'src/search.ts 有另一任务的未提交修改' \
   --in-place-blocker '两项修改触及同一函数，无法按路径或补丁可靠分离' \
+  --worktree-disposition '{"path":"/path/to/other-worktree","status":"not-reusable","observed":"该目录属于另一项活动任务且基线不符"}' \
+  --in-place-alternative '{"kind":"explicit-path-staging","observed":"src/search.ts 同一函数含两项未提交修改","failure_reason":"无法按 hunk 可靠拆分并独立验证"}' \
   --base origin/main --target origin/main \
   --cleanup-when '成果进入目标分支，验收完成且没有会话或进程占用'
 ```
 
-默认只返回位置、分支、基线、隔离理由与准入证据的创建计划，不创建目录或台账。无论默认根目录还是 `--root` 覆盖，JoyStack 创建的路径始终在 `<repo>-<repository-id>/<task-slug>` 分组下。调用方分别填写任务用途 `--task`、隔离理由 `--reason`、结构化准入类型与证据，并传入真实会话标识和清理条件；`task-path-overlap` 至少列一个精确冲突路径，其他类型不得伪造路径。无法获知宿主 session ID 时使用明确的本地任务标识，不编造宿主绑定。
+默认只返回位置、分支、基线、隔离理由、实时 inventory 与准入证据的创建计划，不创建目录或台账。无论默认根目录还是 `--root` 覆盖，JoyStack 创建的路径始终在 `<repo>-<repository-id>/<task-slug>` 分组下。`explicit-requirement` 只传当前人类新建请求的 `--admission-evidence`，不得同时传技术 blocker、disposition 或 alternative。其他类型必须传 `--in-place-blocker`、至少一个结构化 `--in-place-alternative`，并为实时发现的每个 linked non-primary worktree 传一个 `--worktree-disposition`；没有 linked worktree 时不伪造 disposition。允许的 alternative kind 为 `explicit-path-staging`、`current-checkout-task-branch`、`patch-transfer`、`wait-for-current-checkout`。`task-path-overlap` 还须列一个精确冲突路径，其他类型不得伪造路径。无法获知宿主 session ID 时使用明确的本地任务标识，不编造宿主绑定。
 
 先把上述计划展示给人。确认后重复同一命令并增加：
 
@@ -90,7 +93,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" create \
   --expected-plan-id '<预览返回的 plan_id>'
 ```
 
-预览的 `plan_id` 绑定仓库、目标路径、规范化分支、基线 commit、目标 ref 与 commit、任务和会话、隔离理由与准入证据、冲突路径及清理条件。`--apply` 缺少 `--human-confirmed`、非空 `--confirmation-evidence` 或对应的 `--expected-plan-id` 时，在创建 Git worktree 前拒绝；参数或 ref 在确认后变化也会返回新 ID 并要求重新确认。三项只表示调用方已经取得人的确认，不授权编造确认；台账保存确认 ID、时间与最小依据，供续接时区分旧版记录。只生成计划、盘点或复用既有目录不需要这些参数。按项目规则核对最新基线和创建权限后，确认过且未漂移的命令才会用 native `git worktree add` 创建并立即登记。
+预览的 `plan_id` 绑定仓库、目标路径、规范化分支、基线 commit、目标 ref 与 commit、任务和会话、隔离理由与准入证据、实时 inventory、逐 worktree 处置、已排除的原地方案、冲突路径及清理条件。inventory、处置、参数或 ref 在确认后变化都会返回新 ID 并要求重新确认。`--apply` 缺少 `--human-confirmed`、非空 `--confirmation-evidence` 或对应的 `--expected-plan-id` 时，在创建 Git worktree 前拒绝；三项只表示调用方已经取得人的确认，不授权编造确认。台账保存确认 ID、时间与最小依据，供续接时区分旧版记录。只生成计划、盘点或复用既有目录不需要这些参数。按项目规则核对最新基线和创建权限后，确认过且未漂移的命令才会用 native `git worktree add` 创建并立即登记。
 
 脚本不安装依赖、不主动运行项目脚本、不推送；native Git 仍可能触发现有 hooks，沿用其配置而不绕过。add/hook 非零退出或超时时回查实际目录和 Git 登记：报告失败原因与路径存在事实，不声称本次创建，不自动登记；即使仓库、分支与 HEAD 均吻合，也不能证明创建来源。确认归属后由 Agent 显式 register，必要时 update 为 paused 并保留 setup 原因，避免重复创建或强删。成功 add 后也核对三项身份，吻合才登记；台账保存失败时报告创建已成功、登记失败，回查后恢复。台账锁只保护台账写入，不约束外部原生 Git 操作。
 

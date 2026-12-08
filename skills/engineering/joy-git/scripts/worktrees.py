@@ -15,8 +15,11 @@ import tempfile
 import uuid
 
 STATES = ("active", "review", "merge", "verify", "paused", "done")
-ADMISSION_TYPES = ("explicit-requirement", "task-path-overlap", "active-checkout-use",
-                   "required-baseline", "unsafe-delivery-history")
+ADMISSION_TYPES = ("explicit-requirement", "project-required-isolation", "task-path-overlap",
+                   "active-checkout-use", "required-baseline", "unsafe-delivery-history")
+IN_PLACE_KINDS = ("explicit-path-staging", "current-checkout-task-branch",
+                  "patch-transfer", "wait-for-current-checkout")
+WORKTREE_DISPOSITIONS = ("not-reusable", "reusable", "unknown")
 OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge",
               "rebase-apply", "sequencer", "BISECT_LOG")
 WORKSPACE = None
@@ -194,6 +197,41 @@ def load_index(path):
             for field in ("admission_evidence", "in_place_blocker"):
                 if entry.get(field) is not None and (not isinstance(entry[field], str) or not entry[field].strip()):
                     raise ValueError(f"invalid worktree {field}")
+            strict_admission_fields = (entry.get("inventory_snapshot"),
+                                       entry.get("worktree_dispositions"),
+                                       entry.get("in_place_alternatives"))
+            if any(value is not None for value in strict_admission_fields):
+                if (not all(isinstance(value, list) for value in strict_admission_fields)
+                        or not entry["inventory_snapshot"]
+                        or any(not isinstance(value, dict) for field in strict_admission_fields
+                               for value in field)):
+                    raise ValueError("invalid strict worktree admission evidence")
+                for item in entry["inventory_snapshot"]:
+                    if (not {"path", "head", "branch", "primary", "bare", "detached"}.issubset(item)
+                            or set(item) - {"path", "head", "branch", "primary", "bare", "detached",
+                                     "locked", "prunable"}
+                            or not isinstance(item.get("path"), str)
+                            or not isinstance(item.get("primary"), bool)
+                            or not isinstance(item.get("bare"), bool)
+                            or not isinstance(item.get("detached"), bool)):
+                        raise ValueError("invalid worktree inventory snapshot")
+                for item in entry["worktree_dispositions"]:
+                    if (set(item) != {"path", "status", "observed"}
+                            or item.get("status") not in WORKTREE_DISPOSITIONS
+                            or any(not isinstance(item.get(field), str) or not item[field].strip()
+                                   for field in ("path", "observed"))):
+                        raise ValueError("invalid worktree disposition")
+                for item in entry["in_place_alternatives"]:
+                    if (set(item) != {"kind", "observed", "failure_reason"}
+                            or item.get("kind") not in IN_PLACE_KINDS
+                            or any(not isinstance(item.get(field), str) or not item[field].strip()
+                                   for field in ("observed", "failure_reason"))):
+                        raise ValueError("invalid in-place alternative")
+                if entry.get("admission") == "explicit-requirement":
+                    if entry["worktree_dispositions"] or entry["in_place_alternatives"]:
+                        raise ValueError("explicit requirement has technical admission evidence")
+                elif not entry["in_place_alternatives"]:
+                    raise ValueError("derived admission lacks in-place alternatives")
             confirmation_fields = (entry.get("human_confirmed"), entry.get("confirmation_evidence"),
                                    entry.get("confirmed_plan_id"), entry.get("confirmed_at"))
             if any(value is not None for value in confirmation_fields):
@@ -312,6 +350,12 @@ def remember(data, repo, row, args, created=False):
         raise Error("Path belongs to a different recorded repository; reconcile the old entry first")
     if old and (old["task"] != args.task or old["session"] != args.session):
         raise Error("Task/session ownership changed; use update with an explicit --state for handoff")
+    inventory_snapshot = (old.get("inventory_snapshot")
+                          or getattr(args, "inventory_snapshot", None))
+    worktree_dispositions = (old.get("worktree_dispositions")
+                             or getattr(args, "worktree_disposition", None))
+    in_place_alternatives = (old.get("in_place_alternatives")
+                             or getattr(args, "in_place_alternative", None))
     entry = {**old, "id": old.get("id", str(uuid.uuid4())), "repository_id": repo["id"],
              "path": row["path"], "branch": row.get("branch"), "task": args.task,
              "reason": old.get("reason") or args.reason,
@@ -327,6 +371,11 @@ def remember(data, repo, row, args, created=False):
              "registered_at": old.get("registered_at", now()),
              "created_at": old.get("created_at", now() if created else None),
              "source": old.get("source", "joy-git" if created else "adopted")}
+    if any(value is not None for value in (inventory_snapshot, worktree_dispositions,
+                                           in_place_alternatives)):
+        entry["inventory_snapshot"] = inventory_snapshot
+        entry["worktree_dispositions"] = worktree_dispositions or []
+        entry["in_place_alternatives"] = in_place_alternatives or []
     if created:
         entry["human_confirmed"] = True
         entry["confirmation_evidence"] = args.confirmation_evidence
@@ -348,8 +397,42 @@ def slug(value):
     return result
 
 
-def validate_create_admission(args):
-    """Reject creation requests that do not state a concrete isolation blocker."""
+def concrete(value, label):
+    """Reject placeholders while keeping evidence language-agnostic."""
+    if not isinstance(value, str):
+        raise Error(f"{label} must be text containing a concrete observed fact")
+    result = value.strip()
+    if len(result) < 12:
+        raise Error(f"{label} must contain a concrete observed fact, not a placeholder")
+    return result
+
+
+def structured_argument(value, label, keys):
+    try:
+        result = json.loads(value)
+    except (json.JSONDecodeError, TypeError) as exc:
+        raise Error(f"{label} must be a JSON object") from exc
+    if not isinstance(result, dict) or set(result) != set(keys):
+        raise Error(f"{label} must contain exactly: {', '.join(keys)}")
+    return result
+
+
+def creation_inventory(rows):
+    """Return a stable live inventory snapshot that becomes part of plan_id."""
+    snapshot = []
+    for row in rows:
+        item = {"path": row["path"], "head": row.get("head"),
+                "branch": row.get("branch"), "primary": bool(row.get("primary")),
+                "bare": bool(row.get("bare")), "detached": bool(row.get("detached"))}
+        for field in ("locked", "prunable"):
+            if field in row:
+                item[field] = row[field]
+        snapshot.append(item)
+    return sorted(snapshot, key=lambda item: item["path"])
+
+
+def validate_create_admission(args, inventory_snapshot):
+    """Separate direct human requests from evidence-bound agent proposals."""
     if args.admission == "task-path-overlap" and not args.conflict_path:
         raise Error("task-path-overlap requires at least one --conflict-path naming the overlapping task path")
     if args.admission != "task-path-overlap" and args.conflict_path:
@@ -361,6 +444,64 @@ def validate_create_admission(args):
             raise Error("--conflict-path must be a non-empty repository-relative task path without '..'")
         normalized.append(path.as_posix())
     args.conflict_path = normalized
+
+    args.admission_evidence = concrete(args.admission_evidence, "--admission-evidence")
+    if args.admission == "explicit-requirement":
+        if args.in_place_blocker or args.in_place_alternative or args.worktree_disposition:
+            raise Error("explicit-requirement accepts only current human new-worktree evidence; "
+                        "do not invent technical blockers, alternatives, or dispositions")
+        args.in_place_blocker = None
+        args.in_place_alternative = []
+        args.worktree_disposition = []
+        return
+
+    args.in_place_blocker = concrete(
+        args.in_place_blocker, "--in-place-blocker")
+    alternatives = []
+    for value in args.in_place_alternative or []:
+        alternative = structured_argument(
+            value, "--in-place-alternative", ("kind", "observed", "failure_reason"))
+        if alternative["kind"] not in IN_PLACE_KINDS:
+            raise Error("--in-place-alternative kind must be one of: " + ", ".join(IN_PLACE_KINDS))
+        alternative["observed"] = concrete(
+            alternative["observed"], "--in-place-alternative observed")
+        alternative["failure_reason"] = concrete(
+            alternative["failure_reason"], "--in-place-alternative failure_reason")
+        if any(item["kind"] == alternative["kind"] for item in alternatives):
+            raise Error("--in-place-alternative kinds must be distinct")
+        alternatives.append(alternative)
+    if not alternatives:
+        raise Error("Agent- or project-derived admission requires at least one structured --in-place-alternative")
+    args.in_place_alternative = alternatives
+
+    dispositions = []
+    for value in args.worktree_disposition or []:
+        disposition = structured_argument(
+            value, "--worktree-disposition", ("path", "status", "observed"))
+        if not isinstance(disposition["path"], str) or not disposition["path"].strip():
+            raise Error("--worktree-disposition path must be a non-empty observed path")
+        disposition["path"] = absolute(disposition["path"])
+        if disposition["status"] not in WORKTREE_DISPOSITIONS:
+            raise Error("--worktree-disposition status must be one of: "
+                        + ", ".join(WORKTREE_DISPOSITIONS))
+        disposition["observed"] = concrete(
+            disposition["observed"], "--worktree-disposition observed")
+        if any(item["path"] == disposition["path"] for item in dispositions):
+            raise Error("--worktree-disposition paths must be distinct")
+        dispositions.append(disposition)
+    observed_paths = {item["path"] for item in inventory_snapshot
+                      if not item["primary"] and not item["bare"]}
+    disposition_paths = {item["path"] for item in dispositions}
+    if disposition_paths != observed_paths:
+        missing = sorted(observed_paths - disposition_paths)
+        extra = sorted(disposition_paths - observed_paths)
+        raise Error("--worktree-disposition must cover every observed non-primary worktree exactly; "
+                    f"missing={missing}, extra={extra}")
+    blocked = [item for item in dispositions if item["status"] != "not-reusable"]
+    if blocked:
+        summary = ", ".join(f"{item['path']}={item['status']}" for item in blocked)
+        raise Error("Creation is not admissible while an existing worktree is reusable or unknown: " + summary)
+    args.worktree_disposition = sorted(dispositions, key=lambda item: item["path"])
 
 
 def validate_creation_confirmation(args):
@@ -386,9 +527,11 @@ def creation_plan_id(plan):
 
 
 def create(args, index):
-    validate_create_admission(args)
     validate_creation_confirmation(args)
     repo = repository(args.repo)
+    observed_worktrees = worktrees(repo["common_dir"])
+    args.inventory_snapshot = creation_inventory(observed_worktrees)
+    validate_create_admission(args, args.inventory_snapshot)
     base = revision(repo["common_dir"], args.base or args.target)
     target_commit = revision(repo["common_dir"], args.target)
     # Git expands checkout shorthand such as @{-1}; check/write the same ref.
@@ -403,7 +546,7 @@ def create(args, index):
         raise Error("Worktree destination must be outside Git's metadata directory")
     if path.exists() or path.is_symlink():
         raise Error(f"Destination already exists: {path}; inspect/adopt instead of retrying")
-    for row in worktrees(repo["common_dir"]):
+    for row in observed_worktrees:
         checkout = Path(row["path"])
         if path.is_relative_to(checkout) and not row.get("bare"):
             ignored = git(checkout, "check-ignore", "-q", "--", str(path), check=False)
@@ -415,6 +558,9 @@ def create(args, index):
             "reason": args.reason, "root_reason": args.root_reason, "session": args.session,
             "admission": args.admission, "admission_evidence": args.admission_evidence,
             "in_place_blocker": args.in_place_blocker,
+            "inventory_snapshot": args.inventory_snapshot,
+            "worktree_dispositions": args.worktree_disposition,
+            "in_place_alternatives": args.in_place_alternative,
             "conflict_paths": args.conflict_path or [], "cleanup_when": args.cleanup_when}
     plan["plan_id"] = creation_plan_id(plan)
     plan.update({"human_confirmation_required": True,
@@ -826,8 +972,12 @@ def parser():
                                  help="Concrete condition that makes a separate checkout necessary")
             command.add_argument("--admission-evidence", required=True,
                                  help="Observed fact supporting the selected admission condition")
-            command.add_argument("--in-place-blocker", required=True,
-                                 help="Why current checkout and reusable worktrees cannot safely carry this task")
+            command.add_argument("--in-place-blocker",
+                                 help="Why the current checkout cannot safely carry an agent- or project-derived task")
+            command.add_argument("--worktree-disposition", action="append",
+                                 help='JSON {"path","status","observed"} for every linked non-primary worktree')
+            command.add_argument("--in-place-alternative", action="append",
+                                 help='JSON {"kind","observed","failure_reason"}; repeatable')
             command.add_argument("--conflict-path", action="append",
                                  help="Exact overlapping task path; repeatable and only valid for task-path-overlap")
             command.add_argument("--slug")

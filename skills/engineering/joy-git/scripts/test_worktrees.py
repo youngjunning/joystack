@@ -85,12 +85,26 @@ class WorktreeTests(unittest.TestCase):
         values = {"repo": str(self.repo), "root": str(self.root / "managed"), "branch": branch,
                   "task": "Fix search", "reason": "Keep search changes isolated",
                   "admission": "explicit-requirement",
-                  "admission-evidence": "The test fixture explicitly requires an isolated checkout",
-                  "in-place-blocker": "The creation fixture is specifically exercising an isolated checkout",
+                  "admission-evidence": "The test user explicitly requested a new worktree",
                   "root-reason": "Test fixture root",
                   "session": "test-session", "target": "main",
                   "cleanup-when": "adopted and no occupancy", **overrides}
         return ["create", *[item for key, value in values.items() for item in ("--" + key, value)]]
+
+    def derived_create_args(self, admission="project-required-isolation", dispositions=(), **overrides):
+        args = self.create_args(admission=admission,
+                                **{"admission-evidence": "The project rule requires an isolated checkout",
+                                   "in-place-blocker": "The current checkout is occupied by an incompatible active task",
+                                   **overrides})
+        alternative = json.dumps({
+            "kind": "current-checkout-task-branch",
+            "observed": "The current checkout contains an active task on its working branch",
+            "failure_reason": "Switching or branching here would disturb the active task state",
+        })
+        args.extend(("--in-place-alternative", alternative))
+        for disposition in dispositions:
+            args.extend(("--worktree-disposition", json.dumps(disposition)))
+        return args
 
     def confirm_args(self, args, plan=None):
         plan = plan or self.cli(*args)
@@ -164,7 +178,11 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("Fix-search", plan["path"])
         self.assertEqual(plan["reason"], "Keep search changes isolated")
         self.assertEqual(plan["admission"], "explicit-requirement")
-        self.assertIn("test fixture", plan["admission_evidence"].lower())
+        self.assertIn("explicitly requested", plan["admission_evidence"].lower())
+        self.assertEqual(len(plan["inventory_snapshot"]), 1)
+        self.assertTrue(plan["inventory_snapshot"][0]["primary"])
+        self.assertEqual(plan["worktree_dispositions"], [])
+        self.assertEqual(plan["in_place_alternatives"], [])
         self.assertEqual(Path(plan["path"]).parent.name,
                          "repo-" + worktrees.repository(self.repo)["id"])
 
@@ -202,6 +220,33 @@ class WorktreeTests(unittest.TestCase):
         self.assertFalse(self.index.exists())
         self.assertEqual(len(worktrees.worktrees(self.repo)), 1)
 
+    def test_agent_plan_rejects_inventory_drift_after_preview(self):
+        args = self.derived_create_args()
+        plan = self.cli(*args)
+        linked = self.native(name="later-task")
+        disposition = json.dumps({
+            "path": str(linked), "status": "not-reusable",
+            "observed": "The later worktree belongs to another active task and branch",
+        })
+        changed = [*args, "--worktree-disposition", disposition]
+        denied = self.cli(*self.confirm_args(changed, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(Path(plan["path"]).parent.exists())
+        self.assertFalse(self.index.exists())
+
+    def test_agent_plan_rejects_admission_evidence_drift(self):
+        args = self.derived_create_args()
+        plan = self.cli(*args)
+        index = args.index("--in-place-alternative")
+        changed_alternative = json.loads(args[index + 1])
+        changed_alternative["failure_reason"] = (
+            "The active task changed and this branch operation would now overwrite its state")
+        changed = list(args)
+        changed[index + 1] = json.dumps(changed_alternative)
+        denied = self.cli(*self.confirm_args(changed, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(self.index.exists())
+
     def test_create_applies_and_registers_exact_base(self):
         plan = self.cli(*self.confirmed_create_args(), "--apply")
         path = Path(plan["path"])
@@ -211,6 +256,9 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(plan["record"]["source"], "joy-git")
         self.assertEqual(plan["record"]["reason"], "Keep search changes isolated")
         self.assertEqual(plan["record"]["admission"], "explicit-requirement")
+        self.assertEqual(len(plan["record"]["inventory_snapshot"]), 1)
+        self.assertEqual(plan["record"]["worktree_dispositions"], [])
+        self.assertEqual(plan["record"]["in_place_alternatives"], [])
         self.assertEqual(plan["record"]["conflict_paths"], [])
         self.assertTrue(plan["record"]["human_confirmed"])
         self.assertIn("test user approved", plan["record"]["confirmation_evidence"].lower())
@@ -287,24 +335,78 @@ class WorktreeTests(unittest.TestCase):
 
     def test_creation_requires_structured_admission_evidence(self):
         args = self.create_args()
-        for flag in ("--admission", "--admission-evidence", "--in-place-blocker"):
+        for flag in ("--admission", "--admission-evidence"):
             stripped = list(args)
             index = stripped.index(flag)
             del stripped[index:index + 2]
             result = self.cli(*stripped, ok=False)
             self.assertIn("required", result.stderr)
+        derived = self.derived_create_args()
+        for flag in ("--in-place-blocker", "--in-place-alternative"):
+            stripped = list(derived)
+            index = stripped.index(flag)
+            del stripped[index:index + 2]
+            result = self.cli(*stripped, ok=False)
+            self.assertRegex(result.stderr, r"requires|concrete observed fact")
         self.assertFalse(self.index.exists())
 
+    def test_in_place_alternatives_must_be_distinct(self):
+        args = self.derived_create_args()
+        index = args.index("--in-place-alternative")
+        duplicate = args[index + 1]
+        result = self.cli(*args, "--in-place-alternative", duplicate, ok=False)
+        self.assertIn("kinds must be distinct", result.stderr)
+        self.assertFalse(self.index.exists())
+
+    def test_explicit_human_request_is_independent_from_technical_admission(self):
+        plan = self.cli(*self.create_args())
+        self.assertEqual(plan["admission"], "explicit-requirement")
+        self.assertIsNone(plan["in_place_blocker"])
+        self.assertEqual(plan["worktree_dispositions"], [])
+        self.assertEqual(plan["in_place_alternatives"], [])
+        denied = self.cli(*self.create_args(), "--in-place-blocker",
+                          "A fabricated technical blocker should not be accepted here", ok=False)
+        self.assertIn("do not invent technical blockers", denied.stderr)
+
+    def test_project_isolation_requires_exact_non_reusable_worktree_dispositions(self):
+        linked = self.native(name="existing-task")
+        missing = self.cli(*self.derived_create_args(), ok=False)
+        self.assertIn("cover every observed non-primary worktree exactly", missing.stderr)
+        base = {"path": str(linked),
+                "observed": "The linked checkout is assigned to another active task and branch"}
+        reusable = self.cli(*self.derived_create_args(dispositions=({**base, "status": "reusable"},)),
+                            ok=False)
+        self.assertIn("existing worktree is reusable or unknown", reusable.stderr)
+        unknown = self.cli(*self.derived_create_args(dispositions=({**base, "status": "unknown"},)),
+                           ok=False)
+        self.assertIn("existing worktree is reusable or unknown", unknown.stderr)
+        plan = self.cli(*self.derived_create_args(
+            dispositions=({**base, "status": "not-reusable"},)))
+        self.assertEqual(plan["worktree_dispositions"][0]["path"], str(linked))
+
+    def test_agent_admission_rejects_placeholder_evidence(self):
+        denied = self.cli(*self.derived_create_args(**{"admission-evidence": "x"}), ok=False)
+        self.assertIn("not a placeholder", denied.stderr)
+        denied = self.cli(*self.derived_create_args(**{"in-place-blocker": "y"}), ok=False)
+        self.assertIn("not a placeholder", denied.stderr)
+        args = self.derived_create_args()
+        index = args.index("--in-place-alternative")
+        alternative = json.loads(args[index + 1])
+        alternative["observed"] = "z"
+        args[index + 1] = json.dumps(alternative)
+        denied = self.cli(*args, ok=False)
+        self.assertIn("not a placeholder", denied.stderr)
+
     def test_path_overlap_admission_names_exact_conflict_paths(self):
-        missing = self.cli(*self.create_args(admission="task-path-overlap"), ok=False)
+        missing = self.cli(*self.derived_create_args(admission="task-path-overlap"), ok=False)
         self.assertIn("requires at least one --conflict-path", missing.stderr)
-        plan = self.cli(*self.create_args(admission="task-path-overlap"),
+        plan = self.cli(*self.derived_create_args(admission="task-path-overlap"),
                         "--conflict-path", "content/plan-handoffs.json")
         self.assertEqual(plan["conflict_paths"], ["content/plan-handoffs.json"])
         misplaced = self.cli(*self.create_args(), "--conflict-path", "README.md", ok=False)
         self.assertIn("only valid with", misplaced.stderr)
         for unsafe in ("  ", "/tmp/outside", "../other-task.md", "."):
-            rejected = self.cli(*self.create_args(admission="task-path-overlap"),
+            rejected = self.cli(*self.derived_create_args(admission="task-path-overlap"),
                                 "--conflict-path", unsafe, ok=False)
             self.assertIn("repository-relative", rejected.stderr)
 

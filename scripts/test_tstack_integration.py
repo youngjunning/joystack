@@ -46,13 +46,15 @@ class TstackIntegrationTests(unittest.TestCase):
         lifecycle = read('joy-git', 'references/worktrees.md')
         checks = read('joy-git', 'references/behavior-checks.md')
         self.assertIn('创建准入门', skill)
-        for admission in ('explicit-requirement', 'task-path-overlap', 'active-checkout-use',
+        for admission in ('explicit-requirement', 'project-required-isolation', 'task-path-overlap', 'active-checkout-use',
                           'required-baseline', 'unsafe-delivery-history'):
             self.assertIn(admission, lifecycle)
         for non_trigger in ('当前 checkout 脏', 'ahead/behind', '预计创建分支或 PR'):
             self.assertIn(non_trigger, lifecycle)
         self.assertIn('--human-confirmed', lifecycle)
         self.assertIn('--expected-plan-id', lifecycle)
+        self.assertIn('--worktree-disposition', lifecycle)
+        self.assertIn('--in-place-alternative', lifecycle)
         self.assertIn('人工确认', skill)
         self.assertIn('本任务只改一份新笔记', checks)
         self.assertIn('不得调用宿主或 CLI 创建入口', checks)

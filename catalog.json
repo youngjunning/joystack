@@ -75,7 +75,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按平台授权交付；默认使用当前 checkout，分别判断编辑冲突、worktree 隔离、PR/MR 与非 Git 变更对象，必要时先复用已有 worktree、确需新建则生成计划并经人工确认后才创建登记；成果进入目标后回收到项目主 checkout，未安全回收时保持待合回，再通过 CLI 或本地网页维护状态与清理"
+    "summary": "按平台授权交付；默认使用当前 checkout，新建 worktree 前必须完整盘点既有目录并记录已排除的原地方案，项目隔离规则不自动等于新建；严格准入后生成计划并经人工确认才创建登记，成果进入目标后回收到项目主 checkout"
   },
   {
     "name": "joy-continue",
