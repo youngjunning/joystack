@@ -15,6 +15,8 @@ import tempfile
 import uuid
 
 STATES = ("active", "review", "merge", "verify", "paused", "done")
+ADMISSION_TYPES = ("explicit-requirement", "task-path-overlap", "active-checkout-use",
+                   "required-baseline", "unsafe-delivery-history")
 OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge",
               "rebase-apply", "sequencer", "BISECT_LOG")
 WORKSPACE = None
@@ -183,6 +185,14 @@ def load_index(path):
                 raise ValueError("invalid retention reason")
             if entry.get("reason") is not None and (not isinstance(entry["reason"], str) or not entry["reason"].strip()):
                 raise ValueError("invalid isolation reason")
+            if entry.get("admission") is not None and entry["admission"] not in ADMISSION_TYPES:
+                raise ValueError("invalid worktree admission type")
+            for field in ("admission_evidence", "in_place_blocker"):
+                if entry.get(field) is not None and (not isinstance(entry[field], str) or not entry[field].strip()):
+                    raise ValueError(f"invalid worktree {field}")
+            if entry.get("conflict_paths") is not None and (not isinstance(entry["conflict_paths"], list)
+                    or any(not isinstance(path, str) or not path.strip() for path in entry["conflict_paths"])):
+                raise ValueError("invalid worktree conflict_paths")
         return data
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Error(f"Invalid index {path}: {exc}; preserve it and repair explicitly") from exc
@@ -249,6 +259,10 @@ def remember(data, repo, row, args, created=False):
              "path": row["path"], "branch": row.get("branch"), "task": args.task,
              "reason": old.get("reason") or args.reason,
              "root_reason": old.get("root_reason") or getattr(args, "root_reason", None),
+             "admission": old.get("admission") or getattr(args, "admission", None),
+             "admission_evidence": old.get("admission_evidence") or getattr(args, "admission_evidence", None),
+             "in_place_blocker": old.get("in_place_blocker") or getattr(args, "in_place_blocker", None),
+             "conflict_paths": old.get("conflict_paths") or getattr(args, "conflict_path", None) or [],
              "session": args.session, "target": args.target, "cleanup_when": args.cleanup_when,
              "state": old.get("state", getattr(args, "state", "active"))
              if old.get("branch") == row.get("branch") else getattr(args, "state", "active"),
@@ -272,7 +286,23 @@ def slug(value):
     return result
 
 
+def validate_create_admission(args):
+    """Reject creation requests that do not state a concrete isolation blocker."""
+    if args.admission == "task-path-overlap" and not args.conflict_path:
+        raise Error("task-path-overlap requires at least one --conflict-path naming the overlapping task path")
+    if args.admission != "task-path-overlap" and args.conflict_path:
+        raise Error("--conflict-path is only valid with --admission task-path-overlap")
+    normalized = []
+    for value in args.conflict_path or []:
+        path = Path(value.strip())
+        if not value.strip() or path.is_absolute() or str(path) == "." or ".." in path.parts:
+            raise Error("--conflict-path must be a non-empty repository-relative task path without '..'")
+        normalized.append(path.as_posix())
+    args.conflict_path = normalized
+
+
 def create(args, index):
+    validate_create_admission(args)
     repo = repository(args.repo)
     base = revision(repo["common_dir"], args.base or args.target)
     revision(repo["common_dir"], args.target)
@@ -296,7 +326,10 @@ def create(args, index):
                 raise Error("Project-local worktree destination must already be ignored; no automatic .gitignore edit")
     plan = {"action": "create", "applied": False, "path": str(path), "branch": args.branch,
             "base_commit": base, "target": args.target, "task": args.task,
-            "reason": args.reason, "root_reason": args.root_reason, "session": args.session}
+            "reason": args.reason, "root_reason": args.root_reason, "session": args.session,
+            "admission": args.admission, "admission_evidence": args.admission_evidence,
+            "in_place_blocker": args.in_place_blocker,
+            "conflict_paths": args.conflict_path or []}
     if not args.apply:
         return plan
     with locked_index(index) as data:
@@ -654,6 +687,14 @@ def parser():
         if name == "create":
             command.add_argument("--repo", required=True)
             command.add_argument("--branch", required=True)
+            command.add_argument("--admission", required=True, choices=ADMISSION_TYPES,
+                                 help="Concrete condition that makes a separate checkout necessary")
+            command.add_argument("--admission-evidence", required=True,
+                                 help="Observed fact supporting the selected admission condition")
+            command.add_argument("--in-place-blocker", required=True,
+                                 help="Why current checkout and reusable worktrees cannot safely carry this task")
+            command.add_argument("--conflict-path", action="append",
+                                 help="Exact overlapping task path; repeatable and only valid for task-path-overlap")
             command.add_argument("--slug")
             command.add_argument("--root", default=str(managed_root()))
             command.add_argument("--root-reason", help="Project or user instruction for a non-default root")
@@ -694,7 +735,8 @@ def main():
             print(json.dumps({"home": str(home), "worktree_root": str(root),
                               "index": str(index), "records": len(data["worktrees"])}))
             return 0
-        for key in ("task", "reason", "session", "target", "cleanup_when"):
+        for key in ("task", "reason", "session", "target", "cleanup_when",
+                    "admission_evidence", "in_place_blocker"):
             value = getattr(args, key, None)
             if value is not None and not value.strip():
                 raise Error(f"--{key.replace('_', '-')} must not be empty")

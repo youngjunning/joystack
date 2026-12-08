@@ -84,6 +84,9 @@ class WorktreeTests(unittest.TestCase):
     def create_args(self, branch="task/search", **overrides):
         values = {"repo": str(self.repo), "root": str(self.root / "managed"), "branch": branch,
                   "task": "Fix search", "reason": "Keep search changes isolated",
+                  "admission": "explicit-requirement",
+                  "admission-evidence": "The test fixture explicitly requires an isolated checkout",
+                  "in-place-blocker": "The creation fixture is specifically exercising an isolated checkout",
                   "root-reason": "Test fixture root",
                   "session": "test-session", "target": "main",
                   "cleanup-when": "adopted and no occupancy", **overrides}
@@ -151,6 +154,8 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(len(worktrees.worktrees(self.repo)), 1)
         self.assertIn("Fix-search", plan["path"])
         self.assertEqual(plan["reason"], "Keep search changes isolated")
+        self.assertEqual(plan["admission"], "explicit-requirement")
+        self.assertIn("test fixture", plan["admission_evidence"].lower())
         self.assertEqual(Path(plan["path"]).parent.name,
                          "repo-" + worktrees.repository(self.repo)["id"])
 
@@ -162,6 +167,8 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(plan["record"]["base_commit"], plan["base_commit"])
         self.assertEqual(plan["record"]["source"], "joy-git")
         self.assertEqual(plan["record"]["reason"], "Keep search changes isolated")
+        self.assertEqual(plan["record"]["admission"], "explicit-requirement")
+        self.assertEqual(plan["record"]["conflict_paths"], [])
         self.assertIsNotNone(plan["record"]["created_at"])
         self.assertEqual(self.row(path)["task"], "Fix search")
         self.assertEqual(self.row(path)["record"]["root_reason"], "Test fixture root")
@@ -230,6 +237,29 @@ class WorktreeTests(unittest.TestCase):
         row = self.row(path)
         self.assertIsNone(row["reason"])
         self.assertEqual(row["task"], "Fix search")
+
+    def test_creation_requires_structured_admission_evidence(self):
+        args = self.create_args()
+        for flag in ("--admission", "--admission-evidence", "--in-place-blocker"):
+            stripped = list(args)
+            index = stripped.index(flag)
+            del stripped[index:index + 2]
+            result = self.cli(*stripped, ok=False)
+            self.assertIn("required", result.stderr)
+        self.assertFalse(self.index.exists())
+
+    def test_path_overlap_admission_names_exact_conflict_paths(self):
+        missing = self.cli(*self.create_args(admission="task-path-overlap"), ok=False)
+        self.assertIn("requires at least one --conflict-path", missing.stderr)
+        plan = self.cli(*self.create_args(admission="task-path-overlap"),
+                        "--conflict-path", "content/plan-handoffs.json")
+        self.assertEqual(plan["conflict_paths"], ["content/plan-handoffs.json"])
+        misplaced = self.cli(*self.create_args(), "--conflict-path", "README.md", ok=False)
+        self.assertIn("only valid with", misplaced.stderr)
+        for unsafe in ("  ", "/tmp/outside", "../other-task.md", "."):
+            rejected = self.cli(*self.create_args(admission="task-path-overlap"),
+                                "--conflict-path", unsafe, ok=False)
+            self.assertIn("repository-relative", rejected.stderr)
 
     def test_done_is_only_an_occupancy_review_candidate(self):
         path = self.native()

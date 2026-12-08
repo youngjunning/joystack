@@ -41,6 +41,19 @@ class TstackIntegrationTests(unittest.TestCase):
         for rule in ('Problem', 'Solution', 'Evidence', 'Limits', '原作者', 'squash', 'ready', 'merged', 'resolve', '授权', 'auto-merge'):
             self.assertIn(rule, contract)
 
+    def test_worktree_creation_requires_concrete_admission(self):
+        skill = read('joy-git')
+        lifecycle = read('joy-git', 'references/worktrees.md')
+        checks = read('joy-git', 'references/behavior-checks.md')
+        self.assertIn('创建准入门', skill)
+        for admission in ('explicit-requirement', 'task-path-overlap', 'active-checkout-use',
+                          'required-baseline', 'unsafe-delivery-history'):
+            self.assertIn(admission, lifecycle)
+        for non_trigger in ('当前 checkout 脏', 'ahead/behind', '预计创建分支或 PR'):
+            self.assertIn(non_trigger, lifecycle)
+        self.assertIn('本任务只改一份新笔记', checks)
+        self.assertIn('不得调用宿主或 CLI 创建入口', checks)
+
     def test_multi_perspective_is_optional_and_evidence_based(self):
         contract = read('joy-review')
         for rule in ('可选多视角', '同一不可变基线', '模型评分', '调用权限'):
