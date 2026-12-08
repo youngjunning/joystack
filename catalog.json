@@ -75,7 +75,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按平台授权交付；默认使用当前 checkout，分别判断编辑冲突与交付风险，必要时先复用已有 worktree、确需新建才用 create --apply 创建并登记，回读 Git 与台账后立即提醒，通过 CLI 或本地网页维护状态与安全清理"
+    "summary": "按平台授权交付；默认使用当前 checkout，分别判断编辑冲突、worktree 隔离、PR/MR 与非 Git 变更对象，必要时先复用已有 worktree、确需新建才用 create --apply 创建并登记，回读 Git 与台账后立即提醒，通过 CLI 或本地网页维护状态与安全清理"
   },
   {
     "name": "joy-continue",
