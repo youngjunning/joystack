@@ -92,6 +92,15 @@ class WorktreeTests(unittest.TestCase):
                   "cleanup-when": "adopted and no occupancy", **overrides}
         return ["create", *[item for key, value in values.items() for item in ("--" + key, value)]]
 
+    def confirm_args(self, args, plan=None):
+        plan = plan or self.cli(*args)
+        return [*args, "--human-confirmed", "--confirmation-evidence",
+                "The test user approved this worktree creation plan",
+                "--expected-plan-id", plan["plan_id"]]
+
+    def confirmed_create_args(self, branch="task/search", **overrides):
+        return self.confirm_args(self.create_args(branch=branch, **overrides))
+
     def test_list_is_read_only_and_unknown_is_not_idle(self):
         path = self.native()
         before = (self.repo / ".git/index").read_bytes()
@@ -159,8 +168,42 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(Path(plan["path"]).parent.name,
                          "repo-" + worktrees.repository(self.repo)["id"])
 
+    def test_create_apply_requires_explicit_human_confirmation(self):
+        plan = self.cli(*self.create_args())
+        self.assertTrue(plan["human_confirmation_required"])
+        self.assertFalse(plan["human_confirmed"])
+        self.assertRegex(plan["plan_id"], r"^[0-9a-f]{64}$")
+        denied = self.cli(*self.create_args(), "--apply", ok=False)
+        self.assertIn("human confirmation", denied.stderr)
+        self.assertFalse(Path(plan["path"]).parent.exists())
+        self.assertFalse(self.index.exists())
+
+    def test_create_apply_rejects_unbound_or_changed_plan_before_write(self):
+        args = self.create_args()
+        plan = self.cli(*args)
+        unbound = self.cli(*args, "--apply", "--human-confirmed", "--confirmation-evidence",
+                           "Claimed approval without a preview receipt", ok=False)
+        self.assertIn("expected-plan-id", unbound.stderr)
+        changed = self.create_args(reason="A different isolation reason")
+        denied = self.cli(*self.confirm_args(changed, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(Path(plan["path"]).parent.exists())
+        self.assertFalse(self.index.exists())
+        self.assertEqual(len(worktrees.worktrees(self.repo)), 1)
+
+    def test_create_apply_rejects_ref_drift_after_preview(self):
+        args = self.create_args()
+        plan = self.cli(*args)
+        (self.repo / "file.txt").write_text("target moved\n")
+        self.run_git(self.repo, "commit", "-am", "move target after preview")
+        denied = self.cli(*self.confirm_args(args, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(Path(plan["path"]).parent.exists())
+        self.assertFalse(self.index.exists())
+        self.assertEqual(len(worktrees.worktrees(self.repo)), 1)
+
     def test_create_applies_and_registers_exact_base(self):
-        plan = self.cli(*self.create_args(), "--apply")
+        plan = self.cli(*self.confirmed_create_args(), "--apply")
         path = Path(plan["path"])
         self.assertTrue(plan["applied"])
         self.assertEqual(self.run_git(path, "rev-parse", "HEAD"), plan["base_commit"])
@@ -169,6 +212,10 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(plan["record"]["reason"], "Keep search changes isolated")
         self.assertEqual(plan["record"]["admission"], "explicit-requirement")
         self.assertEqual(plan["record"]["conflict_paths"], [])
+        self.assertTrue(plan["record"]["human_confirmed"])
+        self.assertIn("test user approved", plan["record"]["confirmation_evidence"].lower())
+        self.assertEqual(plan["record"]["confirmed_plan_id"], plan["plan_id"])
+        self.assertIsNotNone(plan["record"]["confirmed_at"])
         self.assertIsNotNone(plan["record"]["created_at"])
         self.assertEqual(self.row(path)["task"], "Fix search")
         self.assertEqual(self.row(path)["record"]["root_reason"], "Test fixture root")
@@ -537,7 +584,7 @@ class WorktreeTests(unittest.TestCase):
         result = self.cli("list", "--repo", self.repo, "--json", ok=False)
         self.assertIn("preserve it", result.stderr)
         self.assertEqual(self.index.read_text(), "corrupt original")
-        self.cli(*self.create_args(), "--apply", ok=False)
+        self.cli(*self.confirmed_create_args(), "--apply", ok=False)
         self.assertFalse((self.root / "managed").exists())
 
     def test_same_named_repositories_have_distinct_destination_roots(self):
@@ -567,7 +614,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(Path(plan["path"]).parent.name,
                          "repo-" + worktrees.repository(self.repo)["id"])
         self.assertIsNone(plan["root_reason"])
-        created = self.cli(*args, "--apply")
+        created = self.cli(*self.confirm_args(args, plan), "--apply")
         self.assertEqual(created["path"], plan["path"])
         self.assertEqual(self.row(Path(created["path"]))["record"]["session"], "test-session")
         denied = self.cli(*self.create_args(root=str(self.root / "sibling"), **{"root-reason": ""}), ok=False)
@@ -595,7 +642,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(len(result["worktrees"]), 2)
 
     def test_git_creation_survives_index_save_failure(self):
-        args = worktrees.parser().parse_args(self.create_args()[0:] + ["--apply"])
+        args = worktrees.parser().parse_args(self.confirmed_create_args() + ["--apply"])
         with patch.dict(os.environ, self.env), patch.object(worktrees, "save_json", side_effect=OSError("disk full")):
             with self.assertRaisesRegex(worktrees.Error, "Worktree created.*registration failed"):
                 worktrees.create(args, self.index)
@@ -628,7 +675,7 @@ class WorktreeTests(unittest.TestCase):
         hook.write_text("#!/bin/sh\nprintf hook-ran > hook-marker\nexit 1\n")
         hook.chmod(0o755)
         plan = self.cli(*self.create_args())
-        result = self.cli(*self.create_args(), "--apply", ok=False)
+        result = self.cli(*self.confirmed_create_args(), "--apply", ok=False)
         path = Path(plan["path"])
         self.assertIn("Matching worktree present", result.stderr)
         self.assertIn("ownership is unconfirmed; not registered", result.stderr)
@@ -695,7 +742,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertFalse(home.exists())
         initialized = run("init")
         self.assertEqual(initialized["index"], str(home / "state/worktrees.json"))
-        created = run(*args, "--apply")
+        created = run(*self.confirm_args(args, planned), "--apply")
         self.assertTrue(Path(created["path"]).is_relative_to(self.root / ".codex/worktrees"))
         self.assertEqual(len(json.loads((home / "state/worktrees.json").read_text())["worktrees"]), 1)
         self.assertFalse(self.index.exists())
@@ -712,7 +759,7 @@ class WorktreeTests(unittest.TestCase):
         original_git = worktrees.git
         for case in ("repository", "branch", "head"):
             with self.subTest(identity=case):
-                args = worktrees.parser().parse_args(self.create_args(branch="task/" + case, slug=case) + ["--apply"])
+                args = worktrees.parser().parse_args(self.confirmed_create_args(branch="task/" + case, slug=case) + ["--apply"])
                 destination = []
                 def interleaved(repo, *commands, **kwargs):
                     if commands[:2] == ("worktree", "add"):
@@ -732,7 +779,7 @@ class WorktreeTests(unittest.TestCase):
                 self.assertTrue(self.run_git(destination[0], "branch", "--show-current").startswith(("external/", "task/head")))
 
     def test_failed_add_with_all_coordinates_matching_still_does_not_claim_ownership(self):
-        args = worktrees.parser().parse_args(self.create_args() + ["--apply"])
+        args = worktrees.parser().parse_args(self.confirmed_create_args() + ["--apply"])
         original_git = worktrees.git
         destination = []
         def interleaved(repo, *commands, **kwargs):
@@ -775,7 +822,7 @@ class WorktreeTests(unittest.TestCase):
 
     def test_restricted_init_and_create_stay_inside_approved_workspace(self):
         self.restricted("init")
-        created = self.restricted(*self.create_args(), "--apply")
+        created = self.restricted(*self.confirmed_create_args(), "--apply")
         path = Path(created["path"])
         self.assertTrue(path.is_relative_to(self.root))
         rows = self.restricted("list", "--repo", self.repo, "--json")
@@ -787,7 +834,7 @@ class WorktreeTests(unittest.TestCase):
         outside = self.root.parent / (self.root.name + "-outside")
         result = self.restricted("init", index=outside / "state/index.json", ok=False)
         self.assertIn("task index resolves outside", result.stderr)
-        result = self.restricted(*self.create_args(root=str(outside)), "--apply", ok=False)
+        result = self.restricted(*self.confirmed_create_args(root=str(outside)), "--apply", ok=False)
         self.assertIn("worktree root resolves outside", result.stderr)
         self.assertFalse(outside.exists())
         self.assertFalse(self.index.exists())
@@ -817,7 +864,7 @@ class WorktreeTests(unittest.TestCase):
         lock.unlink()
         root = scope / "escaped-root"
         root.symlink_to(outside, target_is_directory=True)
-        result = self.restricted(*self.create_args(repo=str(repo), root=str(root)), "--apply", cwd=repo, env=env, index=index, ok=False)
+        result = self.restricted(*self.confirmed_create_args(repo=str(repo), root=str(root)), "--apply", cwd=repo, env=env, index=index, ok=False)
         self.assertIn("worktree root resolves outside", result.stderr)
         # Entire Git metadata as a symlink must also be rejected before native Git.
         (repo / ".git").rename(outside / "git")
@@ -918,7 +965,7 @@ class WorktreeTests(unittest.TestCase):
                     marker.parent.mkdir(parents=True, exist_ok=True)
                 marker.symlink_to(external, target_is_directory=True)
                 before = sorted(p.name for p in external.iterdir())
-                result = self.restricted(*self.create_args(repo=str(repo), root=str(scope / "managed"), branch="task/new"),
+                result = self.restricted(*self.confirmed_create_args(repo=str(repo), root=str(scope / "managed"), branch="task/new"),
                                          "--apply", cwd=repo, env=env, index=scope / "state/index.json", ok=False)
                 self.assertIn("Workspace boundary", result.stderr)
                 self.assertEqual(sorted(p.name for p in external.iterdir()), before)
@@ -961,7 +1008,7 @@ class WorktreeTests(unittest.TestCase):
         self.checkout_shorthand()
         plan = self.cli(*self.create_args(branch="@{-1}"))
         self.assertEqual(plan["branch"], "task/previous")
-        created = self.cli(*self.create_args(branch="@{-1}"), "--apply")
+        created = self.cli(*self.confirmed_create_args(branch="@{-1}"), "--apply")
         self.assertEqual(created["branch"], "task/previous")
         self.assertEqual(created["record"]["branch"], "task/previous")
 
@@ -978,7 +1025,7 @@ class WorktreeTests(unittest.TestCase):
         outside.mkdir()
         task_refs = repo / ".git/refs/heads/task"
         task_refs.symlink_to(outside, target_is_directory=True)
-        result = self.restricted(*self.create_args(repo=str(repo), root=str(scope / "managed"), branch="@{-1}"),
+        result = self.restricted(*self.confirmed_create_args(repo=str(repo), root=str(scope / "managed"), branch="@{-1}"),
                                  "--apply", cwd=repo,
                                  env={"JOYSTACK_WORKSPACE": str(scope), "JOYSTACK_HOME": str(scope / ".joystack")},
                                  index=scope / "state/index.json", ok=False)

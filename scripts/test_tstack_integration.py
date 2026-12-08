@@ -51,6 +51,9 @@ class TstackIntegrationTests(unittest.TestCase):
             self.assertIn(admission, lifecycle)
         for non_trigger in ('当前 checkout 脏', 'ahead/behind', '预计创建分支或 PR'):
             self.assertIn(non_trigger, lifecycle)
+        self.assertIn('--human-confirmed', lifecycle)
+        self.assertIn('--expected-plan-id', lifecycle)
+        self.assertIn('人工确认', skill)
         self.assertIn('本任务只改一份新笔记', checks)
         self.assertIn('不得调用宿主或 CLI 创建入口', checks)
 

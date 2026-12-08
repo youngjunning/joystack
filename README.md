@@ -87,7 +87,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 `joy-git` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
 
-默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件或分支分叉本身不要求新目录。只有项目或用户明确要求独立目录，或当前 checkout 确实无法安全承载任务时才隔离；先复用合适的已有 worktree，确需新建才创建。为任务新建 worktree 后，核验完立即在对话中说明路径、分支、基线和原因，不等到最终汇报。
+默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件或分支分叉本身不要求新目录。只有项目或用户明确要求独立目录，或当前 checkout 确实无法安全承载任务时才隔离；先复用合适的已有 worktree。确需新建时先生成只读计划，向人展示仓库、路径、分支、基线和原因，取得明确确认后才创建。新建并核验后立即在对话中说明结果，不等到最终汇报。
 
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
 
@@ -106,7 +106,7 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- 创建计划默认不写入；Agent 自建目录统一由 `joy-git` 的 `create --apply` 创建并登记任务、会话、基线、目标分支与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
+- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-git` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
 - 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。

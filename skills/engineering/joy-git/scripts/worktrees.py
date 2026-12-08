@@ -194,6 +194,17 @@ def load_index(path):
             for field in ("admission_evidence", "in_place_blocker"):
                 if entry.get(field) is not None and (not isinstance(entry[field], str) or not entry[field].strip()):
                     raise ValueError(f"invalid worktree {field}")
+            confirmation_fields = (entry.get("human_confirmed"), entry.get("confirmation_evidence"),
+                                   entry.get("confirmed_plan_id"), entry.get("confirmed_at"))
+            if any(value is not None for value in confirmation_fields):
+                if (entry.get("human_confirmed") is not True
+                        or not isinstance(entry.get("confirmation_evidence"), str)
+                        or not entry["confirmation_evidence"].strip()
+                        or not isinstance(entry.get("confirmed_plan_id"), str)
+                        or not re.fullmatch(r"[0-9a-f]{64}", entry["confirmed_plan_id"])
+                        or not isinstance(entry.get("confirmed_at"), str)
+                        or not entry["confirmed_at"].strip()):
+                    raise ValueError("invalid worktree creation confirmation")
             if entry.get("conflict_paths") is not None and (not isinstance(entry["conflict_paths"], list)
                     or any(not isinstance(path, str) or not path.strip() for path in entry["conflict_paths"])):
                 raise ValueError("invalid worktree conflict_paths")
@@ -316,6 +327,11 @@ def remember(data, repo, row, args, created=False):
              "registered_at": old.get("registered_at", now()),
              "created_at": old.get("created_at", now() if created else None),
              "source": old.get("source", "joy-git" if created else "adopted")}
+    if created:
+        entry["human_confirmed"] = True
+        entry["confirmation_evidence"] = args.confirmation_evidence
+        entry["confirmed_plan_id"] = args.expected_plan_id
+        entry["confirmed_at"] = now()
     if args.base:
         entry["base_commit"] = revision(repo["common_dir"], args.base)
     elif "base_commit" not in entry:
@@ -347,11 +363,34 @@ def validate_create_admission(args):
     args.conflict_path = normalized
 
 
+def validate_creation_confirmation(args):
+    """Require an explicit human decision before the mutating create step."""
+    evidence = (args.confirmation_evidence or "").strip()
+    expected = (args.expected_plan_id or "").strip()
+    supplied = (args.human_confirmed, bool(evidence), bool(expected))
+    if args.apply and not all(supplied):
+        raise Error("--apply requires human confirmation of a previewed creation plan: pass --human-confirmed, "
+                    "non-empty --confirmation-evidence, and its --expected-plan-id")
+    if any(supplied) and not all(supplied):
+        raise Error("--human-confirmed, non-empty --confirmation-evidence, and --expected-plan-id must be provided together")
+    if expected and not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise Error("--expected-plan-id must be the 64-character hexadecimal plan_id from create preview")
+    args.confirmation_evidence = evidence or None
+    args.expected_plan_id = expected or None
+
+
+def creation_plan_id(plan):
+    """Bind approval to the exact normalized creation decisions and observed refs."""
+    encoded = json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def create(args, index):
     validate_create_admission(args)
+    validate_creation_confirmation(args)
     repo = repository(args.repo)
     base = revision(repo["common_dir"], args.base or args.target)
-    revision(repo["common_dir"], args.target)
+    target_commit = revision(repo["common_dir"], args.target)
     # Git expands checkout shorthand such as @{-1}; check/write the same ref.
     args.branch = text(git(repo["common_dir"], "check-ref-format", "--branch", args.branch))
     root = checked_path(args.root, "worktree root")
@@ -370,14 +409,22 @@ def create(args, index):
             ignored = git(checkout, "check-ignore", "-q", "--", str(path), check=False)
             if ignored.returncode:
                 raise Error("Project-local worktree destination must already be ignored; no automatic .gitignore edit")
-    plan = {"action": "create", "applied": False, "path": str(path), "branch": args.branch,
-            "base_commit": base, "target": args.target, "task": args.task,
+    plan = {"action": "create", "applied": False, "repository_id": repo["id"],
+            "repository_common_dir": repo["common_dir"], "path": str(path), "branch": args.branch,
+            "base_commit": base, "target": args.target, "target_commit": target_commit, "task": args.task,
             "reason": args.reason, "root_reason": args.root_reason, "session": args.session,
             "admission": args.admission, "admission_evidence": args.admission_evidence,
             "in_place_blocker": args.in_place_blocker,
-            "conflict_paths": args.conflict_path or []}
+            "conflict_paths": args.conflict_path or [], "cleanup_when": args.cleanup_when}
+    plan["plan_id"] = creation_plan_id(plan)
+    plan.update({"human_confirmation_required": True,
+            "human_confirmed": args.human_confirmed,
+            "confirmation_evidence": args.confirmation_evidence})
     if not args.apply:
         return plan
+    if args.expected_plan_id != plan["plan_id"]:
+        raise Error("Creation plan changed after human review: expected plan_id "
+                    f"{args.expected_plan_id}, observed {plan['plan_id']}; preview and confirm the new plan")
     with locked_index(index) as data:
         if str(path) in data["worktrees"]:
             raise Error("Destination has an existing task record; reconcile it before creation")
@@ -786,6 +833,12 @@ def parser():
             command.add_argument("--slug")
             command.add_argument("--root", default=str(managed_root()))
             command.add_argument("--root-reason", help="Project or user instruction for a non-default root")
+            command.add_argument("--human-confirmed", action="store_true",
+                                 help="A person approved this exact creation plan; required with --apply")
+            command.add_argument("--confirmation-evidence",
+                                 help="Minimal, non-sensitive evidence identifying the human approval")
+            command.add_argument("--expected-plan-id",
+                                 help="Exact plan_id returned by the creation preview that the person approved")
             command.add_argument("--apply", action="store_true", help="Create and register; otherwise only print the plan")
         else:
             command.add_argument("--path", required=True)

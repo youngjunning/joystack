@@ -84,7 +84,7 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 
 `joy-git` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
 
-Work in the current checkout by default. Isolate only if the user or project requires it, or if the current checkout cannot safely support the task. Reuse a suitable worktree unless a new one is explicitly required. After verifying a new worktree, promptly tell the user its path, branch, baseline, and why it was needed; do not wait for the final report.
+Work in the current checkout by default. Isolate only if the user or project requires it, or if the current checkout cannot safely support the task. Reuse a suitable existing worktree first. If a new worktree is still necessary, generate a read-only plan, show its repository, path, branch, baseline, and reason to a person, and create it only after that person explicitly confirms the plan. After verifying the new worktree, promptly tell the user the result; do not wait for the final report.
 
 Decide worktrees, working branches, PRs/MRs, and non-Git release or change objects separately. Keep using a long-lived working branch when that is the project convention; completing a worktree, commit, or push does not create a PR/MR or platform change object by default. PRs/MRs still follow project or user requirements plus head/base and review gates. Non-Git release or change objects also require a separately verified target, ownership, environment, risk, rollback path, and authorization.
 
@@ -103,7 +103,7 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- Creation plans do not write by default. Actual creation records the task, session, base commit, target branch, and cleanup conditions.
+- Creation plans do not write by default and return a `plan_id` bound to normalized parameters and the observed refs. After a person confirms that exact plan, `joy-git create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` rejects drift before writing, then records the task, session, base commit, target branch, confirmation evidence, and cleanup conditions. Reusing an existing worktree does not trigger this creation gate.
 - The inventory covers registered or explicitly selected repositories, Codex's worktree root, and the old grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
 - Existing directories and Codex-managed worktrees are not automatically moved or claimed. Sharing a directory does not make Codex manage JoyStack-created worktrees. Age alone can prompt review, not deletion.
 - After a repository move, repair linked worktrees with Git. Once a worktree is natively removed and its path is absent, `forget --replacement-repo` verifies that the new repository no longer registers it before retiring a stale record.
