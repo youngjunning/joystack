@@ -51,7 +51,7 @@
     "name": "joy-debug",
     "category": "engineering",
     "path": "skills/engineering/joy-debug",
-    "summary": "用可运行反馈、区分实验与原场景回验定位根因，建立回归并清理临时资源"
+    "summary": "用可运行反馈和真实目标环境取证定位根因，建立回归、重载原场景并清理临时资源"
   },
   {
     "name": "joy-review",

@@ -46,7 +46,8 @@ class MethodCompletionTests(unittest.TestCase):
     def test_diagnosis_keeps_red_capable_feedback_and_original_recheck(self):
         text = self.read('joy-debug', 'diagnosis-loop.md')
         for phrase in ('已实际运行', '用户原始症状', '无法建立反馈', '待验证',
-                       '原始完整场景', 'seed', '清理', '不因重复失败自动提高预算'):
+                       '原始完整场景', 'seed', '清理', '不因重复失败自动提高预算',
+                       '真实目标环境优先', 'DOM/AX', '精确页面结构', '重载后的原场景'):
             self.assertIn(phrase, text)
 
     def test_domain_decisions_are_not_implementation_or_permission(self):
