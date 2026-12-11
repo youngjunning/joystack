@@ -70,22 +70,53 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.fetch("/api/inventory", token=False)[0], 403)
         body = {"path": str(self.linked), "expected-head": row["head"], "task": "Search",
                 "reason": "Separate review", "session": "manual:test", "target": "main",
-                "cleanup-when": "merged and verified", "state": "active"}
+                "cleanup-when": "merged and verified", "state": "active",
+                "delivery-links": [{"provider": "delivery-system", "kind": "change-request",
+                                    "id": "CR-42", "url": "https://delivery.example.test/CR-42",
+                                    "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}],
+                "remove-delivery-links": []}
         self.assertEqual(self.fetch("/api/register", "POST", body, origin=False)[0], 403)
         self.assertEqual(self.fetch("/api/register", "POST", {**body, "unexpected": "x"})[0], 400)
         self.assertEqual(self.fetch("/api/register", "POST", body)[0], 200)
         self.assertEqual(self.fetch("/api/update", "POST", {"path": str(self.linked), "state": "verify",
-                            "keep-reason": "Waiting for acceptance", "expected-head": row["head"]})[0], 200)
+                            "keep-reason": "Waiting for acceptance", "expected-head": row["head"],
+                            "delivery-links": [{"provider": "delivery-system", "kind": "change-request",
+                                                "id": "CR-42", "url": "https://delivery.example.test/CR-42",
+                                                "status": "approved", "observed_at": "2026-12-11T08:10:00+00:00"}],
+                            "remove-delivery-links": []})[0], 200)
         data = self.fetch("/api/inventory?repo=" + str(self.repo))[1]
         row = next(row for row in data["worktrees"] if row["path"] == str(self.linked))
         self.assertEqual(row["state"], "verify")
         self.assertEqual(row["record"]["keep_reason"], "Waiting for acceptance")
+        self.assertEqual(row["record"]["delivery_links"][0]["status"], "approved")
+        stale_removal = {"path": str(self.linked), "expected-head": row["head"],
+                         "delivery-links": [],
+                         "remove-delivery-links": [{"provider": "delivery-system",
+                                                    "kind": "change-request", "id": "CR-42",
+                                                    "observed_at": "2026-12-11T08:00:00+00:00"}]}
+        self.assertEqual(self.fetch("/api/update", "POST", stale_removal)[0], 400)
+        current = self.fetch("/api/inventory?repo=" + str(self.repo))[1]
+        current_row = next(item for item in current["worktrees"] if item["path"] == str(self.linked))
+        self.assertEqual(current_row["record"]["delivery_links"][0]["status"], "approved")
+        exact_removal = {**stale_removal,
+                         "remove-delivery-links": [{"provider": "delivery-system",
+                                                    "kind": "change-request", "id": "CR-42",
+                                                    "observed_at": "2026-12-11T08:10:00+00:00"}]}
+        self.assertEqual(self.fetch("/api/update", "POST", exact_removal)[0], 200)
+        old_page_unrelated_save = {"path": str(self.linked), "expected-head": row["head"],
+                                   "keep-reason": "Waiting for follow-up", "delivery-links": [],
+                                   "remove-delivery-links": []}
+        self.assertEqual(self.fetch("/api/update", "POST", old_page_unrelated_save)[0], 200)
+        current = self.fetch("/api/inventory?repo=" + str(self.repo))[1]
+        current_row = next(item for item in current["worktrees"] if item["path"] == str(self.linked))
+        self.assertEqual(current_row["record"]["delivery_links"], [])
+        self.assertEqual(current_row["record"]["keep_reason"], "Waiting for follow-up")
         self.assertEqual(self.fetch("/api/update", "POST", {"path": str(self.linked),
                             "expected-head": "wrong", "state": "done"})[0], 400)
         self.assertTrue(self.linked.exists())
 
     def test_page_assets_and_no_mutating_get(self):
-        for path in ("/", "/app.js", "/app.css"):
+        for path in ("/", "/app.js", "/app.css", "/delivery-links.mjs"):
             self.assertEqual(self.fetch(path)[0], 200)
         self.assertEqual(self.fetch("/api/close")[0], 404)
         self.assertEqual(self.fetch("/api/close", "POST", {})[0], 404)

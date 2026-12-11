@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import uuid
+from urllib.parse import urlsplit
 
 STATES = ("active", "review", "merge", "verify", "paused", "done")
 ADMISSION_TYPES = ("explicit-requirement", "project-required-isolation", "task-path-overlap",
@@ -20,6 +21,7 @@ ADMISSION_TYPES = ("explicit-requirement", "project-required-isolation", "task-p
 IN_PLACE_KINDS = ("explicit-path-staging", "current-checkout-task-branch",
                   "patch-transfer", "wait-for-current-checkout")
 WORKTREE_DISPOSITIONS = ("not-reusable", "reusable", "unknown")
+DELIVERY_LINK_KINDS = ("change-request", "merge-request")
 OPERATIONS = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge",
               "rebase-apply", "sequencer", "BISECT_LOG")
 WORKSPACE = None
@@ -246,6 +248,7 @@ def load_index(path):
             if entry.get("conflict_paths") is not None and (not isinstance(entry["conflict_paths"], list)
                     or any(not isinstance(path, str) or not path.strip() for path in entry["conflict_paths"])):
                 raise ValueError("invalid worktree conflict_paths")
+            validate_delivery_links(entry.get("delivery_links", []), ValueError)
         return data
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Error(f"Invalid index {path}: {exc}; preserve it and repair explicitly") from exc
@@ -356,6 +359,8 @@ def remember(data, repo, row, args, created=False):
                              or getattr(args, "worktree_disposition", None))
     in_place_alternatives = (old.get("in_place_alternatives")
                              or getattr(args, "in_place_alternative", None))
+    delivery_links = update_delivery_links(
+        old.get("delivery_links", []), getattr(args, "delivery_link", []))
     entry = {**old, "id": old.get("id", str(uuid.uuid4())), "repository_id": repo["id"],
              "path": row["path"], "branch": row.get("branch"), "task": args.task,
              "reason": old.get("reason") or args.reason,
@@ -370,7 +375,8 @@ def remember(data, repo, row, args, created=False):
              "keep_reason": old.get("keep_reason", getattr(args, "keep_reason", "")), "updated_at": now(),
              "registered_at": old.get("registered_at", now()),
              "created_at": old.get("created_at", now() if created else None),
-             "source": old.get("source", "joy-git" if created else "adopted")}
+             "source": old.get("source", "joy-git" if created else "adopted"),
+             "delivery_links": delivery_links}
     if any(value is not None for value in (inventory_snapshot, worktree_dispositions,
                                            in_place_alternatives)):
         entry["inventory_snapshot"] = inventory_snapshot
@@ -415,6 +421,125 @@ def structured_argument(value, label, keys):
     if not isinstance(result, dict) or set(result) != set(keys):
         raise Error(f"{label} must contain exactly: {', '.join(keys)}")
     return result
+
+
+def delivery_identity(link):
+    return link["provider"], link["kind"], link["id"]
+
+
+def observed_time(value, error_type=Error):
+    if not isinstance(value, str) or not value.strip():
+        raise error_type("delivery link observed_at must be a non-empty ISO-8601 timestamp")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise error_type("delivery link observed_at must be an ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise error_type("delivery link observed_at must include a timezone offset")
+    return parsed
+
+
+def validate_delivery_link(link, error_type=Error):
+    fields = {"provider", "kind", "id", "url", "status", "observed_at"}
+    if not isinstance(link, dict) or set(link) != fields:
+        raise error_type("delivery link must contain exactly: " + ", ".join(sorted(fields)))
+    for field in fields:
+        if not isinstance(link[field], str):
+            raise error_type(f"delivery link {field} must be text")
+    for field in ("provider", "id", "status"):
+        link[field] = link[field].strip()
+        if not link[field]:
+            raise error_type(f"delivery link {field} must not be empty")
+    if link["kind"] not in DELIVERY_LINK_KINDS:
+        raise error_type("delivery link kind must be one of: " + ", ".join(DELIVERY_LINK_KINDS))
+    link["url"] = link["url"].strip()
+    if link["url"]:
+        try:
+            parsed = urlsplit(link["url"])
+            _ = parsed.port
+        except ValueError as exc:
+            raise error_type("delivery link url must be empty or a valid absolute HTTP(S) URL") from exc
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or any(character.isspace() for character in link["url"])):
+            raise error_type("delivery link url must be empty or an absolute HTTP(S) URL without userinfo")
+    observed_time(link["observed_at"], error_type)
+    return link
+
+
+def validate_delivery_links(links, error_type=Error):
+    if not isinstance(links, list):
+        raise error_type("delivery_links must be a list")
+    identities = set()
+    for link in links:
+        validate_delivery_link(link, error_type)
+        identity = delivery_identity(link)
+        if identity in identities:
+            raise error_type("delivery link identities must be distinct")
+        identities.add(identity)
+    return links
+
+
+def parse_delivery_links(values):
+    links = []
+    for value in values or []:
+        try:
+            link = json.loads(value)
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise Error("--delivery-link must be a JSON object") from exc
+        links.append(validate_delivery_link(link))
+    return validate_delivery_links(links)
+
+
+def parse_delivery_removals(values):
+    removals = []
+    for value in values or []:
+        identity = structured_argument(
+            value, "--remove-delivery-link", ("provider", "kind", "id", "observed_at"))
+        for field in identity:
+            if not isinstance(identity[field], str) or not identity[field].strip():
+                raise Error(f"--remove-delivery-link {field} must be non-empty text")
+            identity[field] = identity[field].strip()
+        if identity["kind"] not in DELIVERY_LINK_KINDS:
+            raise Error("--remove-delivery-link kind must be one of: " + ", ".join(DELIVERY_LINK_KINDS))
+        observed_time(identity["observed_at"])
+        key = delivery_identity(identity)
+        if any(delivery_identity(item) == key for item in removals):
+            raise Error("--remove-delivery-link identities must be distinct")
+        removals.append(identity)
+    return removals
+
+
+def update_delivery_links(existing, updates=(), removals=()):
+    result = {delivery_identity(link): dict(link) for link in validate_delivery_links(list(existing))}
+    removal_by_key = {delivery_identity(item): item for item in removals}
+    removal_keys = set(removal_by_key)
+    update_keys = {delivery_identity(item) for item in updates}
+    overlap = removal_keys & update_keys
+    if overlap:
+        raise Error("A delivery link cannot be updated and removed in the same command")
+    missing = removal_keys - set(result)
+    if missing:
+        raise Error("Cannot remove an unrecorded delivery link: "
+                    + ", ".join("/".join(item) for item in sorted(missing)))
+    stale = [key for key in removal_keys
+             if result[key]["observed_at"] != removal_by_key[key]["observed_at"]]
+    if stale:
+        raise Error("Delivery link changed since the removal was reviewed: "
+                    + ", ".join("/".join(item) for item in sorted(stale)))
+    for key in removal_keys:
+        del result[key]
+    for link in updates:
+        previous = result.get(delivery_identity(link))
+        if previous:
+            old_time = observed_time(previous["observed_at"])
+            new_time = observed_time(link["observed_at"])
+            if new_time < old_time:
+                raise Error("Delivery status observation is older than the recorded snapshot")
+            if new_time == old_time and link != previous:
+                raise Error("Delivery status observation conflicts at the same observed_at timestamp")
+        result[delivery_identity(link)] = dict(link)
+    return sorted(result.values(), key=delivery_identity)
 
 
 def creation_inventory(rows):
@@ -561,7 +686,8 @@ def create(args, index):
             "inventory_snapshot": args.inventory_snapshot,
             "worktree_dispositions": args.worktree_disposition,
             "in_place_alternatives": args.in_place_alternative,
-            "conflict_paths": args.conflict_path or [], "cleanup_when": args.cleanup_when}
+            "conflict_paths": args.conflict_path or [], "cleanup_when": args.cleanup_when,
+            "delivery_links": args.delivery_link}
     plan["plan_id"] = creation_plan_id(plan)
     plan.update({"human_confirmation_required": True,
             "human_confirmed": args.human_confirmed,
@@ -671,6 +797,10 @@ def mutate(args, index):
                 if args.adopted_commit is not None:
                     result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
                     result["adoption_evidence"] = args.adoption_evidence
+                if args.delivery_link or args.remove_delivery_link:
+                    result["delivery_links"] = update_delivery_links(
+                        result.get("delivery_links", []), args.delivery_link,
+                        args.remove_delivery_link)
                 result["updated_at"] = now()
         save_json(index, data)
         return result
@@ -965,6 +1095,8 @@ def parser():
         command.add_argument("--base", help="Known base ref/commit; unknown for adopted worktrees when omitted")
         command.add_argument("--adopted-commit", help="Reviewed squash/rebase result commit adopted by target")
         command.add_argument("--adoption-evidence", help="Why adopted-commit represents this task result")
+        command.add_argument("--delivery-link", action="append", default=[],
+                             help='Observed external object JSON: {"provider","kind","id","url","status","observed_at"}; repeatable')
         if name == "create":
             command.add_argument("--repo", required=True)
             command.add_argument("--branch", required=True)
@@ -1002,6 +1134,10 @@ def parser():
     command.add_argument("--expected-head", help="Reject if HEAD changed since review")
     command.add_argument("--adopted-commit", help="Reviewed squash/rebase result commit adopted by target")
     command.add_argument("--adoption-evidence", help="Why adopted-commit represents this task result")
+    command.add_argument("--delivery-link", action="append", default=[],
+                         help='Upsert an observed external object snapshot; repeatable')
+    command.add_argument("--remove-delivery-link", action="append", default=[],
+                         help='Remove reviewed JSON snapshot {"provider","kind","id","observed_at"}; repeatable')
     for key in ("task", "reason", "session", "target", "cleanup-when", "keep-reason"):
         command.add_argument("--" + key)
     command = sub.add_parser("forget", help="Remove metadata only after native Git removal and path disappearance")
@@ -1035,6 +1171,10 @@ def main():
             value = getattr(args, key, None)
             if value is not None and not value.strip():
                 raise Error(f"--{key.replace('_', '-')} must not be empty")
+        if args.command in ("create", "register", "update"):
+            args.delivery_link = parse_delivery_links(args.delivery_link)
+            args.remove_delivery_link = parse_delivery_removals(
+                getattr(args, "remove_delivery_link", None))
         if args.command in ("list", "cleanup-plan", "scan"):
             if args.review_days < 0:
                 raise Error("--review-days must be non-negative")

@@ -75,6 +75,12 @@ class WorktreeTests(unittest.TestCase):
                         "--reason", "Keep search changes isolated", "--session", "test-session",
                         "--target", target, "--cleanup-when", "adopted and no occupancy")
 
+    def delivery_link(self, kind="change-request", identifier="CR-42", status="open",
+                      observed_at="2026-12-11T08:00:00+00:00", provider="delivery-system"):
+        return json.dumps({"provider": provider, "kind": kind, "id": identifier,
+                           "url": f"https://delivery.example.test/{identifier}",
+                           "status": status, "observed_at": observed_at})
+
     def rows(self, *extra):
         return self.cli("list", "--repo", self.repo, "--json", *extra)["worktrees"]
 
@@ -289,6 +295,75 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(new["id"], old["id"])
         self.assertEqual(new["state"], "verify")
         self.assertEqual(new["keep_reason"], "device validation")
+
+    def test_delivery_links_follow_the_worktree_and_keep_latest_observation(self):
+        path = self.native()
+        record = self.cli("register", "--path", path, "--task", "Fix search",
+                          "--reason", "Keep search changes isolated", "--session", "test-session",
+                          "--target", "main", "--cleanup-when", "adopted and no occupancy",
+                          "--delivery-link", self.delivery_link())
+        self.assertEqual(record["delivery_links"][0]["status"], "open")
+        mr = self.delivery_link("merge-request", "MR-9", "reviewing",
+                                "2026-12-11T08:05:00+00:00", "code-host")
+        updated_cr = self.delivery_link(status="approved", observed_at="2026-12-11T08:10:00+00:00")
+        record = self.cli("update", "--path", path,
+                          "--delivery-link", updated_cr, "--delivery-link", mr)
+        self.assertEqual([(item["kind"], item["status"]) for item in record["delivery_links"]],
+                         [("merge-request", "reviewing"), ("change-request", "approved")])
+        self.assertEqual(self.row(path)["record"]["delivery_links"], record["delivery_links"])
+
+        stale = self.cli("update", "--path", path, "--delivery-link",
+                         self.delivery_link(status="open", observed_at="2026-12-11T08:01:00+00:00"),
+                         ok=False)
+        self.assertIn("older than the recorded snapshot", stale.stderr)
+        self.assertEqual(self.row(path)["record"]["delivery_links"], record["delivery_links"])
+
+        removal = json.dumps({"provider": "code-host", "kind": "merge-request", "id": "MR-9",
+                              "observed_at": "2026-12-11T08:05:00+00:00"})
+        record = self.cli("update", "--path", path, "--remove-delivery-link", removal)
+        self.assertEqual([item["id"] for item in record["delivery_links"]], ["CR-42"])
+
+        stale_removal = json.dumps({"provider": "delivery-system", "kind": "change-request",
+                                    "id": "CR-42", "observed_at": "2026-12-11T08:00:00+00:00"})
+        denied = self.cli("update", "--path", path, "--remove-delivery-link", stale_removal, ok=False)
+        self.assertIn("changed since the removal was reviewed", denied.stderr)
+        self.assertEqual(self.row(path)["record"]["delivery_links"], record["delivery_links"])
+
+    def test_delivery_link_validation_rejects_ambiguous_or_untrusted_status(self):
+        path = self.native()
+        self.register(path)
+        invalid_cases = [
+            json.dumps({"provider": "x", "kind": "issue", "id": "1", "url": "",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}),
+            json.dumps({"provider": "x", "kind": "merge-request", "id": "1", "url": "file:///tmp/x",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}),
+            json.dumps({"provider": "x", "kind": "merge-request", "id": "1", "url": "https:///path",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}),
+            json.dumps({"provider": "x", "kind": "merge-request", "id": "1", "url": "http://?x",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}),
+            json.dumps({"provider": "x", "kind": "merge-request", "id": "1",
+                        "url": "https://user:secret@example.test/path",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00+00:00"}),
+            json.dumps({"provider": "x", "kind": "merge-request", "id": "1", "url": "",
+                        "status": "open", "observed_at": "2026-12-11T08:00:00"}),
+        ]
+        for value in invalid_cases:
+            denied = self.cli("update", "--path", path, "--delivery-link", value, ok=False)
+            self.assertRegex(denied.stderr, r"kind|HTTP|timezone")
+        missing = json.dumps({"provider": "x", "kind": "merge-request", "id": "missing",
+                              "observed_at": "2026-12-11T08:00:00+00:00"})
+        denied = self.cli("update", "--path", path, "--remove-delivery-link", missing, ok=False)
+        self.assertIn("unrecorded delivery link", denied.stderr)
+
+    def test_create_plan_binds_delivery_links_before_human_confirmation(self):
+        args = [*self.create_args(), "--delivery-link", self.delivery_link()]
+        plan = self.cli(*args)
+        self.assertEqual(plan["delivery_links"][0]["id"], "CR-42")
+        changed = [*self.create_args(), "--delivery-link",
+                   self.delivery_link(status="approved", observed_at="2026-12-11T08:10:00+00:00")]
+        denied = self.cli(*self.confirm_args(changed, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(self.index.exists())
 
     def test_adoption_can_record_reviewed_initial_state(self):
         path = self.native()

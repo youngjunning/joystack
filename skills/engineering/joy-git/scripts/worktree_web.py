@@ -20,7 +20,8 @@ import worktrees
 
 SCRIPT = Path(__file__).with_name("worktrees.py")
 PAGE = Path(__file__).with_name("worktree_web.html")
-FIELDS = {"task", "reason", "session", "target", "cleanup-when", "keep-reason", "state"}
+FIELDS = {"task", "reason", "session", "target", "cleanup-when", "keep-reason", "state",
+          "delivery-links", "remove-delivery-links"}
 STATES = {"active", "review", "merge", "verify", "paused", "done"}
 
 
@@ -87,6 +88,9 @@ def handler_for(index=None, workspace=None, token=None):
             elif request.path == "/app.js":
                 self._headers(200, "text/javascript; charset=utf-8")
                 self.wfile.write(Path(__file__).with_name("worktree_web.js").read_bytes())
+            elif request.path == "/delivery-links.mjs":
+                self._headers(200, "text/javascript; charset=utf-8")
+                self.wfile.write(Path(__file__).with_name("worktree_delivery_links.mjs").read_bytes())
             elif request.path == "/app.css":
                 self._headers(200, "text/css; charset=utf-8")
                 self.wfile.write(Path(__file__).with_name("worktree_web.css").read_bytes())
@@ -143,7 +147,18 @@ def handler_for(index=None, workspace=None, token=None):
                 if not required.issubset(payload):
                     raise ValueError("Required task fields are missing")
                 options = []
+                for field, flag in (("delivery-links", "--delivery-link"),
+                                    ("remove-delivery-links", "--remove-delivery-link")):
+                    values = payload.get(field, [])
+                    if not isinstance(values, list) or len(values) > 50 or any(not isinstance(value, dict) for value in values):
+                        raise ValueError(f"Invalid {field}")
+                    if command == "register" and field == "remove-delivery-links" and values:
+                        raise ValueError("Register cannot remove delivery links")
+                    for value in values:
+                        options += [flag, json.dumps(value, ensure_ascii=False)]
                 for key, value in payload.items():
+                    if key in ("delivery-links", "remove-delivery-links"):
+                        continue
                     if not isinstance(value, str) or (key in required and not value.strip()):
                         raise ValueError(f"Invalid {key}")
                     if key == "state" and value not in STATES:

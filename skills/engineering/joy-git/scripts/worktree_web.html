@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JoyStack · 工作树台账</title>
   <link rel="stylesheet" href="/app.css">
-  <script defer src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header><div class="brand">JOY<span>STACK</span></div><div class="local">本机台账 <span class="dot"></span> 仅在此电脑运行</div></header>
   <main>
-    <div class="hero"><div><p class="eyebrow">WORKTREE LEDGER</p><h1>工作树台账</h1><p class="sub">按仓库看清每个目录的 Git 状态、任务用途和保留原因。</p></div><button id="refresh" type="button">刷新状态 ↗</button></div>
+    <div class="hero"><div><p class="eyebrow">WORKTREE LEDGER</p><h1>工作树台账</h1><p class="sub">按仓库看清每个目录的 Git 状态、任务用途、交付关联和保留原因。</p></div><button id="refresh" type="button">刷新状态 ↗</button></div>
     <section class="toolbar" aria-label="扫描范围"><label for="repo">扫描指定仓库</label><input id="repo" placeholder="输入本机仓库的绝对路径" autocomplete="off"><button id="scan" type="button">扫描</button><button id="all" type="button" class="quiet">查看全部已知仓库</button></section>
     <div id="message" role="status" aria-live="polite"></div>
     <section id="summary" class="summary" aria-label="盘点摘要"></section>
@@ -18,6 +18,6 @@
     <section id="uncertain" class="uncertain" hidden><h2>需要人工确认</h2><div id="uncertain-content"></div></section>
     <p class="footnote">这里维护任务台账；Git worktree 的清理请在 Owlet 核对并执行。未知用途和目录不会自动认领或删除。</p>
   </main>
-  <dialog id="editor"><form id="record-form"><div class="dialog-head"><div><p class="eyebrow">TASK RECORD</p><h2 id="dialog-title">登记用途</h2></div><button type="button" id="cancel" class="quiet">关闭</button></div><p id="edit-path" class="path"></p><input id="path" name="path" type="hidden"><input id="expected-head" name="expected-head" type="hidden"><div class="fields"><label>任务名称<input name="task" required></label><label>为什么需要独立目录<input name="reason" required></label><label>会话或任务标识<input name="session" required placeholder="manual:task-name"></label><label>成果目标 ref<input name="target" required placeholder="main 或 origin/main"></label><label>清理条件<input name="cleanup-when" required></label><label>状态<select name="state"><option value="active">进行中</option><option value="review">待评审</option><option value="merge">待合回</option><option value="verify">待验证</option><option value="paused">暂缓</option><option value="done">已结束</option></select></label><label class="wide">保留原因<input name="keep-reason" placeholder="没有可留空"></label></div><div class="dialog-actions"><button type="submit" id="save">保存台账</button></div></form></dialog>
+  <dialog id="editor"><form id="record-form"><div class="dialog-head"><div><p class="eyebrow">TASK RECORD</p><h2 id="dialog-title">登记用途</h2></div><button type="button" id="cancel" class="quiet">关闭</button></div><p id="edit-path" class="path"></p><input id="path" name="path" type="hidden"><input id="expected-head" name="expected-head" type="hidden"><div class="fields"><label>任务名称<input name="task" required></label><label>为什么需要独立目录<input name="reason" required></label><label>会话或任务标识<input name="session" required placeholder="manual:task-name"></label><label>成果目标 ref<input name="target" required placeholder="main 或 origin/main"></label><label>清理条件<input name="cleanup-when" required></label><label>状态<select name="state"><option value="active">进行中</option><option value="review">待评审</option><option value="merge">待合回</option><option value="verify">待验证</option><option value="paused">暂缓</option><option value="done">已结束</option></select></label><label class="wide">交付关联<textarea name="delivery-links" rows="5" placeholder='每行一个 JSON，例如 {"provider":"code-host","kind":"merge-request","id":"42","url":"https://…","status":"open","observed_at":"2026-12-11T08:00:00+08:00"}'></textarea><span class="hint">这里只保存调用方已回读的最近状态；kind 为 change-request 或 merge-request。</span></label><label class="wide">保留原因<input name="keep-reason" placeholder="没有可留空"></label></div><div class="dialog-actions"><button type="submit" id="save">保存台账</button></div></form></dialog>
 </body>
 </html>

@@ -50,7 +50,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py"
 
 命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
 
-网页按仓库显示 Git 状态、用途、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
+网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。交付关联编辑框每行接受一个与 CLI 相同的 JSON 对象；页面不会查询外部平台。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 
 ### 盘点：先事实，后认领
 
@@ -110,6 +110,17 @@ python3 "$SKILL_DIR/scripts/worktrees.py" update \
   --path /path/to/existing-worktree --state verify --keep-reason '等待目标环境验收'
 ```
 
+worktree 可关联已经由所属平台能力回读的变更单和合并请求。`provider`、`kind`、`id` 组成稳定身份；`status` 保留平台原始状态，`observed_at` 必须是含时区的 ISO-8601 时间。URL 可以留空，非空时必须是 HTTP(S) 地址。台账只保存最近一次已观察快照，不主动联网刷新；同一对象的新观测按时间更新，更旧或同一时间但内容冲突的观测会被拒绝。关联状态是续接线索，不自动创建外部对象、不改变 worktree 任务状态，也不单独授权清理：
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" update \
+  --path /path/to/existing-worktree \
+  --delivery-link '{"provider":"delivery-system","kind":"change-request","id":"CR-42","url":"https://delivery.example.test/changes/42","status":"executing","observed_at":"2026-12-11T08:00:00+08:00"}' \
+  --delivery-link '{"provider":"code-host","kind":"merge-request","id":"MR-9","url":"https://code.example.test/repo/merge_requests/9","status":"merged","observed_at":"2026-12-11T08:03:00+08:00"}'
+```
+
+`--delivery-link` 可重复，在 `create` 计划、`register` 和 `update` 中按身份新增或更新，并会进入创建计划的 `plan_id`。删除关联只允许 `update --remove-delivery-link '{"provider":"code-host","kind":"merge-request","id":"MR-9","observed_at":"2026-12-11T08:03:00+08:00"}'`；身份和调用方最后看到的观测时间必须同时匹配，避免旧页面删除并发刷新后的新快照。删除台账关联不会删除或修改平台对象。当前支持 `change-request` 与 `merge-request` 两类，平台适配层负责把各自状态回读结果写成上述通用结构。
+
 register 只登记真实、完整的 linked worktree 根路径，不登记主 checkout、子目录或不存在的路径。采用已有目录时，创建时间与原始基线保持未知；确认了基线才传 `--base`，不从当前 HEAD 倒推历史。`--reason` 记录当前任务为什么使用独立目录，不推断旧目录最初的创建动机；旧台账缺此字段时显示“未记录”。重复登记同一任务/会话/分支保留状态、隔离理由和保留原因；不同任务或会话不能由 register 覆盖，须核对占用和交接权限后显式 update，并明确传入新 `--state`，不继承旧任务完成状态。分支改变后先检查，再重新登记同一任务。
 
 桌面管理界面可把用户确认的任务信息交给本脚本：未登记目录用 `register --state` 一次写入，已登记目录用 `update`；两者可传 `--expected-head` 防止界面观察后 HEAD 改变。界面应回读台账，不能自行改写 JSON 或把 Git 状态推断成创建原因。无法获得真实宿主会话 ID 时，使用明确标注为手工管理的本地任务标识，不冒充宿主会话。
@@ -135,4 +146,4 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 
 ## 管理结果
 
-每个 worktree 给出任务、路径、分支、目标、任务状态、Git 事实、保留原因、占用证据与清理条件；标明未登记、未检查、读取失败和范围外对象。管理状态写入本机台账不等于更改 Git，也不触发空提交；实际清理与“建议清理”分别报告。
+每个 worktree 给出任务、路径、分支、目标、任务状态、Git 事实、已关联交付对象及其观测时间、保留原因、占用证据与清理条件；标明未登记、未检查、读取失败、状态未刷新和范围外对象。管理状态写入本机台账不等于更改 Git 或外部平台，也不触发空提交；实际清理与“建议清理”分别报告。

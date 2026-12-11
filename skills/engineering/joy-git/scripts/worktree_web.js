@@ -1,8 +1,12 @@
+import {deliveryLinkChanges} from '/delivery-links.mjs';
+
 let sessionToken = '';
 let currentRepo = '';
 let currentRows = [];
+let editingDeliveryLinks = [];
 const $ = id => document.getElementById(id);
 const stateNames = {active:'进行中',review:'待评审',merge:'待合回',verify:'待验证',paused:'暂缓',done:'已结束',unknown:'用途未知'};
+const deliveryKindNames = {'change-request':'变更单','merge-request':'合并请求'};
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -24,9 +28,26 @@ function metric(number, label) {
   return node;
 }
 
+function deliveryLinks(links) {
+  const list = element('div','delivery-links');
+  for (const link of links || []) {
+    const row = element('div','delivery-link');
+    const label = `${deliveryKindNames[link.kind] || link.kind} · ${link.provider} · ${link.id}`;
+    if (link.url) {
+      const anchor = element('a','',label);
+      anchor.href = link.url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+      row.append(anchor);
+    } else row.append(element('span','',label));
+    row.append(element('span','link-status',link.status),
+      element('span','observed',`观测于 ${link.observed_at}`));
+    list.append(row);
+  }
+  return list;
+}
+
 function render(data) {
   currentRows = data.worktrees || [];
-  $('summary').replaceChildren(metric(data.repositories.length,'仓库'),metric(currentRows.filter(r => !r.primary && !r.bare).length,'关联工作树'),metric(currentRows.filter(r => !r.primary && !r.bare && !r.record).length,'用途未知'),metric(currentRows.filter(r => r.dirty).length,'有未提交改动'));
+  $('summary').replaceChildren(metric(data.repositories.length,'仓库'),metric(currentRows.filter(r => !r.primary && !r.bare).length,'关联工作树'),metric(currentRows.filter(r => !r.primary && !r.bare && !r.record).length,'用途未知'),metric(currentRows.reduce((n,r) => n + (r.record?.delivery_links?.length || 0),0),'交付关联'));
   const content = $('content'); content.replaceChildren();
   const grouped = new Map(data.repositories.map(repo => [repo.id, {repo, rows:[]} ]));
   for (const row of currentRows) grouped.get(row.repository_id)?.rows.push(row);
@@ -47,6 +68,7 @@ function render(data) {
       details.append(top,element('p','path',row.path),element('p','meta',`分支 ${row.branch || 'detached'} · HEAD ${(row.head || '未知').slice(0,12)}${row.dirty ? ' · 有未提交改动' : ''}${row.ignored_files ? ' · 有忽略文件' : ''}`));
       if (row.reason) details.append(element('p','meta',`用途原因：${row.reason}`));
       if (row.record?.keep_reason) details.append(element('p','meta',`保留原因：${row.record.keep_reason}`));
+      if (row.record?.delivery_links?.length) details.append(deliveryLinks(row.record.delivery_links));
       if (row.cleanup_blockers?.length && !row.primary) details.append(element('p','meta',`清理阻塞：${row.cleanup_blockers.join('、')}`));
       card.append(details);
       if (!row.primary && !row.bare && row.head && !row.inspection_error) {
@@ -77,6 +99,7 @@ async function refresh() {
 
 function edit(row) {
   const record = row.record || {};
+  editingDeliveryLinks = record.delivery_links || [];
   const form = $('record-form'); form.reset();
   form.dataset.mode = row.record ? 'update' : 'register';
   $('dialog-title').textContent = row.record ? '维护任务台账' : '登记工作树用途';
@@ -86,6 +109,7 @@ function edit(row) {
     field.value = key === 'path' ? row.path : key === 'expected-head' ? row.head : (record[key.replaceAll('-','_')] || (key === 'state' ? 'active' : ''));
   }
   if (!row.record) form.elements.namedItem('session').value = 'manual:worktree-ledger';
+  form.elements.namedItem('delivery-links').value = editingDeliveryLinks.map(link => JSON.stringify(link)).join('\n');
   $('editor').showModal();
 }
 
@@ -93,6 +117,17 @@ $('record-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const payload = Object.fromEntries(new FormData(form));
+  try {
+    const lines = payload['delivery-links'].split('\n').map(line => line.trim()).filter(Boolean);
+    payload['delivery-links'] = lines.map(line => JSON.parse(line));
+  } catch(error) {
+    $('message').textContent = `交付关联必须每行填写一个有效 JSON：${error.message}`;
+    return;
+  }
+  const desiredLinks = payload['delivery-links'];
+  const changes = deliveryLinkChanges(editingDeliveryLinks, desiredLinks);
+  payload['delivery-links'] = changes.updates;
+  payload['remove-delivery-links'] = changes.removals;
   if (form.dataset.mode === 'register') delete payload['keep-reason'];
   $('save').disabled = true;
   try {
