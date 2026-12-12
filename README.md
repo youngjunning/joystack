@@ -21,10 +21,10 @@ Start a new Codex session in that directory and give it this regression to inves
 
 > Two people open the same task. One removes its delivery link. The other edits the task name in a stale tab. Will saving that name send the deleted link back? Find the code that decides which links the frontend submits, run the smallest relevant test, and tell me what the result covers. Leave the files untouched.
 
-Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
+Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-worktree/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs)
 
 ```bash
-node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
+node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
 ```
 
 GitHub CLI defaults to the latest release. To reproduce a specific version, append a tag such as `--pin v0.8.0` to the install command. [Browse releases](https://github.com/youngjunning/joystack/releases).
@@ -77,7 +77,8 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, merge, or worktree management are needed | Semantically resolved and verified conflicts, the Git delivery endpoint and evidence, primary-checkout handback, and task-directory state |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Semantically resolved and verified conflicts, the Git delivery endpoint and evidence, and primary-checkout handback |
+| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Live Git state, SQLite task and delivery records, a reviewed creation plan, and guarded closeout |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
@@ -107,7 +108,7 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 
 ## Worktree management
 
-`joy-git` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
+`joy-worktree` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
 
 Work in the current checkout by default. A dirty or diverged checkout, a large task, or an expected PR does not justify a new directory. Propose a new worktree only when a person currently asks for a new one, or when the current checkout is demonstrably unsafe and no existing worktree is reusable. An agent-proposed plan must record the complete existing-worktree review and at least one concrete in-place approach that was checked and rejected; a project isolation rule proves the need for separation, not the need to create another directory. Then show the repository, path, branch, baseline, and reason to a person, and create it only after that person explicitly confirms the plan. After verification, promptly tell the user the result.
 
@@ -129,16 +130,16 @@ $CODEX_HOME/worktrees/
 ```
 
 - The CLI and web UI share one SQLite ledger. Run `worktrees.py init` to import a previous JSON ledger. Read-only commands can read the old ledger before migration.
-- Creation plans do not write by default and return a `plan_id` bound to normalized parameters and the observed refs. After a person confirms that exact plan, `joy-git create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` rejects drift before writing, then records the task, session, base commit, target branch, confirmation evidence, and cleanup conditions. Reusing an existing worktree does not trigger this creation gate.
+- Creation plans do not write by default and return a `plan_id` bound to normalized parameters and the observed refs. After a person confirms that exact plan, `worktrees.py create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` rejects drift before writing, then records the task, session, base commit, target branch, confirmation evidence, and cleanup conditions. Reusing an existing worktree does not trigger this creation gate.
 - The inventory covers registered or explicitly selected repositories, Codex's worktree root, and the old grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
 - Existing directories and Codex-managed worktrees are not automatically moved or claimed. Sharing a directory does not make Codex manage JoyStack-created worktrees. Age alone can prompt review, not deletion.
 - After a repository move, repair linked worktrees with Git. Once a worktree is natively removed and its path is absent, `forget --replacement-repo` verifies that the new repository no longer registers it before retiring a stale record.
-- Run `python3 skills/engineering/joy-git/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
+- Run `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
 - Cleanup plans do not delete directories. A desktop UI can claim, update, and preview through this CLI without editing the ledger itself. Actual cleanup rechecks the reviewed HEAD and target commit, adopted work, unsaved files, retention reasons, and active sessions and processes.
 
 An explicit `JOYSTACK_HOME` configuration can override the data root. Restricted platforms supply an allowed path boundary through `JOYSTACK_WORKSPACE` or `--workspace`. That boundary does not redefine home: an incompatible default location must be reported rather than silently relocated to the working directory. Path checks do not replace the platform sandbox or exempt native side effects such as Git hooks.
 
-See the [worktree lifecycle](skills/engineering/joy-git/references/worktrees.md) for operations and the [global directory contract](skills/engineering/joy-stack/references/global-home.md) for paths and platform adaptation.
+See the [worktree lifecycle](skills/engineering/joy-worktree/references/worktrees.md) for operations and the [global directory contract](skills/engineering/joy-stack/references/global-home.md) for paths and platform adaptation.
 
 ## Updating
 
@@ -198,7 +199,7 @@ Run these commands in an active Python virtual environment.
 python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
+python3 -m unittest discover -s skills/engineering/joy-worktree/scripts -p 'test_*.py'
 ```
 
 Validation checks module metadata, catalog consistency, bundled resources, and the public-content boundary. Tests cover independent mounts and worktree management. On restricted platforms, test temporary directories follow the workspace rules.

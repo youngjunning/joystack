@@ -42,9 +42,9 @@ class TstackIntegrationTests(unittest.TestCase):
             self.assertIn(rule, contract)
 
     def test_worktree_creation_requires_concrete_admission(self):
-        skill = read('joy-git')
-        lifecycle = read('joy-git', 'references/worktrees.md')
-        checks = read('joy-git', 'references/behavior-checks.md')
+        skill = read('joy-worktree')
+        lifecycle = read('joy-worktree', 'references/worktrees.md')
+        checks = read('joy-worktree', 'references/behavior-checks.md')
         self.assertIn('创建准入门', skill)
         for admission in ('explicit-requirement', 'project-required-isolation', 'task-path-overlap', 'active-checkout-use',
                           'required-baseline', 'unsafe-delivery-history'):

@@ -1,27 +1,25 @@
 ---
 name: joy-git
 license: MIT
-description: 安全处理合并/rebase 冲突并完成 Git 提交、推送、PR 与合并交付；管理 worktree 的位置、任务用途、状态、续接和清理。普通代码评审与无关只读问答不触发。 Resolve merge conflicts, deliver commits and pull requests, or manage a worktree through cleanup.
+description: 安全处理合并/rebase 冲突并完成 Git 提交、推送、PR 与合并交付；需管理工作树时交接 joy-worktree。普通代码评审与无关只读问答不触发。 Resolve merge conflicts, deliver commits and pull requests.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
 ---
 
-# JoyStack · Git Delivery & Worktrees
+# JoyStack · Git Delivery
 
 跨技能交接按名称使用当前宿主已发现的 Skill，不要求相邻安装目录；缺少所需能力时报告缺项，不猜路径或擅自安装。
 
-负责 Git 交付与任务 worktree 的生命周期。产生仓库改动时，按项目规则与用户当次要求选择直接提交推送或任务分支 + PR；安全门通过后推进到获准终点。需要隔离或管理已有 worktree 时，让位置、用途、状态、成果去向、已关联交付对象和清理条件可查。遇到进行中的 merge/rebase 冲突时读取[合并与 Rebase 冲突](references/merge-conflicts.md)，按双方语义逐块解决并复验；不自动 abort、force push 或发明产品行为。它不替代实现、测试、评审或发布。
+负责 Git 提交、推送、合并及成果回收到主 checkout。产生仓库改动时，按项目规则与用户当次要求选择直接提交推送或任务分支 + PR；安全门通过后推进到获准终点。需要隔离、登记、查询或关闭工作树时交给 `joy-worktree`。遇到进行中的 merge/rebase 冲突时读取[合并与 Rebase 冲突](references/merge-conflicts.md)，按双方语义逐块解决并复验；不自动 abort、force push 或发明产品行为。它不替代实现、测试、评审或发布。
 
-worktree 是工作区隔离手段，不是交付模式或外部变更的授权来源。项目约定复用长期工作分支时，优先在该分支连续提交；完成 worktree、commit 或 push 不自动创建新分支、PR/MR、发布单、变更单或其他平台对象。PR/MR 仍由本模块按项目规则或用户要求以及 head/base、review 门禁处理；发布单、变更单等非 Git 对象由所属领域 Skill 在下一步确实需要且目标对象、环境、风险、回滚与授权可核对时另行创建。`joy-git` 只为后者提供可引用的 Git 事实，并可在 worktree 台账中保存调用方已经权威回读的变更单、合并请求身份和最近状态；它不连接外部平台，也不把缓存状态冒充实时门禁。
+worktree 是工作区隔离手段，不是交付模式或外部变更的授权来源。项目约定复用长期工作分支时，优先在该分支连续提交；完成 worktree、commit 或 push 不自动创建新分支、PR/MR、发布单、变更单或其他平台对象。PR/MR 仍由本模块按项目规则或用户要求以及 head/base、review 门禁处理；发布单、变更单等非 Git 对象由所属领域 Skill 在下一步确实需要且目标对象、环境、风险、回滚与授权可核对时另行创建。`joy-git` 只为后者提供可引用的 Git 事实；平台回读后的交付关联由 `joy-worktree` 登记；它不连接外部平台，也不把缓存状态冒充实时门禁。
 
 ## 何时进入与交接
 
 Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通过，或用户明确要求 commit、push、PR、merge、Git 收尾时进入。输入是任务边界、项目协议、验证结果与当前仓库状态；输出是 Git 交付结果、提交/远端/PR 证据和保留事项。
 
-默认使用当前 checkout，不把每个任务、分支、PR 或每次提交变成新 worktree。编辑前先判断任务文件能否与已有改动安全分离；分支分叉、无关脏文件或预期要交付本身不是立即隔离的理由。创建任何新 worktree 前必须通过[创建准入门](references/worktrees.md#创建准入门)：人当前明确要求“新建”走独立路径，只记录这项当前请求，不编造技术 blocker；Agent 或项目规则推导的新建则必须绑定实时 inventory，为每个 linked worktree 提供结构化处置，并记录受控类型、观察事实和失败原因组成的原地方案。读取失败、空泛证据、处置为 `reusable`/`unknown` 或缺少原地方案时，连创建计划都不能生成。项目协议只证明需要隔离，不自动证明需要新建。通过准入门仍只允许生成只读计划；把计划中的仓库、路径、分支、基线和隔离理由交给人确认后，才能执行创建。交付前另行判断当前分支与 index 能否只交付本任务；没有明确要求新建时，优先复用适合本任务的已有 worktree。管理只读查询和本机台账不制造提交；没有本任务仓库改动时，Git 交付结果为 `no-action`，但仍完成所请求的管理工作。
-
-Agent 自建 worktree 必须先运行不带 `--apply` 的 `worktrees.py create` 生成带 `plan_id` 的计划；人确认该计划后，才可用 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 执行。入口会重新解析参数与 refs，并在任何目录或 Git 写入前拒绝计划漂移；随后才校验结构化准入与确认凭据、完成原生 Git 创建和台账登记。确认依据只记录当前任务所需的最小非敏感说明，不复制完整会话。宿主代建目录也要先完成同一准入判断和人工确认，不能借宿主入口绕过。创建前核对默认根目录或项目/用户明确指定的覆盖位置；创建后回读 Git 列表和台账，四项均吻合才算完成：路径、分支、任务、会话。实际为本任务新建 worktree 后（含宿主管理的），先核验并立即在当前对话主动提醒用户，再继续实现；不要只留在工具输出或最终汇报。直接执行 `git worktree add` 不满足这个完成条件；创建或登记失败时及时说明实际状态，保留现场并按生命周期协议恢复。
+默认复用当前 checkout。确需隔离时由 `joy-worktree` 核验已有目录、创建准入与当前计划的人工确认；交付完成后将采用目标、主目录回收和阻塞证据交回该模块。旧脚本入口见[工作树兼容说明](references/worktrees.md)。
 
 平台执行权限是上限；项目 `AGENTS.md`、发布协议和用户当次要求在该上限内优先于本模块。它们决定作者身份、默认交付方式、目标分支、PR/merge 门禁，以及 push 或 merge 是否具有发布副作用；本模块不猜测规则，不把安装当授权，也不把 Git 操作当发布或业务验收。受限平台从按名称发现的 `joy-stack` 读取其 `references/global-home.md`，在执行前校验实际路径与 Git common-dir。
 

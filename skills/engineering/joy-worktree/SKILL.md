@@ -1,0 +1,34 @@
+---
+name: joy-worktree
+license: MIT
+description: 盘点、查找、登记、续接和安全关闭 Git 工作树。管理共享 SQLite 台账、交付关联和经人工确认的隔离计划。 Inspect Git worktrees, track tasks and delivery links, plan isolation, and verify safe cleanup.
+metadata:
+  author: 杨俊宁
+  email: luozhu2021@gmail.com
+---
+
+# JoyStack · Worktrees
+
+有人问“这个目录在做什么”“这个 MR 对应哪棵工作树”“能不能收回目录”，或 Agent 需要隔离、续接或交接任务时使用本模块。输入可以是仓库、精确目录、任务、会话或交付单号。输出包含 Git 现场、SQLite 中登记的任务、观察到的交付状态、保留原因及清理阻塞。
+
+## 查找与交接
+
+从本 Skill 的实际目录运行 [工作树 CLI](scripts/worktrees.py)。已有目录时只查看指定目录；已知仓库时限定盘点范围。人也可以使用[本机网页](scripts/worktree_web.py)维护同一台账。
+
+```sh
+python3 "$SKILL_DIR/scripts/worktrees.py" show --path "$WORKTREE" --json
+python3 "$SKILL_DIR/scripts/worktrees.py" list --repo "$REPO" --search "$TICKET" --json
+python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
+```
+
+人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/worktrees.sqlite3`。
+
+## 生命周期
+
+1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。
+2. **创建准入门。** 优先当前 checkout 或可复用工作树。确需新建时，先生成只读计划，向人展示仓库、路径、分支、基线和理由。取得当前计划的人工确认后才可执行 `create --apply`。回读 Git 和台账，立即告知创建结果。
+3. **采用与关闭。** Git 提交、推送、合并及主 checkout 合回交给 `joy-git`。回收前核对采用目标、主目录和会话占用；`cleanup-plan` 与 `close --path` 仅预览。按具体授权执行安全关闭，保留分支。
+
+完整字段、准入证据、SQLite 迁移、失败恢复和关闭参数见[生命周期协议](references/worktrees.md)。
+
+[行为检查](references/behavior-checks.md)覆盖目录复用、人工确认、失败恢复与关闭前置条件。

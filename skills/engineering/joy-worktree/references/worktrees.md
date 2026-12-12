@@ -1,0 +1,155 @@
+# Worktree 生命周期
+
+每个任务目录都要能回答：做什么、为什么需要独立 worktree、谁在用、成果往哪里合、为什么保留、何时退出。Git 负责仓库事实；本机台账只记录调用方确认的任务语义。使用 Git 和 Python 3.9+ 标准库，台账使用 Python 标准库内置的 SQLite，网页服务按需启动。
+
+## 入口与位置
+
+默认在当前 checkout 工作。编辑前检查项目规则、任务文件、当前分支/基线、已有改动和并行任务是否会实际互相干扰；交付前再检查 index、历史和目标 ref，不把交付风险提前等同于新目录需求：
+
+- 只读查询、可安全完成的小改动，以及文件可可靠分离的任务：继续用当前 checkout。无关脏文件、分支分叉、任务分支或 PR 都不单独要求新目录；交付时再核对 index 和历史能否只包含本任务。
+- 人当前明确要求新建目录，或项目要求隔离且没有可复用目录，或任务文件实际重叠、并行任务占用、必要基线无法在当前目录安全使用，以及交付时确实无法避开无关暂存或历史：才考虑创建。先查当前 worktree 列表，确认仓库、分支/基线、任务归属和占用后，复用适合本任务的已有目录。项目协议、目录更干净或一般性的隔离偏好都不能跳过复用判断。
+
+## 创建准入门
+
+调用 JoyStack CLI、宿主 worktree API 或原生 Git 之前，先形成一份内部准入记录；这不是要求用户填写表单。准入分成两条互斥路径：人当前明确要求**新建**时，只记录该当前请求，不编造当前 checkout 不安全；其余由 Agent 或项目规则推导的新建，必须同时包含准入类型、可核对的具体证据、当前 checkout 阻塞、现有 worktree 逐项处置，以及至少一个已核对但不能成立的原地方案。读取失败、用途或占用未知、只列结论不列排除过程时，不得生成创建计划。允许的类型只有：
+
+- `explicit-requirement`：人当前明确要求**新建** worktree，而不只是要求隔离或使用 worktree；证据写明当前请求来源。
+- `project-required-isolation`：项目协议强制独立 checkout；证据引用具体规则，同时仍须证明没有可复用的既有 worktree。
+- `task-path-overlap`：本任务路径与未提交的并行任务实际重叠，必须列出精确 `--conflict-path`；“仓库很脏”不是路径证据。
+- `active-checkout-use`：另一个会话或进程正在使用同一 checkout，且本任务所需操作会扰动它，证据写明占用对象和扰动方式。
+- `required-baseline`：本任务必须使用的基线无法在当前 checkout 安全取得，证据写明基线及已排除的原地方案。
+- `unsafe-delivery-history`：交付会不可避免地夹带其他提交或改写共享历史，证据写明目标 ref 及为何任务分支、显式路径暂存等原地方案均不成立。
+
+当前 checkout 脏、ahead/behind 或 detached、存在可分离的 staged/unstaged/untracked 文件、任务规模较大、预计创建分支或 PR、希望目录更干净或笼统认为隔离更安全，均不是准入类型。Agent/项目推导路径至少先核对明确路径暂存、当前目录任务分支、补丁转移或等待当前目录释放等与现场相关的原地方案；CLI 只接受受控类型、观察事实和失败原因。它还把实时 Git worktree inventory 纳入计划，并要求每个 linked non-primary worktree 都有精确路径、处置状态和观察事实；`reusable` 或 `unknown` 一律拒绝创建。没有具体证据、无法完整盘点既有 worktree、不能说明原地方案为何失败，或已有合适目录可复用时，不得调用任何创建入口，继续使用当前 checkout。
+
+通过准入门只允许生成只读创建计划，不授权创建。先运行不带 `--apply` 的 `create`，把计划中的仓库、目标路径、分支、基线和隔离理由交给人；只有人明确确认当前这份计划后，才可执行。用户在当前任务中已经明确给出同一组具体值时可以作为确认；项目协议、历史偏好、Agent 判断、宿主权限或“需要隔离”的一般性表述都不能替代。确认依据只保留最小非敏感说明，不复制完整对话或个人信息。
+
+Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...`；它在一次受控操作中重新计算规范化计划、拒绝参数或 ref 漂移，再调用 Git 并登记台账。宿主代建也必须在调用前完成同样的计划展示与人工确认。完成后执行 `list --repo`，回读 Git 路径、分支与台账任务、会话，逐项匹配创建计划；任一项缺失即报告创建未闭环并按失败恢复处理。原生 `git worktree add` 只用于脚本内部，不作为 Agent 的创建入口。
+
+因本任务新建 worktree（含宿主管理的）时，先核验，再立即在当前对话发进度消息，说明任务、路径、分支（或 detached HEAD）、基线和隔离原因，然后继续工作。不要让工具回执、台账或最终汇报代替提醒。目录已出现但归属或登记未确认时，及时说明实际状态和待恢复事项，不称创建已闭环。只预览或复用已有目录，不称新建。
+
+- 项目或用户明确指定的位置在平台权限内优先；默认自建目录使用 `$CODEX_HOME/worktrees/<repo>-<repository-id>/<task-slug>`（未配置 `CODEX_HOME` 时为 `~/.codex/worktrees`）。这只是共用目录，JoyStack 自建目录仍由 JoyStack 登记和清理，不能当作 Codex 托管会话自动删除。家目录由环境解析，不从 cwd/工作区推断。repository-id 来自 Git common directory 指纹，避免同名仓库互撞；目录名体现任务语义。
+- 指定非默认 `--root` 时须同时传 `--root-reason`，写明项目或用户的具体位置要求；脚本在创建前拒绝缺少原因的覆盖，并把原因记入计划与台账。
+- 宿主目录保留宿主路径。已有散落目录先只读盘点，确认用途后登记；不批量搬家，不从名字、提交时间或相似 diff 推断归属。
+- 项目内位置须已被 Git 忽略；脚本检查，不自动修改或提交 `.gitignore`。Git metadata 目录不作为工作目录。
+- 任务台账在 `~/.joystack/state/worktrees.sqlite3`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
+
+## 原生脚本
+
+入口为本 Skill 的 [scripts/worktrees.py](../scripts/worktrees.py)。`SKILL_DIR` 使用当前发现的实际 Skill 目录，不缓存某个账号的安装路径；参数以 `--help` 为准。`JOYSTACK_HOME` 明确覆盖数据根目录；`--index`、`--root` 用于明确的项目覆盖或隔离测试。
+
+受限平台必须由调用层提供 `JOYSTACK_WORKSPACE` 或全局 `--workspace`：检查 cwd、目录/台账/锁文件与 Git common-dir 的真实路径在边界内，覆盖参数和符号链接也要检查。边界不改默认家目录；不兼容时报告缺项，不能静默换位置。原生 Git 执行仍由平台沙箱和权限控制，这些校验不构成安全沙箱。
+
+执行 `python3 "$SKILL_DIR/scripts/worktrees.py" init` 初始化 SQLite 台账。已有 JSON 台账在首次初始化或成功写入时迁移，迁移前的只读盘点仍能读取旧记录。升级所有写入端后，确认返回的数据库路径、记录数和关联。默认库的 `repositories`、`worktrees`、`delivery_links` 表支持只读 SQL 查询；变更通过 CLI 或网页执行。Git 实况和清理门禁仍通过 CLI 核对。
+
+首次迁移在同一生命周期锁下验证记录、备份、生成并回读新库。旧文件的原始字节保留为 `worktrees.json.pre-sqlite`。为兼容直接读取 JSON 的桌面客户端，原路径原子生成只读视图，仅含仓库和任务展示字段。旧版 CLI 拒绝写入该视图，新版显式传入 `--index .../worktrees.json` 会定位同目录的 SQLite 库。视图写入失败时，运行 `init` 从当前数据库重新生成。其他自定义文件名原地转换，保留同名加 `.pre-sqlite` 的备份。重复初始化保留当前状态。迁移备份只覆盖切换时点，后续恢复应使用 SQLite 备份。常规查询和创建计划不初始化目录。
+
+精确查询单个目录用 `show --path <目录> --json`。它只核对所属仓库与指定目录，包含任务、会话、交付单号、当前 Git 状态及清理阻塞原因。去掉 `--json` 输出便于人阅读的交接摘要。
+
+### 本地网页台账
+
+```bash
+python3 "$SKILL_DIR/scripts/worktree_web.py"
+```
+
+命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
+
+网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
+
+查找时输入任务、仓库、目录、分支、会话或交付单号，可叠加任务状态。Agent 使用同一查询，例如 `worktrees.py list --repo /path/to/repo --search MR-9 --state review --json`。关键词按不区分大小写的子串匹配，筛选结果的 `filter.total` / `filter.matched` 分别为盘点条数与命中条数。零命中时仍检查 `repository_errors` 和退出码以确认覆盖范围。
+
+### 盘点：先事实，后认领
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" list --repo /path/to/repo --json
+python3 "$SKILL_DIR/scripts/worktrees.py" list --json
+python3 "$SKILL_DIR/scripts/worktrees.py" scan --json
+```
+
+指定 `--repo` 时只查这些仓库，可重复该参数。未指定时查台账已知仓库、当前 Git 仓库、`$CODEX_HOME/worktrees` 下的 Codex 目录与 JoyStack 分组目录，以及旧 `.joystack/worktrees/<repo>-<12位仓库指纹>/<task-slug>` 分组目录；不主动发现旧根目录下的平铺目录。对每个发现的 Git worktree 通过原生 Git 找到所属仓库并列出该仓库的全部 worktree，包括根目录外的关联目录。不扫描其他磁盘位置或宿主历史；首次盘点其他仓库时显式传入获准路径。无法识别的受管目录单列为 `unresolved_managed_paths`，不能当作已清理。报告覆盖范围及读取失败，失败不等于无 worktree。
+
+`list` 和 `cleanup-plan` 只读。`scan` 执行同一盘点并原子写入版本化 JSON 快照，记录观察时间、覆盖范围、任务状态、Git 阻塞项及读取错误；不创建任务台账记录，也不替未知目录推断用途。再次扫描会更新快照。`--output` 可指定获准的本机快照路径。
+
+输出包含主 checkout、linked worktrees、detached HEAD、锁定/失效目录、用途与任务状态、未提交/未跟踪/忽略文件、进行中的 Git 操作、目标包含关系，以及可用的 upstream 差异。未登记目录显示用途未知，不能当空闲。台账存在而 Git 不再登记的目录单独提示，不自动 prune 或清除记录。
+
+读取不初始化台账、不执行 fetch、不写 Git index。ref 和 upstream 差异只依据本机缓存；`last_commit_at` 是提交时间，`updated_at` 是台账更新时间，均不是最后使用时间。`--review-days` 仅提示台账多久未复查，不授权删除。台账损坏时停止，保留原文件，不重置为空表。
+
+### 创建：计划与执行分开
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" create \
+  --repo /path/to/repo --branch task/fix-search --slug fix-search \
+  --task '修复搜索结果' --reason '任务文件与并行修改实际重叠' --session 'caller-task-id' \
+  --admission task-path-overlap --conflict-path src/search.ts \
+  --admission-evidence 'src/search.ts 有另一任务的未提交修改' \
+  --in-place-blocker '两项修改触及同一函数，无法按路径或补丁可靠分离' \
+  --worktree-disposition '{"path":"/path/to/other-worktree","status":"not-reusable","observed":"该目录属于另一项活动任务且基线不符"}' \
+  --in-place-alternative '{"kind":"explicit-path-staging","observed":"src/search.ts 同一函数含两项未提交修改","failure_reason":"无法按 hunk 可靠拆分并独立验证"}' \
+  --base origin/main --target origin/main \
+  --cleanup-when '成果进入目标分支，验收完成且没有会话或进程占用'
+```
+
+默认只返回位置、分支、基线、隔离理由、实时 inventory 与准入证据的创建计划，不创建目录或台账。无论默认根目录还是 `--root` 覆盖，JoyStack 创建的路径始终在 `<repo>-<repository-id>/<task-slug>` 分组下。`explicit-requirement` 只传当前人类新建请求的 `--admission-evidence`，不得同时传技术 blocker、disposition 或 alternative。其他类型必须传 `--in-place-blocker`、至少一个结构化 `--in-place-alternative`，并为实时发现的每个 linked non-primary worktree 传一个 `--worktree-disposition`；没有 linked worktree 时不伪造 disposition。允许的 alternative kind 为 `explicit-path-staging`、`current-checkout-task-branch`、`patch-transfer`、`wait-for-current-checkout`。`task-path-overlap` 还须列一个精确冲突路径，其他类型不得伪造路径。无法获知宿主 session ID 时使用明确的本地任务标识，不编造宿主绑定。
+
+先把上述计划展示给人。确认后重复同一命令并增加：
+
+```bash
+  --apply --human-confirmed \
+  --confirmation-evidence '用户在当前会话确认了上述仓库、路径、分支、基线和隔离理由' \
+  --expected-plan-id '<预览返回的 plan_id>'
+```
+
+预览的 `plan_id` 绑定仓库、目标路径、规范化分支、基线 commit、目标 ref 与 commit、任务和会话、隔离理由与准入证据、实时 inventory、逐 worktree 处置、已排除的原地方案、冲突路径及清理条件。inventory、处置、参数或 ref 在确认后变化都会返回新 ID 并要求重新确认。`--apply` 缺少 `--human-confirmed`、非空 `--confirmation-evidence` 或对应的 `--expected-plan-id` 时，在创建 Git worktree 前拒绝；三项只表示调用方已经取得人的确认，不授权编造确认。台账保存确认 ID、时间与最小依据，供续接时区分旧版记录。只生成计划、盘点或复用既有目录不需要这些参数。按项目规则核对最新基线和创建权限后，确认过且未漂移的命令才会用 native `git worktree add` 创建并立即登记。
+
+脚本不安装依赖、不主动运行项目脚本、不推送；native Git 仍可能触发现有 hooks，沿用其配置而不绕过。add/hook 非零退出或超时时回查实际目录和 Git 登记：报告失败原因与路径存在事实，不声称本次创建，不自动登记；即使仓库、分支与 HEAD 均吻合，也不能证明创建来源。确认归属后由 Agent 显式 register，必要时 update 为 paused 并保留 setup 原因，避免重复创建或强删。成功 add 后也核对三项身份，吻合才登记；台账保存失败时报告创建已成功、登记失败，回查后恢复。台账锁只保护台账写入，不约束外部原生 Git 操作。
+
+### 认领与续接
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" register \
+  --path /path/to/existing-worktree --task '搜索修复待验收' \
+  --reason '保留独立验证环境' \
+  --session 'caller-task-id' --state verify --target origin/main \
+  --cleanup-when '合回并验收后清理'
+
+python3 "$SKILL_DIR/scripts/worktrees.py" update \
+  --path /path/to/existing-worktree --state verify --keep-reason '等待目标环境验收'
+```
+
+worktree 可关联已经由所属平台能力回读的变更单和合并请求。`provider`、`kind`、`id` 组成稳定身份；`status` 保留平台原始状态，`observed_at` 必须是含时区的 ISO-8601 时间。URL 可以留空，非空时必须是 HTTP(S) 地址。台账只保存最近一次已观察快照，不主动联网刷新；同一对象的新观测按时间更新，更旧或同一时间但内容冲突的观测会被拒绝。关联状态是续接线索，不自动创建外部对象、不改变 worktree 任务状态，也不单独授权清理：
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" update \
+  --path /path/to/existing-worktree \
+  --delivery-link '{"provider":"delivery-system","kind":"change-request","id":"CR-42","url":"https://delivery.example.test/changes/42","status":"executing","observed_at":"2026-12-11T08:00:00+08:00"}' \
+  --delivery-link '{"provider":"code-host","kind":"merge-request","id":"MR-9","url":"https://code.example.test/repo/merge_requests/9","status":"merged","observed_at":"2026-12-11T08:03:00+08:00"}'
+```
+
+`--delivery-link` 可重复，在 `create` 计划、`register` 和 `update` 中按身份新增或更新，并会进入创建计划的 `plan_id`。删除关联只允许 `update --remove-delivery-link '{"provider":"code-host","kind":"merge-request","id":"MR-9","observed_at":"2026-12-11T08:03:00+08:00"}'`；身份和调用方最后看到的观测时间必须同时匹配，避免旧页面删除并发刷新后的新快照。删除台账关联不会删除或修改平台对象。当前支持 `change-request` 与 `merge-request` 两类，平台适配层负责把各自状态回读结果写成上述通用结构。
+
+register 只登记真实、完整的 linked worktree 根路径，不登记主 checkout、子目录或不存在的路径。采用已有目录时，创建时间与原始基线保持未知；确认了基线才传 `--base`，不从当前 HEAD 倒推历史。`--reason` 记录当前任务为什么使用独立目录，不推断旧目录最初的创建动机；旧台账缺此字段时显示“未记录”。重复登记同一任务/会话/分支保留状态、隔离理由和保留原因；不同任务或会话不能由 register 覆盖，须核对占用和交接权限后显式 update，并明确传入新 `--state`，不继承旧任务完成状态。分支改变后先检查，再重新登记同一任务。
+
+桌面管理界面可把用户确认的任务信息交给本脚本：未登记目录用 `register --state` 一次写入，已登记目录用 `update`；两者可传 `--expected-head` 防止界面观察后 HEAD 改变。界面应回读台账，不能自行改写 JSON 或把 Git 状态推断成创建原因。无法获得真实宿主会话 ID 时，使用明确标注为手工管理的本地任务标识，不冒充宿主会话。
+
+任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 干净、已包含当前采用目标且没有进行中的 Git 操作；CLI 在写入 `done` 前确定性检查这些条件。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已经推送但主目录仍落后、分叉、脏、冲突或正在 merge/rebase 时保持 `merge`，不能以保留原因掩盖未回收。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
+
+## 清理：候选不是授权
+
+```bash
+python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --json
+```
+
+脚本只列候选与阻塞原因，不删除目录、分支或进程。仅当已登记任务为 done、无保留原因、目录存在且未锁定、无改动/未跟踪/忽略文件、无进行中 Git 操作，且当前 HEAD 是明确目标的祖先时，标记 `needs-occupancy-review`。此标记仍缺会话/进程检查和动作权限，不叫“可安全自动删除”。
+
+执行删除前，由 Agent 再核对：
+
+1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
+2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 干净且已包含当前采用目标。推送任务分支或只更新远端目标都不等于主目录已接回。主目录可安全快进时直接回收并回读；存在本地提交时按项目规则做非破坏性合并；有任何未提交改动、Git 操作或语义冲突时保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
+3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
+4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
+
+本地分支是另一对象：开放 PR、尚未采用提交或唯一恢复入口仍需保留；只有已采用且不再被任何 worktree/任务使用时，按授权单独安全删除本地分支。没有远端分支删除授权。`git worktree prune` 仅清理失效 metadata，不清理目录；用途不明、锁定或外接盘暂不可用时不自动 prune。手工移动导致登记不一致时先检查原路径与宿主状态，按 Git repair 流程恢复，不把“不见了”当“已清理”。若仓库搬迁后旧台账的 common-dir 已不存在，先在新仓库修复或移除工作树并确认原目录消失，再用 `forget --path <旧工作树> --replacement-repo <新仓库>` 核验新仓库不再登记该目录并注销旧记录；此时返回 `old_common_dir_missing: true`，不声称旧仓库还可核验。
+
+## 管理结果
+
+每个 worktree 给出任务、路径、分支、目标、任务状态、Git 事实、已关联交付对象及其观测时间、保留原因、占用证据与清理条件；标明未登记、未检查、读取失败、状态未刷新和范围外对象。管理状态写入本机台账不等于更改 Git 或外部平台，也不触发空提交；实际清理与“建议清理”分别报告。

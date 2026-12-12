@@ -772,6 +772,28 @@ class WorktreeTests(unittest.TestCase):
         self.cli(*self.confirmed_create_args(), "--apply", ok=False)
         self.assertFalse((self.root / "managed").exists())
 
+    def test_show_one_worktree_before_registration_and_after_removal(self):
+        path = self.native()
+        unknown = self.cli("show", "--path", path, "--json")
+        self.assertFalse(unknown["deletion_authorized"])
+        self.assertEqual(unknown["worktree"]["state"], "unknown")
+        self.assertFalse(self.index.exists())
+        self.register(path)
+        self.cli("update", "--path", path, "--delivery-link", self.delivery_link())
+        row = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(row["record"]["delivery_links"][0]["id"], "CR-42")
+        sub = path / "subdirectory"
+        sub.mkdir()
+        self.assertIn("exact path", self.cli("show", "--path", sub, ok=False).stderr)
+        self.run_git(self.repo, "worktree", "remove", str(path))
+        stale = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(stale["record"], row["record"])
+        self.assertEqual(stale["cleanup_blockers"], ["not-registered-in-git"])
+        self.init_repo(path)
+        reused = self.cli("show", "--path", path, "--json", ok=False)
+        self.assertIn("different repository", reused.stderr)
+        self.assertNotIn("Fix search", reused.stdout)
+
     def test_legacy_migration_preserves_records_links_and_retries(self):
         path = self.native()
         self.register(path)

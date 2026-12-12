@@ -81,7 +81,13 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，管理 worktree 准入、SQLite 台账、任务与交付关联查询、主 checkout 回收"
+    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，负责成果回收至主 checkout"
+  },
+  {
+    "name": "joy-worktree",
+    "category": "engineering",
+    "path": "skills/engineering/joy-worktree",
+    "summary": "盘点与续接工作树、维护 SQLite 台账与交付关联、核验人工创建计划和安全关闭"
   },
   {
     "name": "joy-continue",

@@ -21,10 +21,10 @@ gh skill install youngjunning/joystack --all --agent codex --scope project
 
 > 两个人打开同一条任务记录。一个人删除了交付链接，另一个人用旧页面修改任务名称。旧链接会被重新写回吗？找出决定前端提交哪些链接的代码，运行最小的相关测试，告诉我结果和这项测试还没覆盖什么。保持文件只读。
 
-你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
+你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-worktree/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs)
 
 ```bash
-node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
+node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
 ```
 
 GitHub CLI 默认选取最新 Release。团队复现特定版本时，可在安装命令末尾追加 `--pin v0.8.0`（示例）。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
@@ -80,7 +80,8 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR、合并或 worktree 管理 | 语义解决并复验的冲突、Git 交付终点及证据、成果回收至项目主 checkout 与任务目录状态 |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR或合并 | 语义解决并复验的冲突、Git 交付终点及证据、成果回收至项目主 checkout  |
+| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | 查找、续接、隔离或回收任务目录 | Git 现场、SQLite 用途与交付关联、人工确认的创建计划和安全关闭结果 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
 
 Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，沿用原截图目录与 SQLite 台账。
@@ -110,7 +111,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 ## Worktree 管理
 
-`joy-git` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
+`joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
 
 网页和 CLI 共用本机 SQLite 台账。运行 `worktrees.py init` 可迁移旧 JSON 记录并保留备份。网页可按任务、分支、会话或交付单号查询，并在表单中维护关联。Agent 可用 `list --search <关键词> --state review --json` 读取同一批匹配记录与扫描错误。
 
@@ -133,16 +134,16 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-git` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
+- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-worktree` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
 - 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
-- 可运行 `python3 skills/engineering/joy-git/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
+- 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
 - 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场、移除目录并回读注销登记，保留分支。
 
 `JOYSTACK_HOME` 可在明确配置时覆盖数据根目录。受限平台通过 `JOYSTACK_WORKSPACE` 或 `--workspace` 提供允许的路径边界；边界不改变家目录，默认位置不兼容时应报告，而不是静默搬到 cwd。路径检查不代替平台沙箱，也不豁免 Git hooks 等原生副作用。
 
-操作入口见[worktree 生命周期](skills/engineering/joy-git/references/worktrees.md)，目录与平台适配见[全局目录约定](skills/engineering/joy-stack/references/global-home.md)。
+操作入口见[worktree 生命周期](skills/engineering/joy-worktree/references/worktrees.md)，目录与平台适配见[全局目录约定](skills/engineering/joy-stack/references/global-home.md)。
 
 ## 更新
 
@@ -202,7 +203,7 @@ git pull --ff-only
 python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
+python3 -m unittest discover -s skills/engineering/joy-worktree/scripts -p 'test_*.py'
 ```
 
 校验检查模块元数据、目录一致性、配套资源与公开边界；测试覆盖独立挂载与 worktree 管理。受限平台的测试临时目录遵守其工作区约定。
