@@ -105,6 +105,8 @@ The continuously maintained [method completion record](skills/engineering/joy-st
 
 For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 
+JoyStack uses the [HERO scope review](skills/engineering/joy-stack/references/hero-integration.md) when building, reviewing, and verifying changes. Report defects reachable through supported use, then keep fixes proportional to their trigger. Extra hashes, compatibility layers, and repeat checks need a present purpose that changes the next action. Project-required security, migrations, and review still apply. Task continuity keeps authorized work moving when a detail does not block it.
+
 - **Establish scope first.** Current code, configuration, and runtime state are the sources of truth. Historical summaries are pointers, not current evidence. Other tasks' files and uncommitted changes are preserved.
 - **Match checks to risk.** Small changes do not require the full suite of workflows. Behavioral changes use `joy-loop` for independent review, fixes, and reverification; unresolved important issues retain a clear blocking reason.
 - **Report evidence separately.** Tests, builds, commits, pushes, deployments, and real business outcomes are confirmed independently. Success at one step does not prove the next step is complete.

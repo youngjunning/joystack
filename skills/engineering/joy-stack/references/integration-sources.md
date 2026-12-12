@@ -14,6 +14,8 @@ Matt 和 codex-token-skills 的固定目标等于各自基线，无待审提交�
 
 在只含本批补丁的源码快照上运行仓库校验与 75 项维护脚本测试，全部通过。独立评审按契约推演了三例：审阅页关闭且仅有作者说明时保留待决；替代 PR 仍开放时保留原问题；评测候选未加载时保留该次运行，交换顺序导致偏好翻转时记为无法区分。这里验证的是规则与来源一致性，尚未测量这些规则在真实宿主中的执行率或质量提升。
 
+HERO 是本批之后单独核对的新来源：首次基线、能力卡、模块落点与不引入的运行依赖见[HERO 范围判断融合](hero-integration.md)。本批原有测试计数不包含这次融合。
+
 ## 来源与历史
 
 2026-11-24，当前有价值方法的补强、按需落点、替代入口与仍未引入部分见[Matt 方法补强](matt-method-completion.md)。原来源记录和历史快照继续保留，不能把这次补强倒写成最初就有的能力。
@@ -30,6 +32,7 @@ Matt 和 codex-token-skills 的固定目标等于各自基线，无待审提交�
 | oil dev skills | oil-oil/oil-dev-skills 维护者 | [oil dev skills 融合记录](oil-dev-integration.md) | 六类方法已独立表述；只作来源，不安装、调用或作为可选执行/降级依赖 |
 | Plannotator | backnotprop/plannotator 维护者 | [Plannotator 审阅方法融合](plannotator-integration.md) | 异步、定点、版本化反馈进入既有模块契约；不引入上游界面或运行时 |
 | codex-token-skills | lokikill123/codex-token-skills 维护者 | [Token 来源与适配记录](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-token/references/sources.md) | 固定快照的方法参考，独立表述为 joy-token；不引入上游运行流程，不采用其节省比例或取消验证规则 |
+| HERO-Anti-OverDefense | Ruofeng Yang | [HERO 融合记录](hero-integration.md) | 范围判断补入现有 Build、Review、Verify 与任务连续性；不引入定时器或独立交接格式 |
 
 新增记录不表示新增能力或安装上游。上游版本为每次实际核对所得，未知的最初版本保持未知；重新融合前核对原始内容、许可证、差异和真实目标任务，不自动同步上游变更。安装了其它独立专业 Skills，也不改变 JoyStack 基础能力不依赖这些来源套件的事实。
 

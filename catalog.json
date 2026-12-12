@@ -33,7 +33,7 @@
     "name": "joy-build",
     "category": "engineering",
     "path": "skills/engineering/joy-build",
-    "summary": "沿实施票回读父规格和验收入口，以最小可反馈的纵向切片实现功能、重构或已定位修复"
+    "summary": "沿实施票回读父规格和验收入口，按受支持用法的真实边界实现最小可反馈切片"
   },
   {
     "name": "joy-test",
@@ -51,7 +51,7 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",
-    "summary": "建立相称验证证据，区分测试、构建、部署与真实业务验收"
+    "summary": "针对仍未解决的不确定性建立相称证据，区分测试、构建、部署与真实业务验收"
   },
   {
     "name": "joy-debug",
@@ -63,7 +63,7 @@
     "name": "joy-review",
     "category": "engineering",
     "path": "skills/engineering/joy-review",
-    "summary": "以固定 diff 分别检查规格和规范，按证据报告维护性风险并保留独立评审边界"
+    "summary": "以固定 diff 核对真实可达的问题与相称修法，分别检查规格和规范并保留独立评审边界"
   },
   {
     "name": "joy-loop",

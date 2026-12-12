@@ -23,5 +23,9 @@
   "codex-token-skills": {
     "repository": "lokikill123/codex-token-skills",
     "base_commit": "f198d5f57bebf7ade10abb3d84a2078eb1d97261"
+  },
+  "hero-anti-overdefense": {
+    "repository": "wanshuiyin/HERO-Anti-OverDefense",
+    "base_commit": "f15d9e074e59fe764fec6489c9aa1d6574831a75"
   }
 }

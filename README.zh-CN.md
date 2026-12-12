@@ -92,6 +92,8 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 
 Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
 
+实现、评审与验证按 [HERO 范围判断](skills/engineering/joy-stack/references/hero-integration.md)报告受支持用法可触发的真实问题，再根据触发条件选择相称修法。新增哈希、兼容层和重复检查要能改变当前行动；项目明确要求的安全、迁移与评审照常执行。不阻断主线的细节由任务连续性契约记录后继续推进。
+
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
 
 `joy-arch` 从公开的 `youngjunning/joyally-skills` 中原 `joyally-arch` 晋升，保留原 MIT 许可证与来源说明。它负责有后果的架构决策，`joy-shape` 负责实施契约。
