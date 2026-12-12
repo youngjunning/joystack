@@ -44,18 +44,18 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, or work needing verification and continuation | Selects necessary modules, gives the project release order, and resumes open work |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
-| [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, or impact are unclear | Current facts, sources, inferences, and unknowns |
+| [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
-| [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, recurring workflows, tradeoffs, or acceptance criteria are unresolved | An implementable goal or workflow specification, boundaries, and acceptance criteria |
+| [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
-| [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, rules, or Git hygiene need maintenance | Evidence-backed maintenance findings and minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Commit, push, PR, merge, or worktree management is needed | The chosen Git delivery endpoint and evidence, handback into the project's primary checkout, plus task-directory lifecycle state; a worktree does not imply a review or platform change object |
-| [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that retains open goals |
+| [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, merge, or worktree management are needed | Semantically resolved and verified conflicts, the Git delivery endpoint and evidence, primary-checkout handback, and task-directory state |
+| [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
 
@@ -69,7 +69,7 @@ The module moved from joyally-test on November 24, 2026. Use joy-test as the ins
 
 ## How work is handled
 
-The November 24, 2026 [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps separate review axes, executable diagnosis, active domain modeling, module interfaces, logic/UI prototypes, primary research and architecture audits to existing modules. Research belongs to joy-understand, domain/interface/prototype decisions to joy-shape, and architecture-friction candidates to joy-govern. Design and diagrams retain their specialist owners; no retired Matt entrypoints or mandatory all-stage workflow are required.
+The continuously maintained [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps review, diagnosis, domain/module design, decision discovery, specs and tickets, tracker governance, agent documentation, conflict resolution, research, and architecture audits to existing modules. `grilling`, `to-questionnaire`, `to-spec`, `to-tickets`, `wayfinder`, `setup-matt-pocock-skills`, `triage`, `wait-what`, `writing-for-agents`, and `resolving-merge-conflicts` are no longer runtime dependencies. The complete learning workspace `teach` remains separate.
 
 For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 

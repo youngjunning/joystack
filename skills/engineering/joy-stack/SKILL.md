@@ -18,16 +18,16 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 
 - 不清楚现状、行为、历史原因或影响范围：`joy-understand`；
 - 业务、产品或技术架构有实质取舍，尤其涉及 AI 系统、Skill、Agent、数字员工或运行性能：`joy-arch` 主导比较方案与决策；缺少该模块时按现有 `joy-understand`、`joy-shape` 能力给出有边界的判断并报告缺项；
-- 目标、边界、术语或验收条件尚未清楚：`joy-shape`；
-- 重复工作流、领域建模、模块接口或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
+- 目标、边界、术语、开放决定或验收条件尚未清楚：`joy-shape`；
+- 决策发现/问卷、重复工作流、领域建模、模块接口、规格/拆票/决策地图、Agent 文档或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
 - 实现一个已经清楚的改变：`joy-build`；
 - 测试策略、TDD、用例实现与运行、测试失败或 AI/Agent evals：`joy-test`；
 - 需要证明交付是否真的成立：`joy-verify`；
 - 复现、定位和修复异常：`joy-debug`；
 - 在合入或交付前检查遗漏：`joy-review`；
 - 代码行为改动及公网接入、权限等安全敏感平台配置需要独立评审、修正与复验闭环：`joy-loop`；
-- 阶段性治理文档、测试、确定性检查、分支或 worktree：`joy-govern`；
-- 安全提交、推送或通过分支/PR 合入，以及 worktree 创建、用途盘点、续接与清理：`joy-git`；
+- 阶段性治理文档、测试、tracker 配置/分流、确定性检查、分支或 worktree：`joy-govern`；
+- 安全解决 merge/rebase 冲突、提交、推送或通过分支/PR 合入，以及 worktree 创建、用途盘点、续接与清理：`joy-git`；
 - 跨轮续接、交接或保留经确认的判断：`joy-continue`。
 
 工程任务默认由 `joy-token` 提供模型与宿主无关的轻量节流：定向读取、工具侧筛选、复用有效证据与紧凑交接；明确要求省 Token 或出现大量上下文/重复调用时，加载该模块与相关场景细则。它贯穿上述模块，缓存/推理控制/计量只按实际接口能力启用；不另开优化阶段、不默认换模型，也不降低权限、验证或独立评审要求。简单自包含回答不为节流加载全套。
@@ -68,7 +68,7 @@ JoyStack 台账等持久状态默认在当前环境家目录下的 `.joystack/st
 
 Matt Pocock Skills、pstack、tstack 与 oil dev skills 的独立来源、方法映射和验证边界统一见[融合记录索引](references/integration-sources.md)。来源对应不等于整体移植或新增运行依赖，未记录的最初参考版本保持未知。
 
-2026-11-24 的[方法补强与入口收敛](references/matt-method-completion.md)记录双轴评审、可运行诊断、领域/模块设计、逻辑/UI 原型、研究与架构体检的当前落点。只读所需分支，不另装被接替的独立入口；仍保留的手动专项不自动视为已替代。
+2026-11-24 起持续维护的[方法补强与入口收敛](references/matt-method-completion.md)记录双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检的当前落点。只读所需分支，不另装已被接替的 Matt 入口；完整教学工作区 `teach` 保持独立。
 
 oil dev skills 只作方法来源；执行始终由 JoyStack 与宿主现有工具负责，不安装或调用该套件。具体映射与来源归属见[融合记录](references/oil-dev-integration.md)。
 

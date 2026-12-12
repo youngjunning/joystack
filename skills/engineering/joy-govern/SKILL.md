@@ -1,6 +1,6 @@
 ---
 name: joy-govern
-description: 依据仓库事实治理文档、测试、确定性检查、分支/worktree，或体检架构摩擦并给出改造候选；用于阶段性卫生检查，不自动修复产品、删除资产或接管架构/设计决策。
+description: 依据仓库事实治理文档、测试、tracker 配置与分流、确定性检查和 Git 卫生，或体检架构摩擦；先给证据与最小动作，不自动修复、删资产或改外部对象。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -13,6 +13,8 @@ metadata:
 先做只读体检，再提出治理动作。采集常驻文档与链接、实际测试入口和 CI 调用、近期活跃代码、分支/upstream、worktree、脏状态与合入证据；脚本或命令只负责客观事实，是否过期、重复、无效或可清理由 Agent 结合仓库语义判断。
 
 用户要求改善长期结构、难理解/难测试的模块时读取[架构摩擦体检](references/architecture-audit.md)，先交有证据的候选，再由 joy-shape 收敛选中项；报告的视觉与图表仍交专业能力，不把扫描等同实现授权。
+
+用户要初始化或整理项目 tracker、分流 issue/PR/积压项、判断重复/已实现/已拒绝，或形成可续接的 Agent brief 时读取[Tracker 配置与分流治理](references/tracker-governance.md)。先复用项目既有系统、状态和标签；外部评论、改状态、关闭或新建对象必须有适用授权并写后回读。规格、拆票与决策地图交 `joy-shape`。
 
 治理聚焦四类结果：
 

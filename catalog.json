@@ -15,7 +15,7 @@
     "name": "joy-understand",
     "category": "engineering",
     "path": "skills/engineering/joy-understand",
-    "summary": "还原当前事实和影响，按一手资料研究工程问题，区分版本、推断与失败边界"
+    "summary": "还原当前事实和影响，按一手资料研究工程问题，并在回答失配时重建共同上下文"
   },
   {
     "name": "joy-arch",
@@ -27,7 +27,7 @@
     "name": "joy-shape",
     "category": "engineering",
     "path": "skills/engineering/joy-shape",
-    "summary": "收敛目标与重复工作流，主动校准领域语言，比较模块接口/seam 和逻辑/UI 原型，形成可实施契约"
+    "summary": "收敛开放决定、问卷、规格、纵向 tickets、决策地图、Agent 文档、领域/模块设计与原型，形成可实施契约"
   },
   {
     "name": "joy-build",
@@ -69,18 +69,18 @@
     "name": "joy-govern",
     "category": "engineering",
     "path": "skills/engineering/joy-govern",
-    "summary": "治理文档、测试和 Git 卫生，体检真实架构摩擦并提出有证据的改造候选"
+    "summary": "治理文档、测试、tracker 配置与分流、Git 卫生，体检架构摩擦并提出有证据的最小动作"
   },
   {
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按平台授权交付；默认使用当前 checkout，新建 worktree 前必须完整盘点既有目录并记录已排除的原地方案，项目隔离规则不自动等于新建；严格准入后生成计划并经人工确认才创建登记，成果进入目标后回收到项目主 checkout"
+    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，严格管理 worktree 准入、登记与主 checkout 回收"
   },
   {
     "name": "joy-continue",
     "category": "engineering",
     "path": "skills/engineering/joy-continue",
-    "summary": "跨轮或暂停后恢复当前事实与最新纠正，语义重审旧变更，保留继承贡献并形成可续接交接"
+    "summary": "跨轮或暂停后回读代码与 tracker，恢复稳定身份、frontier 与最新纠正，形成可续接交接"
   }
 ]

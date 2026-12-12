@@ -21,11 +21,28 @@
 
 另核对 [loop-me 固定源码](https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/skills/in-progress/loop-me/SKILL.md) 及同版本 [MIT 许可](https://github.com/mattpocock/skills/blob/bbadaa631c37af594e5a05c9cefacd9956136b18/LICENSE)。它设计反复发生的生活或工作活动；JoyStack 取其「一次运行的触发与边界、按需人审、准备好再请求决定、可实施的规格」这一方法，独立写入 joy-shape 的重复工作流设计参考。规格仍按项目已有位置保存；不要求安装上游 Skill、使用其生活笔记工作区或调用其 `/grilling` 入口，也不改变 joy-loop 的代码评审职责。文档与校验只能证明路由和边界，实际工作流效果需由目标任务验证。
 
-## 删除范围不是“全部融合”
+## 2026-12-12：剩余手动工程入口收敛
 
-本次可移除的独立全局入口是 codebase-design、domain-modeling、prototype、research、improve-codebase-architecture、grill-with-docs。其常用有价值分支已接入上述所有者，原宿主绑定和过度固定的默认值有意不引入，不称为上游全文或运行时的等价复制。删除前仍需核对安装来源、配套文件、调用方、替代模块、测试和恢复档案。
+再次核对本机仍安装的 Matt 工程 Skills，并在同一 MIT 归属下用独立表述补入现有所有者。JoyStack 不复制上游正文、脚本、HTML 或固定 tracker 工作区，也不把“idea → spec → tickets”设成每项任务必经流程。
 
-grilling、writing-for-agents 及规格/拆票/教学等尚未完整接入的手动专项仍保持独立；不因本次参考就自动删除。ask-matt、implement、handoff 的核心路由/实施/交接已有主栈承接，历史差异见原融合记录；本轮不恢复旧总控或改变其他平台权限。
+| 原入口 | JoyStack 落点 | 保留的方法与边界 |
+| --- | --- | --- |
+| grilling、to-questionnaire | joy-shape 的 decision-discovery.md | 决策树与当前 frontier、Agent 查事实/人做取舍、建议默认值和异步问卷；小改不强制质询，问卷不产生写入授权 |
+| to-spec、to-tickets、wayfinder | joy-shape 的 tracker-planning.md | 最小规格、纵向 build tickets、显式 blockers、expand-contract、destination/decision map/fog/frontier/claim；规划不自动写 tracker 或授权实现 |
+| writing-for-agents | joy-shape 的 agent-documents.md | 上下文指针、渐进披露、共置、单一事实源、完成条件、用户/模型调用边界；不复制写作模板，不把文件存在当行为验证 |
+| setup-matt-pocock-skills、triage | joy-govern 的 tracker-governance.md | 发现并复用项目 tracker、完整读取与查重、区分已实现/拒绝/重复、耐久 brief 与写后回读；不安装默认 tracker 或未经授权改对象 |
+| resolving-merge-conflicts | joy-git 的 merge-conflicts.md | 识别 merge/rebase 状态、逐 hunk 保留双方兼容意图、定向复验并继续；不自动 abort、force push 或发明行为 |
+| wait-what | joy-understand 入口 | 回答失配时用项目语言重建问题、上下文、当前点和下一决定；不重复原答或派生实现动作 |
+
+共享 tracker 语义集中在 joy-stack 的 tracker-contract.md：发现项目适配器，保留稳定身份、父项、blocking、状态与 claim，并执行只读检查、草稿、授权写入和 readback。joy-continue 在恢复时回读这些对象，不信任过时 handoff。
+
+`teach` 是完整学习工作区，包含课程状态、练习与教学循环，不属于通用工程任务的最小方法分支，因此保持独立；没有把它融入 JoyStack，也不把“保留独立”解释成永久白名单。上述十个工程入口在本记录、路由、共享契约和回归检查通过后不再是 JoyStack 运行依赖，可从全局安装中移除并保留可恢复归档。
+
+## 历史删除范围与当前状态
+
+2026-11-24 可移除的独立全局入口是 codebase-design、domain-modeling、prototype、research、improve-codebase-architecture、grill-with-docs。2026-12-12 又收敛上述十个工程入口；其常用有价值分支已接入现有所有者，原宿主绑定和过度固定的默认值有意不引入，不称为上游全文或运行时的等价复制。删除前仍需核对安装来源、配套文件、调用方、替代模块、测试和恢复档案。
+
+ask-matt、implement、handoff 的核心路由/实施/交接已有主栈承接，历史差异见原融合记录；`teach` 保持独立。本次不恢复旧总控、不改变其他平台权限，也不把移除全局入口等同于删除上游来源或许可记录。
 
 ## 验证边界
 

@@ -47,18 +47,18 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话或需要验证与续接 | 选择必要模块、给出项目发布顺序，并恢复仍开放的任务 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
-| [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因或影响范围 | 当前事实、来源、推断与未知项 |
+| [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
-| [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、重复工作流、取舍或验收尚未明确 | 可实施的目标、工作流规格、边界与验收条件 |
+| [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
-| [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、规则或 Git 卫生需要治理 | 有证据的治理清单与最小处置建议 |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | 提交、推送、PR、合并或 worktree 管理 | Git 交付终点及证据、成果回收至项目主 checkout、任务目录生命周期状态；不从 worktree 自动推导评审或平台变更对象 |
-| [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 可核对、可续接的交接信息；保留仍开放的原目标 |
+| [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR、合并或 worktree 管理 | 语义解决并复验的冲突、Git 交付终点及证据、成果回收至项目主 checkout 与任务目录状态 |
+| [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
 
@@ -72,7 +72,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 ## 工作方式与边界
 
-2026-11-24 的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、可运行诊断、主动领域建模、深模块接口、逻辑/UI 原型、一手研究和架构体检接入既有模块。用户仍直接描述任务：事实研究交 joy-understand，领域/接口/原型交 joy-shape，架构摩擦候选交 joy-govern；视觉与图表由专业 Skill 主导，不要求安装 Matt 原入口或按固定流程全部运行。
+2026-11-24 起持续维护的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检接入既有模块。`grilling`、`to-questionnaire`、`to-spec`、`to-tickets`、`wayfinder`、`setup-matt-pocock-skills`、`triage`、`wait-what`、`writing-for-agents` 与 `resolving-merge-conflicts` 不再是运行依赖；完整教学工作区 `teach` 保持独立。
 
 需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
 

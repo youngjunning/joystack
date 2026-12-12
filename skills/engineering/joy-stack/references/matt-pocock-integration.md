@@ -1,6 +1,6 @@
 # Matt Pocock Skills 融合记录
 
-2026-11-24 的[方法补强](matt-method-completion.md)已新增主栈的领域建模、模块设计、原型、研究、架构体检，以及评审/诊断细则；以下对照保留历史核对范围，不应把历史“未整体引入”当作当前完全缺失，也不称本次为上游默认值的全量复制。
+2026-11-24 起持续维护的[方法补强](matt-method-completion.md)已把领域/模块设计、原型、研究、架构体检、评审/诊断，以及 2026-12-12 收敛的决策发现、规格拆票、tracker 治理、Agent 文档和冲突解决接入主栈；以下对照保留历史核对范围，不应把历史“未整体引入”当作当前完全缺失，也不称本次为上游默认值的全量复制。
 
 后续核对见[2026-11-23 当前能力对比](https://github.com/youngjunning/joystack/blob/main/docs/research/2026-11-23-matt-pstack-current-comparison.md)：以 JoyStack `950183f1fd3af4a45e112c3c608994f382535a7f` 和下述上游快照分析当前差异，保留最初参考版本未知的事实；建议与实际采用分别记录。链接用于报告导航，不作为漂移版本的能力证据。
 
@@ -31,11 +31,11 @@ JoyStack 首次提交 [cce7d14](https://github.com/youngjunning/joystack/commit/
 
 2026-11-24，测试专项已从独立的 joyally-test 迁入主栈 joy-test：TDD 红绿反馈、独立 oracle、测试层级与质量、目标环境和 Agent evals 现在由主栈模块承接，不要求另装旧测试 Skill。上述历史表保留当时核对范围；当前测试的完整来源、未复制部分和许可见 [joy-test 来源复核](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-test/references/source-review.md)。这次迁移不表示 Matt 的每项默认值已原样采用，也不证明其他评审或诊断缺口已补齐。
 
-JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时、模型配置或脚本作为基础能力前提。本轮只补来源记录和导航，不安装、更新或移除用户已有 Matt Skills；用户在其它任务主动使用它们，与 JoyStack 的基础能力是否依赖它们是两个问题。
+JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时、模型配置或脚本作为基础能力前提。2026-12-12 的后续收敛覆盖本机剩余十个通用工程入口，并允许在验证与可恢复归档后移除这些全局安装；`teach` 仍作为独立学习工作区保留。用户在其它任务主动安装或使用上游 Skills，与 JoyStack 的基础能力是否依赖它们是两个问题。
 
 本记录使用独立表述及短方法定位，未复制上游正文或脚本；未来实质复制仍需保留 MIT 与版权声明。Matt 是原方法资料的作者，JoyStack 的适配和取舍归本项目维护者；保存或安装不证明掌握、实践或本人参与上游开发。
 
-本次可核验：上游固定文件存在、来源/许可、JoyStack 初始历史与当前契约、映射和相对导航。文档/契约测试仅能防止链接或记录丢失，**不能证明逐条原始因果、真实 Agent 触发、任务成功率或质量提升**。本轮没有新增功能或真实平台操作。
+本记录可核验：上游固定文件存在、来源/许可、JoyStack 初始历史与当前契约、映射和相对导航。文档/契约测试仅能防止链接或记录丢失，**不能证明逐条原始因果、真实 Agent 触发、任务成功率或质量提升**。2026-11-23 原核对轮次没有新增功能或真实平台操作；2026-12-12 新增了上述 JoyStack 路由与行为契约，但没有执行 tracker 或其他真实平台写入。
 
 ## 固定版本一手资料
 
@@ -45,3 +45,8 @@ JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时�
 - [codebase-design](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/codebase-design/SKILL.md)、[tdd](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/tdd/SKILL.md)
 - [diagnosing-bugs](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/diagnosing-bugs/SKILL.md)、[code-review](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/code-review/SKILL.md)
 - [prototype](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/prototype/SKILL.md)、[handoff](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/handoff/SKILL.md)
+- [grilling](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/grilling/SKILL.md)、[to-questionnaire](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/to-questionnaire/SKILL.md)、[wait-what](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/wait-what/SKILL.md)
+- [writing-for-agents](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/writing-for-agents/SKILL.md)、[Skill mechanics](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/writing-for-agents/SKILL-MECHANICS.md)
+- [setup-matt-pocock-skills](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/setup-matt-pocock-skills/SKILL.md)、[triage](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/triage/SKILL.md)
+- [to-spec](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/to-spec/SKILL.md)、[to-tickets](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/to-tickets/SKILL.md)、[wayfinder](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/wayfinder/SKILL.md)
+- [resolving-merge-conflicts 归档说明](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/docs/engineering/resolving-merge-conflicts.md)；该固定快照只有归档文档，没有同名 Skill 目录，本次冲突方法以此页和移除前本机安装文本共同核对

@@ -16,6 +16,8 @@ metadata:
 
 续接时先核对记录所指的代码、配置或外部状态是否仍然成立；历史交接是定位线索，不代替当前事实。共享交接标准见套件契约（按技能名发现 `joy-stack`，再从其实际目录读取 `references/stack-contract.md`）。
 
+续接 tracker 支撑的规格、build tickets 或 decision map 时，按技能名发现 `joy-stack` 并使用其 `references/tracker-contract.md`：回读当前对象、评论、blockers、claim/owner 和状态，保留稳定身份/URL，再选择仍在 frontier 的工作。不要只凭本地 handoff 重建票、复用已关闭 claim，或把过时依赖当作当前阻塞。
+
 接手 PR/分支/Agent 工作、恢复中断任务或更新旧变更时，先执行[继承工作核对](references/inherited-work.md)：恢复原目标与最新纠正，判断继续、重做或已被替代，再在授权范围内交给实现与 Git 模块。Git 无冲突不等于方案仍有效，接手也不转移原作者署名或扩大写入权限。
 
 同一对话中用户插话后的即时重计划由 `joy-stack` 的 `references/task-continuity.md` 负责；本模块只在跨轮、暂停、移交或需要核对旧现场时提供最小交接。交接须列出仍开放的原目标及其最新纠正，不把最近一条旁问写成整项任务的替代目标。

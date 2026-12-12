@@ -33,16 +33,16 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 | Token Efficiency | 目标、有效约束、已有证据与可选 usage | 最小执行路径、可复用证据定位与补证边界；有可比数据才给出 Token/缓存/成本结果 |
 | Understand | 现象、代码、资料、历史线索 | 当前行为、未知项、影响范围与来源 |
 | Architecture（joy-arch） | 业务或产品目标、当前事实、候选方案与约束 | 同口径的方案比较、选择与可逆条件、系统边界、关键假设和验收证据；选定方向交 Shape，事实缺口交 Understand |
-| Shape | 目标与已知约束；重复活动的触发与样例 | 最小结果、边界、验收条件与待决定项；按需提供可实施的工作流规格 |
+| Shape | 目标与已知约束；开放决定、重复活动或 tracker 规划需要 | 最小结果、边界、验收条件与待决定项；按需提供问卷、规格、纵向 tickets、decision map 或 Agent 文档契约 |
 | Build | 可实现的切片 | 改动、局部反馈与未解决风险 |
 | Test（joy-test） | 行为契约、缺陷、测试资产或非确定性系统评测目标 | 测试策略、用例/harness、执行结果、失败分类、质量处置与评测证据；不代替完整交付通过 |
 | Verify | 主张与风险 | 已执行证据、覆盖盲点与目标环境待验项 |
 | Debug | 可观察异常 | 已复现事实、已排除假设、根因、回归保护与真实目标环境回验 |
 | Review | 变更与原目标 | 范围/契约/维护性问题及证据 |
 | Loop | 已初步验证的代码 diff，或提交前的安全敏感平台配置对照；独立评审结论与轮次预算 | finding ledger、最新验证证据，以及当前变更集的 APPROVE 或有证据的 BLOCKED；预提交批准不代表配置生效 |
-| Govern | 仓库文档、测试、规则与 Git 卫生事实 | 分级治理清单、确定性检查候选；worktree 管理交给 Git Delivery |
-| Git Delivery & Worktrees | 任务改动、验证证据、项目交付规则或 worktree 管理请求 | Git 交付与提交/远端/PR 证据；交付终点的依据；成果安全回收到项目主 checkout；隔离选择、待人工确认的创建计划、确认后新建的即时提醒、位置、任务用途、状态、保留原因、清理条件和实际处置结果；不从 worktree 状态推导外部变更对象 |
-| Continue | 已确认状态 | 可续接摘要、仍有效的决定与下一步条件 |
+| Govern | 仓库文档、测试、tracker 配置/分流、规则与 Git 卫生事实 | 分级治理清单、triage 结论与确定性检查候选；规格交 Shape，worktree 管理交 Git Delivery |
+| Git Delivery & Worktrees | 任务改动、冲突双方意图、验证证据、项目交付规则或 worktree 管理请求 | 语义解决并复验的 merge/rebase；Git 交付与提交/远端/PR 证据；交付终点的依据；成果安全回收到项目主 checkout；隔离选择、待人工确认的创建计划、确认后新建的即时提醒、位置、任务用途、状态、保留原因、清理条件和实际处置结果；不从 worktree 状态推导外部变更对象 |
+| Continue | 已确认状态或 tracker 稳定身份 | 回读当前对象后的可续接摘要、仍有效的决定、frontier 与下一步条件 |
 
 当前对话内的重计划由 `joy-stack` 协调，不要求 `joy-continue` 为每条插话创建持久记录；跨轮或暂停后的交接才由 Continue 保存最小、可回查的状态。结束前核对仍开放的请求，回答旁问不构成交付原目标。
 
@@ -50,7 +50,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 
 设计横跨多个项目时，JoyStack 汇总领域模块确认的依赖，按项目列出可执行的发布顺序。每一步写明目标环境与变更对象、前置版本或兼容条件、通过后才进入下一步的验收信号，以及失败时的停止或回退路径；无法核实的依赖标为待验证，不把推测写成既定发布链。若项目可并行，说明并行成立的条件和最终联调点。方案阶段就给出顺序，实施时根据实际代码、平台门禁和环境状态重新核对；顺序是协调产物，不授权合并或发布。
 
-Understand 拥有一手资料研究；Architecture（`joy-arch`）主导有后果的业务、产品、技术和 AI 架构取舍，必要时把事实缺口交 Understand、选定方向交 Shape；Shape 拥有重复工作流规格、领域概念/glossary/ADR、模块接口/seam 与原型问题；Govern 拥有源码架构摩擦体检。缺少 Architecture 时使用现有模块能覆盖的事实和契约工作，明确报告未完成的架构判断，不伪装成已完成专业评审。Review 分别核对 Spec/Standards，Debug 保存可运行反馈与原场景/清理证据。新增方法只补现有所有者，来源与差异见[方法补强](matt-method-completion.md)。UI 原型交设计专项，不以接口或原型简化删减用户视觉、交互、状态或动效；只读建议不授权实现、写入、删除或后台 Agent。
+Understand 拥有一手资料研究与沟通失配后的上下文重建；Architecture（`joy-arch`）主导有后果的业务、产品、技术和 AI 架构取舍，必要时把事实缺口交 Understand、选定方向交 Shape；Shape 拥有决策发现/问卷、重复工作流规格、领域概念/glossary/ADR、模块接口/seam、规格/tickets/decision map、Agent 文档与原型问题；Govern 拥有 tracker 配置/triage 和源码架构摩擦体检；Git 拥有 merge/rebase 冲突的语义解决；Continue 回读 tracker 后恢复稳定身份与 frontier。跨模块 tracker 语义统一使用[Tracker 中立契约](tracker-contract.md)。缺少 Architecture 时使用现有模块能覆盖的事实和契约工作，明确报告未完成的架构判断，不伪装成已完成专业评审。Review 分别核对 Spec/Standards，Debug 保存可运行反馈与原场景/清理证据。新增方法只补现有所有者，来源与差异见[方法补强](matt-method-completion.md)。UI 原型交设计专项，不以接口或原型简化删减用户视觉、交互、状态或动效；只读建议不授权实现、写入、删除或后台 Agent。
 
 `Token Efficiency` 是模型与宿主无关的跨阶段约束，而非独立优化流水线。`joy-token` 拥有按需加载、工具输出裁剪、重复调用及按实际接口能力选择的缓存/计量细则；Understand/Build/Verify/Review 继续负责专业结论，Loop 保留评审预算，Continue 保留工程续接。未知供应商或缺少缓存/推理控制/usage 时仍执行通用节流，缺项记未知；模型/API/宿主配置改动仍需对应授权。没有模块时继续最小事实读取与相称验证，不伪造节省量。
 

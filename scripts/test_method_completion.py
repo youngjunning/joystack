@@ -11,9 +11,12 @@ MODULES = ROOT / 'skills/engineering'
 BRANCHES = {
     'joy-review': ('review-axes.md',),
     'joy-debug': ('diagnosis-loop.md',),
-    'joy-shape': ('domain-modeling.md', 'module-design.md', 'prototypes.md'),
+    'joy-shape': ('decision-discovery.md', 'domain-modeling.md',
+                  'module-design.md', 'tracker-planning.md',
+                  'agent-documents.md', 'prototypes.md'),
     'joy-understand': ('primary-research.md',),
-    'joy-govern': ('architecture-audit.md',),
+    'joy-govern': ('architecture-audit.md', 'tracker-governance.md'),
+    'joy-git': ('merge-conflicts.md',),
 }
 
 
@@ -80,6 +83,58 @@ class MethodCompletionTests(unittest.TestCase):
                        '无改造价值', '不自动改代码'):
             self.assertIn(phrase, audit)
 
+    def test_decision_discovery_separates_facts_choices_and_writes(self):
+        text = self.read('joy-shape', 'decision-discovery.md')
+        for phrase in ('决策 frontier', 'Agent 负责调查', '用户负责',
+                       '建议默认值', '问卷', '授权', '不自动授权实现'):
+            self.assertIn(phrase, text)
+
+    def test_tracker_planning_keeps_vertical_slices_and_frontier(self):
+        text = self.read('joy-shape', 'tracker-planning.md')
+        for phrase in ('纵向切片', 'blockers', 'expand-contract', 'destination',
+                       'decision map', 'fog', 'frontier', 'claim',
+                       '草稿不会自动写入外部系统', '规划不等于实现授权'):
+            self.assertIn(phrase, text)
+
+    def test_agent_documents_are_pointers_not_duplicate_sources(self):
+        text = self.read('joy-shape', 'agent-documents.md')
+        for phrase in ('上下文指针', '渐进披露', '共置', '单一事实源',
+                       '完成条件', '用户调用', '模型调用', 'no-op'):
+            self.assertIn(phrase, text)
+
+    def test_tracker_governance_reads_before_authorized_triage(self):
+        text = self.read('joy-govern', 'tracker-governance.md')
+        for phrase in ('只读', '项目已经采用的 tracker', '完整正文、评论',
+                       '已实现', '被明确拒绝', '授权', '回读'):
+            self.assertIn(phrase, text)
+
+    def test_merge_conflicts_preserve_intent_without_inventing_behavior(self):
+        text = self.read('joy-git', 'merge-conflicts.md')
+        for phrase in ('MERGE_HEAD', 'rebase 状态', '意图', '冲突块（hunk）',
+                       '不要', '发明', '只编辑和暂存', 'continue', 'force push'):
+            self.assertIn(phrase, text)
+
+    def test_tracker_contract_is_adapter_neutral_and_authorized(self):
+        text = self.read('joy-stack', 'tracker-contract.md')
+        for phrase in ('不指定默认 tracker', 'stable identity/URL',
+                       'blocking/blockers', 'claim/owner', 'authorization',
+                       'readback', '项目协议'):
+            self.assertIn(phrase, text)
+        self.assertIn('](tracker-contract.md)',
+                      (MODULES / 'joy-stack/references/stack-contract.md').read_text())
+
+    def test_communication_repair_rebuilds_context_instead_of_repeating(self):
+        text = (MODULES / 'joy-understand/SKILL.md').read_text()
+        for phrase in ('沟通失配', '重述原问题', '已确认上下文',
+                       '指出刚才答偏的位置', '不要只换同义词重复原答'):
+            self.assertIn(phrase, text)
+
+    def test_tracker_continuation_refreshes_identity_and_frontier(self):
+        text = (MODULES / 'joy-continue/SKILL.md').read_text()
+        for phrase in ('回读当前对象', 'blockers', 'claim/owner',
+                       '稳定身份/URL', 'frontier', '过时依赖'):
+            self.assertIn(phrase, text)
+
     def test_completion_record_keeps_attribution_and_historical_limits(self):
         entry = MODULES / 'joy-stack/SKILL.md'
         record = MODULES / 'joy-stack/references/matt-method-completion.md'
@@ -88,8 +143,24 @@ class MethodCompletionTests(unittest.TestCase):
         for phrase in ('abeeaf95660ba9e8b7c753eb38f441ca707a8823',
                        'Matt Pocock', 'MIT', '独立编写', '真实 Agent',
                        'codebase-design', 'domain-modeling', 'prototype',
-                       'research', 'improve-codebase-architecture', 'grill-with-docs'):
+                       'research', 'improve-codebase-architecture', 'grill-with-docs',
+                       'grilling', 'to-questionnaire', 'to-spec', 'to-tickets',
+                       'wayfinder', 'setup-matt-pocock-skills', 'triage',
+                       'wait-what', 'writing-for-agents',
+                       'resolving-merge-conflicts', '`teach` 保持独立'):
             self.assertIn(phrase, text)
+
+        integration = (MODULES /
+                       'joy-stack/references/matt-pocock-integration.md').read_text()
+        for phrase in ('skills/productivity/grilling/SKILL.md',
+                       'skills/productivity/writing-for-agents/SKILL.md',
+                       'skills/engineering/to-spec/SKILL.md',
+                       'skills/engineering/to-tickets/SKILL.md',
+                       'skills/engineering/wayfinder/SKILL.md',
+                       'skills/engineering/setup-matt-pocock-skills/SKILL.md',
+                       'skills/engineering/triage/SKILL.md',
+                       'docs/engineering/resolving-merge-conflicts.md'):
+            self.assertIn(phrase, integration)
 
 
 if __name__ == '__main__':
