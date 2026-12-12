@@ -31,7 +31,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 - 代码行为改动及公网接入、权限等安全敏感平台配置需要独立评审、修正与复验闭环：`joy-loop`；
 - 阶段性治理文档、测试、tracker 配置/分流、确定性检查、分支或 worktree：`joy-govern`；
 - 安全解决 merge/rebase 冲突、提交、推送或通过分支/PR 合入：`joy-git`；
-- worktree 的用途盘点、SQLite 台账、创建确认、续接与安全关闭：`joy-worktree`；
+- worktree 的用途盘点、SQLite 台账、创建确认、续接、验收后立即合回主目录与安全关闭：`joy-worktree`；
 - 跨轮续接、交接或保留经确认的判断：`joy-continue`。
 - 用户明确要求系统学习一个概念或技能、希望跨多次会话持续学习，或当前目录已经是教学工作区：读取[显式教学工作区](references/teaching-workspace.md)；普通解释、一次性答疑和代码讲解不自动创建持久学习文件。
 

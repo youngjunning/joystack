@@ -87,7 +87,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
 | [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR或合并 | 语义解决并复验的冲突、Git 交付终点及证据、成果回收至项目主 checkout  |
-| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | 查找、续接、隔离或回收任务目录 | Git 现场、SQLite 用途与交付关联、人工确认的创建计划和安全关闭结果 |
+| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | 查找、续接、隔离或回收任务目录 | Git 现场与台账、创建计划、验收后合回主目录的下一步与安全关闭结果 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
 
 Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。

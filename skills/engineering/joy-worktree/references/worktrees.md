@@ -133,6 +133,21 @@ register 只登记真实、完整的 linked worktree 根路径，不登记主 ch
 
 任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 干净、已包含当前采用目标且没有进行中的 Git 操作；CLI 在写入 `done` 前确定性检查这些条件。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已经推送但主目录仍落后、分叉、脏、冲突或正在 merge/rebase 时保持 `merge`，不能以保留原因掩盖未回收。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
 
+## 任务验收后的合回
+
+在验证通过的同一轮进入合回流程。确认任务、会话、目标与交付授权后，用 `update --path "$WORKTREE" --state merge` 记录待合回（续接时核对当前状态）。涉及远端时先由 `joy-git` 刷新目标 ref，再读 `show --path "$WORKTREE" --json`。Git 主目录取自 `primary_checkout`，可以与调用 CLI 的目录不同。 JSON 输出位于 `worktree` 对象内，例如 `worktree.handback_action`。
+
+| `handback_action` | Agent 接下来做什么 |
+| --- | --- |
+| `adopt-into-target` | 让 `joy-git` 在授权的目标分支合入任务提交，或完成既定 PR 流程；成功后立刻再读现场。对 squash / rebase，先回读平台结果并登记已有的采用映射。 |
+| `fast-forward-primary` | 主目录分支已对应目标并且只落后。重新核对分支、HEAD、干净状态和占用，在主目录运行 `git merge --ff-only --no-overwrite-ignore "$TARGET_COMMIT"`，其中提交值取自本次快照的 `target_commit`。 |
+| `reconcile-primary` | 主目录有独有提交。让 `joy-git` 保留双方历史，按项目规则合并并复验；有语义冲突时保留现场。 |
+| `verify-primary-branch` | 核实日常分支。配置了 upstream 时核对该关系；未配置时，已登记的远端及同名本地分支也可核实。其他命名目标从确认为接收方的对应分支续接，再回读；不要自动切换他人正在使用的分支。固定 SHA 或标签无法推断分支，确认当前分支确为接收方后，由 `joy-git` 核实祖先关系并执行快进或非破坏性合并，再回读。 |
+| `blocked` | 回读 `cleanup_blockers` 和读取错误，处理脏文件、正在进行的 Git 操作或归属问题。保持 `merge`，写明路径、阻塞和继续条件。 |
+| `already-in-primary` | 重新读取主目录 HEAD 与采用目标，确认包含关系，并检查任务与主目录状态后写 `done`。是否清理按独立的占用与授权检查决定。 |
+
+每次 Git 写操作之后重读精确路径，直到成果回到主目录或出现真实阻塞。`show` 仅读取本地引用，不自动合并、推送或改写台账。 对 squash / rebase，记录采用结果时绑定当时的任务 HEAD。任务有新提交、或旧台账缺少此绑定时，先按原生祖先关系核验；需要采用映射时重新回读平台依据。
+
 ## 清理：候选不是授权
 
 ```bash

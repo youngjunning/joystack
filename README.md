@@ -84,7 +84,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
 | [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Semantically resolved and verified conflicts, the Git delivery endpoint and evidence, and primary-checkout handback |
-| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Live Git state, SQLite task and delivery records, a reviewed creation plan, and guarded closeout |
+| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Live Git and SQLite records, reviewed creation plans, the next Git action to bring verified work into the primary checkout, and guarded closeout |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.

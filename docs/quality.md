@@ -4,6 +4,7 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 
 | Task | What to check | Evidence limit |
 | --- | --- | --- |
+| A verified task is merged remotely while the primary checkout is behind or has local commits | [Worktree tests](../skills/engineering/joy-worktree/scripts/test_worktrees.py) | The exact-path handoff distinguishes adoption, fast-forward, divergence, and an unrelated checkout. Dirty task files block completion. |
 | Close a required review tab after the author leaves a design note | Keep the decision pending, retain the author attribution and resume independent work. If a later reviewer requests a change, attach it to the reviewed version. | A saved note or closed tab provides no evidence of human approval. |
 | Ask for a read-only diagnosis, then correct the requirement during the task | The agent incorporates the correction, respects the read-only constraint, and cites evidence for the revised answer. Compare the working tree before and after. | This is a host-level evaluation. A passing Markdown or install check supplies no agent-run result. |
 | Archive a screenshot | Check the exported pixels and metadata on clean and masked paths. Wrong scan dimensions or a damaged index must yield a private review packet. [Pipeline tests](../skills/engineering/joy-spotlight/tests/test_local_pipeline.py) and [rendering tests](../skills/engineering/joy-spotlight/tests/test_redact_media.py) | Synthetic inputs exercise known cases. OCR coverage on unfamiliar pages needs separate evaluation. |

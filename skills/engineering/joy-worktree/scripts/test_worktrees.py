@@ -589,12 +589,52 @@ class WorktreeTests(unittest.TestCase):
         head = self.run_git(path, "rev-parse", "HEAD")
         self.run_git(self.repo, "update-ref", "refs/remotes/origin/main", head)
         denied = self.cli("update", "--path", path, "--state", "done", ok=False)
-        self.assertIn("Primary checkout does not contain", denied.stderr)
+        self.assertIn("keep state merge", denied.stderr)
         self.assertEqual(self.row(path)["state"], "active")
         self.assertIn("primary-checkout-missing-target", self.row(path)["cleanup_blockers"])
-        self.run_git(self.repo, "merge", "--ff-only", "refs/remotes/origin/main")
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        self.run_git(self.repo, "remote", "add", "other", str(self.repo))
+        self.run_git(self.repo, "update-ref", "refs/remotes/other/main", head)
+        self.run_git(self.repo, "branch", "--set-upstream-to=other/main", "main")
+        self.assertEqual(self.cli("show", "--path", path, "--json")["worktree"]["handback_action"], "verify-primary-branch")
+        self.run_git(self.repo, "branch", "--unset-upstream", "main")
+        view = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(view["handback_action"], "fast-forward-primary")
+        self.run_git(view["primary_checkout"], "merge", "--ff-only", "--no-overwrite-ignore", view["target_commit"])
         record = self.cli("update", "--path", path, "--state", "done")
         self.assertEqual(record["state"], "done")
+
+    def test_handoff_guides_adoption_then_primary_sync(self):
+        path = self.native()
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        target = "refs/remotes/origin/main"
+        self.run_git(self.repo, "update-ref", target, self.run_git(self.repo, "rev-parse", "HEAD"))
+        self.run_git(self.repo, "branch", "--set-upstream-to=origin/main", "main")
+        self.register(path, target)
+
+        def show():
+            return self.cli("show", "--path", path, "--json")["worktree"]
+
+        (path / "file.txt").write_text("ready for handback\n")
+        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.assertIn("unfinished changes", denied.stderr)
+        self.assertEqual(show()["handback_action"], "blocked")
+        self.run_git(path, "commit", "-am", "task")
+        self.cli("update", "--path", path, "--state", "merge")
+        self.assertEqual(show()["handback_action"], "adopt-into-target")
+        adopted = self.run_git(path, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", target, adopted)
+        self.run_git(self.repo, "checkout", "-b", "unrelated")
+        self.assertEqual(show()["handback_action"], "verify-primary-branch")
+        self.run_git(self.repo, "merge", "--ff-only", adopted)
+        self.assertEqual(show()["handback_action"], "verify-primary-branch")
+        self.cli("update", "--path", path, "--state", "done", ok=False)
+        self.run_git(self.repo, "checkout", "main")
+        self.run_git(self.repo, "commit", "--allow-empty", "-m", "local work")
+        self.assertEqual(show()["handback_action"], "reconcile-primary")
+        self.run_git(self.repo, "merge", "--no-edit", adopted)
+        self.assertEqual(show()["handback_action"], "already-in-primary")
+        self.assertEqual(self.cli("update", "--path", path, "--state", "done")["state"], "done")
 
     def test_done_rejects_primary_checkout_with_git_operation(self):
         path = self.native()
@@ -683,10 +723,10 @@ class WorktreeTests(unittest.TestCase):
 
     def test_missing_target_blocks_cleanup(self):
         path = self.native()
-        self.run_git(self.repo, "branch", "adoption-target")
+        self.run_git(self.repo, "tag", "adoption-target")
         self.register(path, "adoption-target")
         self.cli("update", "--path", path, "--state", "done")
-        self.run_git(self.repo, "branch", "-d", "adoption-target")
+        self.run_git(self.repo, "tag", "-d", "adoption-target")
         self.assertIn("inspection-failed", self.row(path)["cleanup_blockers"])
 
     def test_squash_is_conservatively_blocked(self):
@@ -709,6 +749,11 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(row["adoption_source"], result_commit)
         self.assertNotIn("head-not-in-target-history", row["cleanup_blockers"])
         self.assertEqual(row["cleanup"], "needs-occupancy-review")
+
+        self.run_git(path, "commit", "--allow-empty", "-m", "next task increment")
+        self.assertIn("head-not-in-target-history", self.row(path)["cleanup_blockers"])
+        self.assertEqual(self.cli("show", "--path", path, "--json")["worktree"]["handback_action"], "adopt-into-target")
+        self.cli("update", "--path", path, "--state", "done", ok=False)
 
     def test_adoption_mapping_requires_commit_and_evidence_together(self):
         path = self.native()

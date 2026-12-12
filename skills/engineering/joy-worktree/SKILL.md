@@ -1,7 +1,7 @@
 ---
 name: joy-worktree
 license: MIT
-description: 盘点、查找、登记、续接和安全关闭 Git 工作树。通过主栈 SQLite 台账登记用途、交付关联和经人工确认的隔离计划。 Inspect Git worktrees, track tasks and delivery links, plan isolation, and verify safe cleanup.
+description: 盘点、登记和续接 Git 工作树；任务验收通过时立即路由合回项目主目录，再核验安全关闭。通过主栈 SQLite 台账登记用途、交付关联和经人工确认的隔离计划。 Inspect Git worktrees, track tasks and delivery links, plan isolation, and verify safe cleanup.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -27,7 +27,8 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 
 1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。
 2. **创建准入门。** 优先当前 checkout 或可复用工作树。确需新建时，先生成只读计划，向人展示仓库、路径、分支、基线和理由。取得当前计划的人工确认后才可执行 `create --apply`。回读 Git 和台账，立即告知创建结果。
-3. **采用与关闭。** Git 提交、推送、合并及主 checkout 合回交给 `joy-git`。回收前核对采用目标、主目录和会话占用；`cleanup-plan` 与 `close --path` 仅预览。按具体授权执行安全关闭，保留分支。
+3. **任务验收通过即合回。** 在本轮交付前，用 `show --path "$WORKTREE" --json` 读取 `primary_checkout`、已登记的 `target` 和 `handback_action`。立即把采用或主目录同步交给 `joy-git` 执行并回读。已有交付授权时继续到主目录包含采用结果；受阻时保留工作树，在台账写明阻塞与下一步。详细动作见[合回步骤](references/worktrees.md#任务验收后的合回)。
+4. **关闭。** 核验主目录后记录 `done`，再检查会话占用并按具体授权关闭。`cleanup-plan` 与 `close --path` 默认仅预览，保留分支。
 
 完整字段、准入证据、SQLite 迁移、失败恢复和关闭参数见[生命周期协议](references/worktrees.md)。
 

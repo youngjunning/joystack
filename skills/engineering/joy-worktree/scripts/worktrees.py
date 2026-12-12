@@ -182,8 +182,39 @@ def primary_changes(path):
                                  "--ignore-submodules=none").stdout.split(b"\0") if item]
 
 
+def primary_branch_relation(path, target_ref):
+    branch = git(path, "symbolic-ref", "--quiet", "HEAD", check=False)
+    if branch.returncode == 1:
+        return "mismatch"
+    if branch.returncode:
+        raise Error("Unable to identify the primary branch")
+    name = text(git(path, "rev-parse", "--verify", "--symbolic-full-name", "--end-of-options", target_ref))
+    if not name.startswith(("refs/heads/", "refs/remotes/")):
+        return "revision"
+    if name == text(branch):
+        return "matching"
+    upstream = text(git(path, "for-each-ref", "--format=%(upstream)", "--", text(branch))).splitlines()
+    if upstream:
+        return "matching" if upstream == [name] else "mismatch"
+    # An explicitly named remote target also identifies its same-name local branch.
+    local_name = text(branch)[len("refs/heads/"):]
+    remotes = text(git(path, "remote")).splitlines()
+    if any(name == f"refs/remotes/{remote}/{local_name}" for remote in remotes):
+        return "matching"
+    return "mismatch"
+
+
+def current_mapping(entry, row):
+    # Older records lack a reviewed task HEAD. Native ancestry remains usable.
+    if entry.get("adoption_task_head") == row["head"]:
+        return entry.get("adopted_commit")
+    return None
+
+
 def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption_evidence=None):
     """Only allow done after the adopted target is present in the primary checkout."""
+    if operation_names(row["path"]) or primary_changes(row["path"]):
+        raise Error("Task worktree has unfinished changes or an in-progress Git operation; verify before handback")
     target = revision(repo["common_dir"], target_ref)
     mapped = revision(repo["common_dir"], adopted_commit) if adopted_commit else None
     if mapped and not (adoption_evidence or "").strip():
@@ -205,6 +236,8 @@ def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption
                     + "); preserve it and keep state merge")
     if primary_changes(primary["path"]):
         raise Error("Primary checkout has uncommitted or untracked changes; preserve it and keep state merge")
+    if primary_branch_relation(primary["path"], target_ref) == "mismatch":
+        raise Error("Verify the primary checkout branch for the adoption target; keep state merge")
     synced = git(repo["common_dir"], "merge-base", "--is-ancestor", target, primary["head"], check=False)
     if synced.returncode == 1:
         raise Error("Primary checkout does not contain the adopted target; reconcile it and keep state merge")
@@ -584,11 +617,13 @@ def mutate(args, index):
                 revision(repo["common_dir"], args.target)
                 result = remember(data, repo, row, args)
                 if result["state"] == "done":
-                    require_primary_handoff(repo, row, result["target"], args.adopted_commit,
-                                            args.adoption_evidence)
+                    require_primary_handoff(repo, row, result["target"],
+                                            args.adopted_commit or current_mapping(result, row),
+                                            args.adoption_evidence or result.get("adoption_evidence"))
                 if args.adopted_commit is not None:
                     result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
                     result["adoption_evidence"] = args.adoption_evidence
+                    result["adoption_task_head"] = row["head"]
             else:
                 result = data["worktrees"].get(path)
                 if not result or result["repository_id"] != repo["id"]:
@@ -600,7 +635,7 @@ def mutate(args, index):
                     raise Error("Task/session handoff requires an explicit --state; completion is not inherited")
                 target = args.target if args.target is not None else result["target"]
                 if args.state == "done":
-                    adopted_commit = args.adopted_commit if args.adopted_commit is not None else result.get("adopted_commit")
+                    adopted_commit = args.adopted_commit or current_mapping(result, row)
                     adoption_evidence = (args.adoption_evidence if args.adoption_evidence is not None
                                          else result.get("adoption_evidence"))
                     require_primary_handoff(repo, row, target, adopted_commit, adoption_evidence)
@@ -613,6 +648,7 @@ def mutate(args, index):
                 if args.adopted_commit is not None:
                     result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
                     result["adoption_evidence"] = args.adoption_evidence
+                    result["adoption_task_head"] = row["head"]
                 if args.delivery_link or args.remove_delivery_link:
                     result["delivery_links"] = update_delivery_links(
                         result.get("delivery_links", []), args.delivery_link,
@@ -673,10 +709,10 @@ def snapshot(repo, row, entry, review_days):
             if entry:
                 target = revision(repo["common_dir"], entry["target"])
                 result["target_commit"] = target
-                adoption_source = (revision(repo["common_dir"], entry["adopted_commit"])
-                                   if entry.get("adopted_commit") else row["head"])
+                mapped = current_mapping(entry, row)
+                adoption_source = revision(repo["common_dir"], mapped) if mapped else row["head"]
                 result["adoption_source"] = adoption_source
-                if entry.get("adopted_commit"):
+                if mapped:
                     result["adopted_commit"] = adoption_source
                     result["adoption_evidence"] = entry.get("adoption_evidence")
                 adopted = git(repo["common_dir"], "merge-base", "--is-ancestor",
@@ -689,6 +725,9 @@ def snapshot(repo, row, entry, review_days):
                                 if item.get("primary") and not item.get("bare")), None)
                 if primary:
                     result["primary_checkout"] = primary["path"]
+                    result["primary_branch_relation"] = primary_branch_relation(primary["path"], entry["target"])
+                    if result["primary_branch_relation"] == "mismatch":
+                        blockers.append("primary-checkout-branch-mismatch")
                     result["primary_head"] = primary["head"]
                     result["primary_operations"] = operation_names(primary["path"])
                     if result["primary_operations"]:
@@ -722,6 +761,28 @@ def unregistered_row(repo, path, entry):
             "cleanup": "blocked", "cleanup_blockers": ["not-registered-in-git"]}
 
 
+def handback_action(view):
+    """Next Git step once the task is verified. Reading a worktree never changes it."""
+    pending = {"task-not-done", "explicit-retention", "ignored-files-need-review",
+               "head-not-in-target-history", "primary-checkout-missing-target", "primary-checkout-branch-mismatch"}
+    blockers = set(view["cleanup_blockers"])
+    if blockers - pending or not view.get("target_commit"):
+        return "blocked"
+    if "head-not-in-target-history" in blockers:
+        return "adopt-into-target"
+    if "primary-checkout-branch-mismatch" in blockers:
+        return "verify-primary-branch"
+    if "primary-checkout-missing-target" not in blockers:
+        return "already-in-primary"
+    path = view["primary_checkout"]
+    if view["primary_branch_relation"] != "matching":
+        return "verify-primary-branch"
+    relation = git(path, "merge-base", "--is-ancestor", view["primary_head"], view["target_commit"], check=False)
+    if relation.returncode == 0:
+        return "fast-forward-primary"
+    return "reconcile-primary" if relation.returncode == 1 else "blocked"
+
+
 def show_worktree(path, index):
     path = str(checked_path(path, "worktree"))
     data = load_index(index)
@@ -743,14 +804,17 @@ def show_worktree(path, index):
             raise
         return {"path": path, "repository_id": repo["id"], "repository": repo["name"],
                 "task": entry["task"], "state": entry["state"], "record": entry,
-                "inspection_error": str(exc), "cleanup": "blocked", "cleanup_blockers": ["inspection-failed"]}
+                "inspection_error": str(exc), "cleanup": "blocked", "cleanup_blockers": ["inspection-failed"],
+                "handback_action": "blocked"}
     row = next((item for item in observed if item["path"] == path), None)
     if row:
         if entry and Path(path).is_dir() and (not current or current["id"] != repo["id"]):
             raise Error("Directory no longer matches the registered Git worktree")
-        return snapshot(repo, row, entry, review_days=7)
+        view = snapshot(repo, row, entry, review_days=7)
+        view["handback_action"] = handback_action(view)
+        return view
     if entry:
-        return unregistered_row(repo, path, entry)
+        return {**unregistered_row(repo, path, entry), "handback_action": "blocked"}
     raise Error("No Git worktree or task registered at this exact path")
 
 
@@ -761,6 +825,7 @@ def print_handoff(row):
               ("Branch", row.get("branch")), ("Last registered branch", record.get("branch") if "branch" not in row else None),
               ("HEAD", row.get("head")), ("Reason", record.get("reason")), ("Session", record.get("session")),
               ("Target", record.get("target")), ("Keep reason", record.get("keep_reason")),
+              ("Primary checkout", row.get("primary_checkout")), ("Handback action", row.get("handback_action")),
               ("Cleanup when", record.get("cleanup_when")), ("Cleanup", row["cleanup"]),
               ("Blockers", ", ".join(row["cleanup_blockers"])), ("Inspection error", row.get("inspection_error")))
     for key, value in fields:
