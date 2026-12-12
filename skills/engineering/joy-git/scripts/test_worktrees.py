@@ -311,6 +311,12 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual([(item["kind"], item["status"]) for item in record["delivery_links"]],
                          [("merge-request", "reviewing"), ("change-request", "approved")])
         self.assertEqual(self.row(path)["record"]["delivery_links"], record["delivery_links"])
+        filtered = self.cli("list", "--repo", self.repo, "--search", "mr-9", "--state", "active", "--json")
+        self.assertEqual([row["path"] for row in filtered["worktrees"]], [str(path)])
+        self.assertEqual(filtered["filter"]["total"], 2)
+        empty = self.cli("list", "--repo", self.repo, "--search", "mr-9", "--state", "done", "--json")
+        self.assertEqual(empty["worktrees"], [])
+        self.assertEqual(empty["filter"]["matched"], 0)
 
         stale = self.cli("update", "--path", path, "--delivery-link",
                          self.delivery_link(status="open", observed_at="2026-12-11T08:01:00+00:00"),
@@ -711,12 +717,13 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("must be provided together", denied.stderr)
 
     def test_forget_requires_both_native_removal_and_path_disappearance(self):
-        path = self.native()
+        path = self.native(name="ledger-branch", path=self.root / "linked")
         self.register(path)
         self.cli("forget", "--path", path, ok=False)
         self.run_git(self.repo, "worktree", "remove", str(path))
         row = self.row(path)
         self.assertIn("not-registered-in-git", row["cleanup_blockers"])
+        self.assertEqual(self.rows("--search", "LEDGER-BRANCH"), [row])
         result = self.cli("forget", "--path", path)
         self.assertFalse(result["worktree_deleted"])
         self.assertFalse(json.loads(self.index.read_text())["worktrees"])

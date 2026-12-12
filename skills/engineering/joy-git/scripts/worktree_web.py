@@ -101,7 +101,13 @@ def handler_for(index=None, workspace=None, token=None):
                 values = parse_qs(request.query)
                 repo = values.get("repo", [""])[0].strip()
                 try:
-                    data = run_cli(index, workspace, "list", (["--repo", repo] if repo else []) + ["--json"])
+                    options = ["--json"]
+                    if repo:
+                        options.append("--repo=" + repo)
+                    for key in ("search", "state"):
+                        if values.get(key):
+                            options.append("--" + key + "=" + values[key][0])
+                    data = run_cli(index, workspace, "list", options)
                     self._json(200, data)
                 except (ValueError, subprocess.TimeoutExpired) as exc:
                     self._json(400, {"error": str(exc)})

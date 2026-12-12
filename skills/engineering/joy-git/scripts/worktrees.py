@@ -980,6 +980,24 @@ def inventory(args, index):
             "activity": "Session/process occupancy must be checked separately; commit/record age is not activity."}
 
 
+def filter_inventory(report, query, state):
+    needle = query.strip().casefold()
+    def matches(row):
+        record = row.get("record") or {}
+        fields = [row.get(key) for key in ("repository", "task", "path", "branch")]
+        fields.append(record.get("session"))
+        if "not-registered-in-git" in row["cleanup_blockers"]:
+            fields.append(record.get("branch"))
+        fields.extend(link["id"] for link in record.get("delivery_links", []))
+        return (not state or row["state"] == state) and (
+            not needle or any(needle in field.casefold() for field in fields if field))
+
+    rows = report["worktrees"]
+    report["worktrees"] = [row for row in rows if matches(row)]
+    report["filter"] = {"search": query, "state": state, "total": len(rows),
+                        "matched": len(report["worktrees"])}
+
+
 def closeout_snapshot(data, path):
     entry = data["worktrees"].get(path)
     if not entry:
@@ -1072,6 +1090,9 @@ def parser():
         command = sub.add_parser(name, help="Inventory worktrees; scan saves a JSON snapshot, never removes anything")
         command.add_argument("--repo", action="append", help="Restrict to these repositories (repeatable); default: known + managed root + current")
         command.add_argument("--json", action="store_true")
+        if name == "list":
+            command.add_argument("--search", default="", help="Match repository, task, branch, path, session or delivery ID (substring)")
+            command.add_argument("--state", choices=(*STATES, "unknown"), help="Only return rows with this task state")
         command.add_argument("--review-days", type=int, default=7, help="Record-age review reminder, never a deletion deadline")
         if name == "scan":
             command.add_argument("--output", default=str(home / "state/worktree-inventory.json"),
@@ -1179,6 +1200,8 @@ def main():
             if args.review_days < 0:
                 raise Error("--review-days must be non-negative")
             result = inventory(args, index)
+            if args.command == "list" and (args.search or args.state):
+                filter_inventory(result, args.search, args.state)
             if args.command == "scan":
                 output = checked_path(args.output, "inventory snapshot")
                 output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -1189,7 +1212,10 @@ def main():
             else:
                 print("TASK\tSTATE\tBRANCH\tPATH\tCLEANUP / BLOCKERS")
                 for row in result["worktrees"]:
-                    values = (row.get("task") or "(unknown)", row["state"], row.get("branch") or "(detached/bare)",
+                    branch = row.get("branch") or "(detached/bare)"
+                    if "not-registered-in-git" in row["cleanup_blockers"]:
+                        branch = "(last registered: {})".format(row["record"].get("branch") or "unknown")
+                    values = (row.get("task") or "(unknown)", row["state"], branch,
                               row["path"], ", ".join(row["cleanup_blockers"]) or row["cleanup"])
                     print("\t".join(json.dumps(v, ensure_ascii=False)[1:-1] for v in values))
                 for error in result["repository_errors"]:

@@ -79,6 +79,8 @@ Git 拥有 `references/pr-delivery.md` 与 `references/pr-observation.md` 的 PR
 
 默认盘点汇总台账、Codex 根目录与旧分组目录，`scan` 将观察事实写入独立 JSON 快照；未知用途与未识别目录单独呈现。本地网页可按仓库展示、扫描指定仓库并通过 CLI 登记或更新用途；桌面界面通过 CLI 登记、维护与预览。JoyStack 独占台账写入和安全关闭检查。查询不修改 Git，本机登记不制造仓库提交，清理候选不授权删除。关闭命令在授权、会话核对后复查 Git 和进程占用，移除目录后才注销台账，保留分支；仓库搬迁后的失效旧路径只在原生移除且路径消失后注销。
 
+人通过工作树网页表单维护交付关联，Agent 通过 `joy-git` 的 `list --search` 和 `--state` 查询同一台账。两种入口均保留扫描范围和读取错误。
+
 ## 融合后续套件
 
 现有来源逐项见[融合记录索引](integration-sources.md)：Matt Pocock Skills、pstack、tstack 与 oil dev skills 分别保存原作者、固定核对版本、当前方法覆盖和未引入边界，不混用来源或把后来核对的版本写成最初采用版本。

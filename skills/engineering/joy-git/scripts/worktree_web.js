@@ -16,7 +16,7 @@ function element(tag, className, value) {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(path, {headers: {'X-JoyStack-Token': sessionToken, ...options.headers}, ...options});
+  const response = await fetch(path, {...options, headers: {'X-JoyStack-Token': sessionToken, ...options.headers}});
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
   return data;
@@ -52,6 +52,7 @@ function render(data) {
   const grouped = new Map(data.repositories.map(repo => [repo.id, {repo, rows:[]} ]));
   for (const row of currentRows) grouped.get(row.repository_id)?.rows.push(row);
   for (const {repo, rows} of grouped.values()) {
+    if (data.filter && !rows.length) continue;
     const section = element('section','repo');
     const head = element('div','repo-head');
     head.append(element('h2','',repo.name),element('span','',repo.common_dir));
@@ -65,8 +66,12 @@ function render(data) {
         element('span',`badge ${row.state === 'unknown' ? 'unknown' : row.state}`,stateNames[row.state] || row.state));
       if (row.primary) top.append(element('span','badge','主目录'));
       if (row.cleanup === 'blocked' && !row.primary) top.append(element('span','badge blocked','暂不可清理'));
-      details.append(top,element('p','path',row.path),element('p','meta',`分支 ${row.branch || 'detached'} · HEAD ${(row.head || '未知').slice(0,12)}${row.dirty ? ' · 有未提交改动' : ''}${row.ignored_files ? ' · 有忽略文件' : ''}`));
+      const gitInfo = row.cleanup_blockers?.includes('not-registered-in-git')
+        ? `Git 已注销 · 上次登记分支 ${row.record?.branch || '未知'}`
+        : `分支 ${row.branch || 'detached'} · HEAD ${(row.head || '未知').slice(0,12)}${row.dirty ? ' · 有未提交改动' : ''}${row.ignored_files ? ' · 有忽略文件' : ''}`;
+      details.append(top,element('p','path',row.path),element('p','meta',gitInfo));
       if (row.reason) details.append(element('p','meta',`用途原因：${row.reason}`));
+      if (row.record) details.append(element('p','meta',`会话：${row.record.session} · 目标：${row.record.target} · 清理条件：${row.record.cleanup_when}`));
       if (row.record?.keep_reason) details.append(element('p','meta',`保留原因：${row.record.keep_reason}`));
       if (row.record?.delivery_links?.length) details.append(deliveryLinks(row.record.delivery_links));
       if (row.cleanup_blockers?.length && !row.primary) details.append(element('p','meta',`清理阻塞：${row.cleanup_blockers.join('、')}`));
@@ -80,21 +85,35 @@ function render(data) {
     if (!rows.length) list.append(element('p','meta','没有发现工作树。'));
     section.append(list); content.append(section);
   }
-  if (!grouped.size) content.append(element('div','notice','尚无已知仓库。输入仓库路径扫描，或先用 JoyStack CLI 登记工作树。'));
+  if (data.filter && !currentRows.length) content.append(element('p','notice','当前范围没有匹配的工作树。可更换关键词或清除筛选。'));
+  else if (!grouped.size) content.append(element('div','notice','尚无已知仓库。输入仓库路径扫描，或先用 JoyStack CLI 登记工作树。'));
   const issues = [...(data.repository_errors || []).map(e => `${e.requested_path || e.common_dir}: ${e.error}`),
     ...(data.unresolved_managed_paths || []).map(p => `未识别目录：${p}`)];
   $('uncertain').hidden = !issues.length;
   $('uncertain-content').replaceChildren(...issues.map(message => element('p','notice',message)));
 }
 
+let refreshId = 0;
 async function refresh() {
+  const id = ++refreshId;
   $('message').textContent = '正在读取 Git 与台账…';
   try {
-    const query = currentRepo ? `?repo=${encodeURIComponent(currentRepo)}` : '';
-    const data = await request(`/api/inventory${query}`);
+    const params = new URLSearchParams({repo: currentRepo, search: $('query').value.trim(), state: $('filter-state').value});
+    const data = await request(`/api/inventory?${params}`);
+    if (id !== refreshId) return;
     render(data);
-    $('message').textContent = data.repository_errors?.length ? '部分仓库读取失败，详见页面下方。' : '';
-  } catch(error) { $('message').textContent = error.message; }
+    $('message').textContent = [data.filter && `匹配 ${data.filter.matched} / ${data.filter.total} 个目录`, data.repository_errors?.length && '部分仓库读取失败，详见页面下方。'].filter(Boolean).join(' · ');
+  } catch(error) { if (id === refreshId) $('message').textContent = error.message; }
+}
+
+function addLink(link) {
+  const row = $('link-template').content.firstElementChild.cloneNode(true);
+  for (const field of row.querySelectorAll('[data-key]')) {
+    if (link) field.value = link[field.dataset.key];
+  }
+  row.querySelector('button').addEventListener('click', () => { row.remove(); $('add-link').focus(); });
+  $('link-rows').append(row);
+  if (!link) row.querySelector('select').focus();
 }
 
 function edit(row) {
@@ -109,7 +128,9 @@ function edit(row) {
     field.value = key === 'path' ? row.path : key === 'expected-head' ? row.head : (record[key.replaceAll('-','_')] || (key === 'state' ? 'active' : ''));
   }
   if (!row.record) form.elements.namedItem('session').value = 'manual:worktree-ledger';
-  form.elements.namedItem('delivery-links').value = editingDeliveryLinks.map(link => JSON.stringify(link)).join('\n');
+  $('edit-error').textContent = '';
+  $('link-rows').replaceChildren();
+  editingDeliveryLinks.forEach(addLink);
   $('editor').showModal();
 }
 
@@ -117,26 +138,23 @@ $('record-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const payload = Object.fromEntries(new FormData(form));
-  try {
-    const lines = payload['delivery-links'].split('\n').map(line => line.trim()).filter(Boolean);
-    payload['delivery-links'] = lines.map(line => JSON.parse(line));
-  } catch(error) {
-    $('message').textContent = `交付关联必须每行填写一个有效 JSON：${error.message}`;
-    return;
-  }
-  const desiredLinks = payload['delivery-links'];
+  const desiredLinks = Array.from($('link-rows').children, row =>
+    Object.fromEntries(Array.from(row.querySelectorAll('[data-key]'), field => [field.dataset.key, field.value.trim()])));
   const changes = deliveryLinkChanges(editingDeliveryLinks, desiredLinks);
   payload['delivery-links'] = changes.updates;
   payload['remove-delivery-links'] = changes.removals;
-  if (form.dataset.mode === 'register') delete payload['keep-reason'];
   $('save').disabled = true;
   try {
     await request(`/api/${form.dataset.mode}`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     $('editor').close(); await refresh();
-  } catch(error) { $('message').textContent = error.message; $('editor').close(); }
+  } catch(error) { $('edit-error').textContent = error.message; }
   finally { $('save').disabled = false; }
 });
 $('cancel').addEventListener('click',() => $('editor').close());
+$('add-link').addEventListener('click', () => addLink());
+for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
+$('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
+$('filters').addEventListener('reset', () => queueMicrotask(refresh));
 $('refresh').addEventListener('click',refresh);
 $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); refresh();});
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});

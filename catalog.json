@@ -81,7 +81,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，严格管理 worktree 准入、登记与主 checkout 回收"
+    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，管理 worktree 准入、登记、任务与交付关联查询、主 checkout 回收"
   },
   {
     "name": "joy-continue",
