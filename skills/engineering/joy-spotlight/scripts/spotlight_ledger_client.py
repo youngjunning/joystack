@@ -10,4 +10,4 @@ core = Path(os.environ.get("JOYSTACK_CORE_SKILL_DIR") or Path(__file__).resolve(
 if not core.is_absolute() or not (core / "scripts/spotlight_store.py").is_file():
     raise SystemExit("Install joy-stack alongside joy-spotlight or set JOYSTACK_CORE_SKILL_DIR to its absolute directory")
 sys.path.insert(0, str(core / "scripts"))
-from spotlight_store import open_database, private_directory
+from spotlight_store import open_database, private_directory, worktree_store

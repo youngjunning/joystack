@@ -30,7 +30,7 @@ $CODEX_HOME/worktrees/            # 未配置 CODEX_HOME 时是 ~/.codex/worktre
 
 升级仍在顶层存放 `worktrees.sqlite3` 或 `worktrees.json` 的布局时，停止旧客户端和工作树网页，运行 `ledger.py migrate-state` 预览，再用 `ledger.py migrate-state --apply` 移动文件。操作保留原库、备份及恢复材料的内容，遇到同名目标停止，未知文件留在原处。只读桌面客户端需改读 `exports/worktrees.json`。快照放在 `exports/`，进程状态和并发锁放在 `runtime/`，网页日志放在 `logs/`。历史文件放在 `backups/`，人工恢复材料放在 `recovery/`。各目录在有内容时创建。
 
-Spotlight 的截图索引、主题、关系和文章引用写入同一个 `joystack.sqlite3`。升级所有写入端后运行 `ledger.py spotlight import-index`，事务迁入旧索引并保留旧库作为切换时的备份。私有图片库与暂存包沿用 `~/.joyally/spotlight` 和 `~/.joyally/spotlight-staging`。它们独立于 `JOYSTACK_HOME`。受限宿主须先核实共享数据库、图片库和暂存目录的真实路径均获准且适合存储私有素材；若需覆盖，使用获准的 `--root` 和 `--staging-root`。缺少任一位置时报告缺口并停止采集。
+Spotlight 的截图索引、主题、关系和文章引用写入同一个 `joystack.sqlite3`。私有图片库和复核暂存包放在 `JOYSTACK_HOME/spotlight` 与 `JOYSTACK_HOME/spotlight-staging`。早期独立 SQLite 索引须先在旧根运行 `ledger.py spotlight --root OLD_ARCHIVE import-index`，然后运行 `ledger.py migrate-spotlight` 预览，再用 `--apply` 搬迁目录并更新索引及旁证中的路径；旧 `spotlight-private` 复核材料归入 `spotlight-staging/legacy-private`。受限宿主须先核实共享数据库、图片库和暂存目录的真实路径均获准且适合存储私有素材；若需覆盖，使用获准的 `--root` 和 `--staging-root`。
 
 以后模块确有持久运行数据时，也使用这个根目录并说明目录用途、恢复和清理条件；独立产品的用户数据仍归其产品，不因为使用 JoyStack 就迁移过来。
 

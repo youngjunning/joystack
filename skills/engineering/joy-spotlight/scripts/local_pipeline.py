@@ -24,7 +24,7 @@ import redact_media
 
 
 SCANNER = SCRIPT_DIR / "scan_macos.swift"
-DEFAULT_STAGING_ROOT = Path.home() / ".joyally" / "spotlight-staging"
+DEFAULT_STAGING_ROOT = archive.worktree_store.global_home() / "spotlight-staging"
 REVIEW_REQUIRED = 3
 CLEANUP_REQUIRED = 4
 

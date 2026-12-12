@@ -18,8 +18,9 @@ from PIL import Image
 
 
 from spotlight_ledger_client import open_database, private_directory
+from spotlight_ledger_client import worktree_store
 
-DEFAULT_ROOT = Path.home() / ".joyally" / "spotlight"
+DEFAULT_ROOT = worktree_store.global_home() / "spotlight"
 FORMATS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
 CAPTURE_STATES = ("before", "choice", "result", "failure")
 RELATION_TYPES = ("before", "after", "choice", "result", "failure", "supports", "variant")

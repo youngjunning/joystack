@@ -57,6 +57,8 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 
 JoyStack 台账等持久状态默认在当前环境家目录下的 `.joystack/state`；新建 worktree 默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`），按仓库分组。旧目录保留并继续发现。家目录由环境解析，不从工作区推断；安装入口保持用户既有约定。受限平台的路径边界、模块加载与动作授权按 [全局目录与平台适配](references/global-home.md) 处理，安装不扩大平台权限。
 
+Spotlight 的私有图片和复核暂存包分别位于 `~/.joystack/spotlight` 和 `~/.joystack/spotlight-staging`。旧归档迁移通过 `ledger.py migrate-spotlight` 预览，再加 `--apply` 执行。
+
 默认复用当前 checkout。确需隔离时由 `joy-worktree` 盘点已有目录、核实复用条件并生成计划；人确认具体计划后方可新建。新建后立即回读 Git 和台账，在当前对话说明目录、分支、基线与理由，再继续实现。
 
 Git 交付沿项目约定选择目标分支与评审方式。远端采用后由 `joy-git` 核对主 checkout 是否安全收回成果。发布单或变更单另按目标环境、风险、回滚、工作项及授权决定。

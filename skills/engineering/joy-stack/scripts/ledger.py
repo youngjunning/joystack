@@ -11,6 +11,7 @@ import sys
 from spotlight_store import SCHEMA_VERSION as SPOTLIGHT_SCHEMA_VERSION, checked_path
 import worktree_store
 import state_layout
+import spotlight_archive_migration
 
 
 def status(as_json):
@@ -53,9 +54,18 @@ def status(as_json):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("domain", choices=["status", "worktrees", "spotlight", "migrate-state"])
+    cli.add_argument("domain", choices=["status", "worktrees", "spotlight", "migrate-state", "migrate-spotlight"])
     cli.add_argument("arguments", nargs=argparse.REMAINDER)
     args = cli.parse_args()
+    if args.domain == "migrate-spotlight":
+        options = argparse.ArgumentParser(prog="ledger.py migrate-spotlight")
+        options.add_argument("--apply", action="store_true")
+        try:
+            print(json.dumps(spotlight_archive_migration.migrate(
+                checked_path, options.parse_args(args.arguments).apply), indent=2))
+        except (ValueError, OSError, sqlite3.Error) as exc:
+            cli.error(str(exc))
+        return
     if args.domain == "migrate-state":
         options = argparse.ArgumentParser(prog="ledger.py migrate-state")
         options.add_argument("--apply", action="store_true", help="Move known state files after stopping clients")
