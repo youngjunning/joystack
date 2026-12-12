@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -48,11 +49,6 @@ def run_scanner(image: Path) -> dict:
         scan = json.loads(result.stdout)
     except json.JSONDecodeError:
         return {"regions": [], "warnings": ["local_ocr_output_invalid"]}
-    if not isinstance(scan, dict) or not isinstance(scan.get("regions"), list):
-        return {"regions": [], "warnings": ["local_ocr_output_invalid"]}
-    warnings = scan.get("warnings", [])
-    if not isinstance(warnings, list) or any(not isinstance(item, str) for item in warnings):
-        return {"regions": [], "warnings": ["local_ocr_output_invalid"]}
     return scan
 
 
@@ -65,11 +61,18 @@ def capture_screen(output: Path) -> None:
         raise ValueError("local screen capture produced no image")
 
 
-def reencode_image(source: Path, output: Path) -> None:
-    with Image.open(source) as opened:
-        image = opened.convert("RGB")
-    image.save(output, format="PNG")
-    output.chmod(0o600)
+def scan_warnings(scan: dict, width: int, height: int) -> list[str]:
+    if not isinstance(scan, dict) or not isinstance(scan.get("regions"), list):
+        return ["local_ocr_output_invalid"]
+    warnings = scan.get("warnings")
+    if not isinstance(warnings, list) or any(not isinstance(item, str) for item in warnings):
+        return ["local_ocr_output_invalid"]
+    if warnings:
+        return warnings
+    size = (scan.get("width"), scan.get("height"))
+    if any(type(n) is not int for n in size) or size != (width, height):
+        return ["scan_dimensions_mismatch"]
+    return []
 
 
 def review_result(packet: Path | None, reasons: list[str]) -> dict:
@@ -149,13 +152,15 @@ def process(
         return review_result(None, ["private_staging_unavailable"])
     try:
         capture = prepare_capture(args, packet)
+        width, height, _ = redact_media.dimensions(capture, False)
         initial = scan(capture)
         write_private_json(packet / "initial-scan.json", initial)
-        warnings = initial.get("warnings", [])
+        warnings = scan_warnings(initial, width, height)
         if warnings:
             return review_result(packet, warnings)
 
-        regions = initial.get("regions", [])
+        regions = initial["regions"]
+        validated = []
         redacted = packet / "redacted.png"
         if regions:
             manifest = {
@@ -165,22 +170,22 @@ def process(
             }
             manifest_path = packet / "masks.json"
             write_private_json(manifest_path, manifest)
-            width, height, _ = redact_media.dimensions(capture, False)
             validated = redact_media.load_regions(manifest_path, width, height, None, False)
-            redact_media.redact_image(capture, redacted, validated)
-            redacted.chmod(0o600)
-        else:
-            reencode_image(capture, redacted)
+        redact_media.redact_image(capture, redacted, validated)
+        redacted.chmod(0o600)
 
         verification = scan(redacted)
         write_private_json(packet / "verification-scan.json", verification)
-        verification_warnings = [f"verification_{item}" for item in verification.get("warnings", [])]
+        verification_warnings = [f"verification_{item}" for item in scan_warnings(verification, width, height)]
         if verification_warnings:
             return review_result(packet, verification_warnings)
         if verification.get("regions"):
             return review_result(packet, ["sensitive_regions_remain"])
 
-        record = archive_output(args, redacted, len(regions))
+        try:
+            record = archive_output(args, redacted, len(regions))
+        except sqlite3.Error:
+            return review_result(packet, ["archive_index_failed"])
         result = {
             "status": "archived",
             "visual_review": "not_required",
@@ -198,6 +203,8 @@ def process(
         except OSError:
             pass
         return result
+    except redact_media.UnsupportedTransparency:
+        return review_result(packet, ["unsupported_transparency"])
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         details = {"error_type": type(error).__name__}
         details_path = packet / "error.json"

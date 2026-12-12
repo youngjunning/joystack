@@ -74,7 +74,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地脱敏截图和私有复核状态 |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地脱敏截图；扫描尺寸异常或索引失败时返回私有复核包 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
@@ -189,6 +189,8 @@ git pull --ff-only
 - 发布任务串行执行，过时的提交不分配新版本。同一提交已发布时不会重复发版；若 tag 已创建但 Release 失败，重跑该提交的原 Actions 运行，补发仍属于 `main` 历史的同一 tag，再重跑最新的 `main`。前一个稳定 tag 尚未发布时，不会跳过它发下一版。验证失败不会发版；可从 `main` 手动运行，无需输入版本号。
 
 ## 开发与验证
+
+[质量验收案例](docs/quality.md)列出只读任务、截图脱敏、损坏台账和发布重试的可观察结果。根据本次改动选择案例，记录仍需在真实宿主上验证的部分。
 
 2026-11-23 从 tstack 局部吸收旧变更语义重审、接手贡献保留、问题优先的 PR/评论、观察门禁分离和有界评审生命周期。均补强已有模块，不新增 Full Send/Stop、可执行 watcher 或强制三供应商 Council。映射、十二个案例与验收边界见[tstack 融合记录](skills/engineering/joy-stack/references/tstack-integration.md)，实施原文见[融合方案](docs/plans/2026-11-23-tstack-integration.md)。静态契约测试不证明真实 PR/MR 或多模型运行成功。
 

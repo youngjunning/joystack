@@ -16,6 +16,18 @@ spec.loader.exec_module(redact)
 
 
 class RedactMediaTest(unittest.TestCase):
+    def test_transparent_colors_cannot_become_visible_in_opaque_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.png"
+            output = Path(directory) / "output.png"
+            image = Image.new("RGBA", (3, 1))
+            image.putdata([(44, 55, 66, 0), (0, 0, 0, 128), (10, 20, 30, 255)])
+            image.save(source)
+            redact.redact_image(source, output, [])
+            with Image.open(output) as exported:
+                self.assertEqual([exported.getpixel((x, 0)) for x in range(3)],
+                                 [(255, 255, 255), (127, 127, 127), (10, 20, 30)])
+
     def test_image_cover_replaces_secret_pixels_and_strips_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -27,7 +39,7 @@ class RedactMediaTest(unittest.TestCase):
                 for x in range(10, 30):
                     for y in range(5, 17):
                         image.putpixel((x, y), secret_color)
-                image.save(path)
+                image.save(path, icc_profile=b"synthetic-source-profile")
             manifest.write_text(json.dumps({"width": 80, "height": 40, "regions": [
                 {"x": 10, "y": 5, "width": 20, "height": 12, "mode": "solid", "color": "#E9EDF1"}
             ]}))

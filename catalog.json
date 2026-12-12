@@ -45,7 +45,7 @@
     "name": "joy-spotlight",
     "category": "engineering",
     "path": "skills/engineering/joy-spotlight",
-    "summary": "本地采集、脱敏和检索界面证据，异常转私有复核"
+    "summary": "本地采集、脱敏和检索界面证据；扫描尺寸或归档索引异常时返回私有复核包"
   },
   {
     "name": "joy-verify",

@@ -1,4 +1,5 @@
 import argparse
+import base64
 import importlib.util
 import json
 import os
@@ -94,7 +95,9 @@ class LocalPipelineTest(unittest.TestCase):
             source = root / "source.png"
             metadata = PngImagePlugin.PngInfo()
             metadata.add_text("private", "should not survive")
-            Image.new("RGB", (32, 16), "white").save(source, pnginfo=metadata)
+            Image.new("RGB", (32, 16), "white").save(
+                source, pnginfo=metadata, icc_profile=b"synthetic-source-profile",
+            )
             scan_results = iter([
                 {"width": 32, "height": 16, "regions": [], "warnings": []},
                 {"width": 32, "height": 16, "regions": [], "warnings": []},
@@ -105,6 +108,61 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertEqual(result["status"], "archived")
             with Image.open(result["record"]["image"]) as output:
                 self.assertEqual(output.info, {})
+
+    def test_wrong_dimensions_in_either_scan_require_review_even_with_no_regions(self):
+        valid = {"width": 32, "height": 16, "regions": [], "warnings": []}
+        wrong = dict(valid, width=16)
+        for scans, reason in (([wrong], "scan_dimensions_mismatch"),
+                              ([valid, wrong], "verification_scan_dimensions_mismatch")):
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "source.png"
+                Image.new("RGB", (32, 16)).save(source)
+                reports = iter(scans)
+                result = pipeline.process(self.args(root, source), scan=lambda _: next(reports))
+                self.assertEqual(result["status"], "review_required")
+                self.assertEqual(result["reason_codes"], [reason])
+                self.assertTrue((Path(result["review_packet"]) / "capture.png").is_file())
+                self.assertFalse((root / "archive").exists())
+
+    def test_non_eight_bit_color_key_png_requires_review(self):
+        # Two-pixel PNGs with the first pixel designated transparent via tRNS.
+        fixtures = {
+            "2-bit gray": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABAgAAAACb+Tj3AAAAAnRSTlMAAQGU/a4AAAAKSURBVHicY0gAAABiAGGxmHnyAAAAAElFTkSuQmCC",
+            "4-bit gray": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABBAAAAAAUuc1XAAAAAnRSTlMACHhIRQoAAAAKSURBVHicY2gGAACFAITUsXOhAAAAAElFTkSuQmCC",
+            "16-bit RGB": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAIAAAAr0DSeAAAABnRSTlMSNFZ4mryJ5E7mAAAAEUlEQVR4nGMQMgmrmLWHAQwAFKkCa0qJZSUAAAAASUVORK5CYII=",
+        }
+        for label, encoded in fixtures.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "input.png"
+                source.write_bytes(base64.b64decode(encoded))
+                result = pipeline.process(self.args(root, source), scan=lambda _: {
+                    "width": 2, "height": 1, "regions": [], "warnings": [],
+                })
+                self.assertEqual(result["reason_codes"], ["unsupported_transparency"])
+                self.assertEqual(result["status"], "review_required")
+                self.assertTrue((Path(result["review_packet"]) / "capture.png").is_file())
+                self.assertFalse((root / "archive").exists())
+
+    def test_invalid_archive_index_preserves_original_index_and_review_packet(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16)).save(source)
+            args = self.args(root, source)
+            args.root.mkdir()
+            index = args.root / "spotlight.sqlite3"
+            index.write_bytes(b"synthetic-invalid-index")
+            result = pipeline.process(args, scan=lambda _: {
+                "width": 32, "height": 16, "regions": [], "warnings": [],
+            })
+            self.assertEqual(result["status"], "review_required")
+            self.assertEqual(result["reason_codes"], ["archive_index_failed"])
+            self.assertTrue((Path(result["review_packet"]) / "redacted.png").is_file())
+            self.assertEqual(index.read_bytes(), b"synthetic-invalid-index")
+            self.assertFalse(list(args.root.rglob("*.json")))
+            self.assertFalse(list(args.root.rglob("*.png")))
 
     def test_scanner_warning_keeps_private_review_packet_and_does_not_archive(self):
         with tempfile.TemporaryDirectory() as directory:

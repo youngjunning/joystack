@@ -71,7 +71,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted UI evidence and private review status |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted UI evidence, or a private review packet when scan dimensions disagree or indexing fails |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
@@ -184,6 +184,8 @@ The [`main` release workflow](.github/workflows/release.yml) runs repository val
 - Runs publish serially and do not assign a new version to superseded commits. Reruns cannot duplicate a release. If tag creation succeeded but publishing failed, rerun that commit's original Actions run to publish the same tag as long as the commit is still in `main` history, then retry the current `main` run. The workflow does not skip an unpublished stable tag to create a newer version. Failed validation cannot publish. A manual run from `main` requires no version input.
 
 ## Development and verification
+
+The [quality guide](docs/quality.md) lists observable outcomes for read-only tasks, screenshot redaction, damaged ledgers, and release retries. Choose the cases affected by the change and record what still requires a real host.
 
 On November 23, 2026, JoyStack selectively incorporated tstack methods for semantic refresh of old changes, takeover credit, problem-first PR communication, observation versus merge gates, and bounded review lifecycles. These extend existing modules: no Full Send/Stop controllers, watcher runtime, or mandatory three-provider council were added. See the [integration record](skills/engineering/joy-stack/references/tstack-integration.md) for mappings, twelve cases and evidence limits, and the [implementation plan](docs/plans/2026-11-23-tstack-integration.md). Static contract tests do not establish real PR/MR or multi-model execution success.
 

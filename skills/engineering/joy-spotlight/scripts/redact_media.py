@@ -78,11 +78,29 @@ def load_regions(path: Path, width: int, height: int, duration: float | None, vi
     return validated
 
 
+class UnsupportedTransparency(ValueError):
+    """The decoded samples cannot be reliably matched with the source color key."""
+
+
 def redact_image(source: Path, output: Path, regions: list[dict]) -> None:
     from PIL import Image, ImageDraw
 
-    with Image.open(source) as opened:
-        image = opened.convert("RGB")
+    with source.open("rb") as stream:
+        # PNG IHDR stores the original bit depth and color type at bytes 24 and 25.
+        header = stream.read(26)
+        stream.seek(0)
+        with Image.open(stream) as opened:
+            if (opened.format == "PNG" and "transparency" in opened.info
+                    and header[25] in (0, 2) and header[24] != 8):
+                raise UnsupportedTransparency("Cannot safely flatten this PNG color-key bit depth")
+            if "A" in opened.getbands() or "transparency" in opened.info:
+                rgba = opened.convert("RGBA")
+                image = Image.new("RGB", rgba.size, "white")
+                image.paste(rgba, mask=rgba.getchannel("A"))
+            else:
+                image = opened.convert("RGB")
+    # Pillow can forward source ICC data to the encoder even after RGB conversion.
+    image.info.clear()
     for region in regions:
         x, y, w, h = (region[key] for key in ("x", "y", "width", "height"))
         ImageDraw.Draw(image).rectangle((x, y, x + w - 1, y + h - 1), fill=region["color"])
