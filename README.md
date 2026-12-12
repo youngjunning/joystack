@@ -8,7 +8,13 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 ## Get started
 
-**Try a read-only task in Codex.** Use an authenticated GitHub CLI with the `gh skill` command. This example uses JoyStack's own code. To install in an existing project, run the last two commands in that directory.
+**Install in your project.** From its root, run this with an authenticated GitHub CLI that supports `gh skill`.
+
+```bash
+gh skill install youngjunning/joystack --all --agent codex --scope project --pin v1.0.0
+```
+
+Start a new Codex session and ask it to trace a behavior you care about, identify the code that controls it and name the smallest relevant test. For an example with a known answer, use JoyStack's repository:
 
 ```bash
 gh repo clone youngjunning/joystack
@@ -27,7 +33,7 @@ Check the answer yourself. The frontend sends new or changed links, so changing 
 node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
 ```
 
-GitHub CLI defaults to the latest release. To reproduce a specific version, append a tag such as `--pin v0.8.0` to the install command. [Browse releases](https://github.com/youngjunning/joystack/releases).
+The pinned installation above reproduces 1.0.0. Omit `--pin` to select the latest release. [Browse releases](https://github.com/youngjunning/joystack/releases).
 
 **Install for other hosts with the Skills CLI.** The following commands require Node.js with `npx` and prompt you to choose a host. [Skills CLI documentation](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
 
@@ -179,6 +185,10 @@ Obtain the selected version again, back up local customizations, and use the pla
 After updating, check that the host can discover the required modules. Reload requirements depend on the host. Skill files and `.joystack` runtime data are managed separately: updates do not automatically clear records, move directories, or rerun historical tasks.
 
 ## Versions and releases
+
+**1.x compatibility.** The public contract covers catalogued Skill names, documented CLI commands, existing JSON receipt fields and their meanings, and upgrades of persisted task and capture records. Compatible additions can ship in a minor release. Removing an entrypoint, changing the meaning of an exit code or requiring an incompatible data migration calls for a major release.
+
+**Upgrading from 0.x.** Install core, worktree and Spotlight at the same tag. Keep existing state and private archives. Spotlight callers must handle exit `4` (`cleanup_required`): the redacted record is committed, but private staging cleanup failed. Use the returned record once and clean up the named packet locally. Exit `3` still requests private review. [Spotlight receipts](skills/engineering/joy-spotlight/SKILL.md) · [Storage and migration](skills/engineering/joy-stack/references/global-home.md)
 
 The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
 

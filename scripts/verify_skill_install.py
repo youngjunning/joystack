@@ -28,16 +28,27 @@ def skill_contents(data, *, installed=False):
 def verify(destination):
     catalog = json.loads((ROOT / "catalog.json").read_text())
     expected = {module["name"] for module in catalog}
-    actual = {p.name for p in destination.iterdir() if p.is_dir()}
+    actual = {p.name for p in destination.iterdir()}
     if actual != expected:
         raise ValueError(f"module mismatch: missing={expected - actual}, unexpected={actual - expected}")
     checked = 0
     for module in catalog:
         source = ROOT / module["path"]
         files = subprocess.check_output(["git", "ls-files", "-z", "--", "."], cwd=source)
-        for name in files.decode().split("\0"):
-            if not name:
-                continue
+        tracked = set(files.decode().split("\0")) - {""}
+        package = destination / module["name"]
+        if package.is_symlink() or not package.is_dir():
+            raise ValueError(f"expected installed module directory: {package.name}")
+        contents = set()
+        for entry in package.rglob("*"):
+            if entry.is_symlink() or not (entry.is_dir() or entry.is_file()):
+                raise ValueError(f"unexpected installed file type: {entry.relative_to(destination)}")
+            if entry.is_file():
+                contents.add(entry.relative_to(package).as_posix())
+        if contents != tracked:
+            raise ValueError(f"{package.name}: missing={sorted(tracked - contents)}, "
+                             f"unexpected={sorted(contents - tracked)}")
+        for name in sorted(tracked):
             original = (source / name).read_bytes()
             installed = (destination / module["name"] / name).read_bytes()
             if name == "SKILL.md":

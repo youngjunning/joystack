@@ -45,6 +45,7 @@ jobs:
           destination=$(mktemp -d)
           gh skill install . --from-local --all --dir "$destination"
           python3 scripts/verify_skill_install.py "$destination"
+          python3 scripts/smoke_installed.py "$destination"
       - name: Validate and test
         run: |
           python3 -m unittest discover -s skills/engineering/joy-spotlight/tests

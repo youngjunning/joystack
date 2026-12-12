@@ -8,7 +8,13 @@ JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描�
 
 ## 开始使用
 
-**用 Codex 试一个只读任务**。下面用 JoyStack 自己的仓库做示例，需要已登录 GitHub 且支持 `gh skill` 的 GitHub CLI。在已有项目中安装时，直接在项目目录执行最后两行。
+**安装到自己的项目。** 在项目根目录运行以下命令，需要已登录且支持 `gh skill` 的 GitHub CLI。
+
+```bash
+gh skill install youngjunning/joystack --all --agent codex --scope project --pin v1.0.0
+```
+
+重新打开 Codex 会话，让它只读追踪一个你关心的行为，指出决定结果的代码和最小验证命令。要试一道有已知答案的题，可以使用 JoyStack 仓库：
 
 ```bash
 gh repo clone youngjunning/joystack
@@ -27,7 +33,7 @@ gh skill install youngjunning/joystack --all --agent codex --scope project
 node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
 ```
 
-GitHub CLI 默认选取最新 Release。团队复现特定版本时，可在安装命令末尾追加 `--pin v0.8.0`（示例）。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
+上面的固定版本命令可复现 1.0.0。省略 `--pin` 即选择最新正式版。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
 
 **使用跨宿主 Skills CLI**。以下安装方式需要可运行 `npx` 的 Node.js 环境，可在提示中选择宿主。[Skills CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
 
@@ -183,6 +189,10 @@ git pull --ff-only
 更新后核对当前宿主能发现所需模块；是否需重载由宿主决定。Skills 文件更新与 `.joystack` 运行数据分开管理，不自动清理台账、移动目录或重跑历史任务。
 
 ## 版本与发布
+
+**1.x 兼容范围。** 公开契约包括目录内的 Skill 名、文档列出的 CLI 命令、已有 JSON 回执字段及其含义，以及任务记录和截图记录的升级路径。兼容的新增能力使用次版本发布；移除公开入口、改变退出码含义或要求不兼容的数据迁移时使用主版本。
+
+**从 0.x 升级。** 将核心、worktree 和 Spotlight 模块装到同一标签，保留现有台账和私有截图目录。调用 Spotlight 的自动化需处理退出码 `4`（`cleanup_required`）：脱敏图已归档，私有暂存清理失败。复用返回的归档记录，在本地处理回执指定的暂存包；退出码 `3` 仍表示需要私有复核。[Spotlight 回执](skills/engineering/joy-spotlight/SKILL.md) · [存储与升级](skills/engineering/joy-stack/references/global-home.md)
 
 [`main` 的发布工作流](.github/workflows/release.yml)通过仓库校验和测试后，自动为验证过的提交创建 `vX.Y.Z` tag，并在 [GitHub Releases](https://github.com/youngjunning/joystack/releases) 发布说明。稳定版本以 tag 为准，不另存手工版本号；首版为 `v0.1.0`。
 

@@ -247,7 +247,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertEqual(result["review_packet"], "")
             self.assertTrue(source.is_file())
 
-    def test_cleanup_failure_keeps_archived_terminal_state(self):
+    def test_cleanup_failure_signals_a_committed_archive_with_private_files_remaining(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
@@ -264,8 +264,13 @@ class LocalPipelineTest(unittest.TestCase):
                 self.args(root, source), scan=lambda _: next(scans), cleanup=fail_cleanup,
             )
 
-            self.assertEqual(result["status"], "archived")
+            self.assertEqual(result["status"], "cleanup_required")
+            self.assertEqual(result["visual_review"], "not_required")
             self.assertEqual(result["warnings"], ["staging_cleanup_failed"])
+            with patch.object(pipeline, "process", return_value=result), patch("builtins.print"), patch(
+                    "sys.argv", ["pipeline", "--project", "demo", "--task", "test", "--step", "end",
+                                 "--outcome", "success", "--capture-screen"]):
+                self.assertEqual(pipeline.main(), 4)
             self.assertTrue(Path(result["record"]["image"]).is_file())
             self.assertTrue(Path(result["review_packet"]).is_dir())
 

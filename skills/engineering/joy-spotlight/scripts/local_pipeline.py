@@ -26,6 +26,7 @@ import redact_media
 SCANNER = SCRIPT_DIR / "scan_macos.swift"
 DEFAULT_STAGING_ROOT = Path.home() / ".joyally" / "spotlight-staging"
 REVIEW_REQUIRED = 3
+CLEANUP_REQUIRED = 4
 
 
 def write_private_json(path: Path, value: object) -> None:
@@ -195,6 +196,7 @@ def process(
         try:
             cleanup(packet)
         except OSError:
+            result["status"] = "cleanup_required"
             result["warnings"] = ["staging_cleanup_failed"]
             result["review_packet"] = str(packet)
             return result
@@ -256,7 +258,8 @@ def main() -> int:
         raise SystemExit("project, task, and step must be nonempty")
     result = process(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return REVIEW_REQUIRED if result["status"] == "review_required" else 0
+    return {"archived": 0, "review_required": REVIEW_REQUIRED,
+            "cleanup_required": CLEANUP_REQUIRED}[result["status"]]
 
 
 if __name__ == "__main__":

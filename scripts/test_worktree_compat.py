@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,30 @@ SKILLS = Path(__file__).resolve().parents[1] / "skills" / "engineering"
 
 
 class InstalledWorktreeTests(unittest.TestCase):
+    def test_status_refuses_incomplete_and_future_spotlight_schema_without_changing_it(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as tmp:
+            root = Path(tmp).resolve()
+            env = {**os.environ, "JOYSTACK_HOME": str(root)}
+            index = root / "state/worktrees.sqlite3"
+            index.parent.mkdir()
+            with sqlite3.connect(index) as db:
+                db.executescript("""
+                    CREATE TABLE ledger(version); INSERT INTO ledger VALUES (1);
+                    CREATE TABLE ledger_meta(key, value);
+                    INSERT INTO ledger_meta VALUES ('schema_version', '999');
+                """)
+            for create, error in [(False, "incomplete Spotlight"), (True, "unsupported Spotlight")]:
+                if create:
+                    with sqlite3.connect(index) as db:
+                        db.execute("CREATE TABLE captures(id)")
+                before = index.read_bytes()
+                result = subprocess.run([sys.executable, SKILLS / "joy-stack/scripts/ledger.py",
+                                         "status", "--json"], env=env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(index.read_bytes(), before)
+
     def test_shared_core_old_paths_and_independent_mounts(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd() if os.getenv("JOYSTACK_WORKSPACE") else None) as tmp:
             root = Path(tmp).resolve()

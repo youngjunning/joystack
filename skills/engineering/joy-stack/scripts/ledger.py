@@ -8,7 +8,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from spotlight_store import checked_path
+from spotlight_store import SCHEMA_VERSION as SPOTLIGHT_SCHEMA_VERSION, checked_path
 import worktree_store
 
 
@@ -21,10 +21,17 @@ def status(as_json):
             db.execute("BEGIN")
             if db.execute("SELECT version FROM ledger").fetchall() != [(1,)]:
                 raise ValueError("unsupported ledger schema")
-            spotlight = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='captures'").fetchone()
+            spotlight_tables = {row[0] for row in db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('ledger_meta','captures')")}
+            if spotlight_tables:
+                if spotlight_tables != {"ledger_meta", "captures"}:
+                    raise ValueError("incomplete Spotlight schema")
+                versions = db.execute("SELECT value FROM ledger_meta WHERE key='schema_version'").fetchall()
+                if versions != [(str(SPOTLIGHT_SCHEMA_VERSION),)]:
+                    raise ValueError("unsupported Spotlight schema")
             counts = {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
                       for table in ("repositories", "worktrees", "delivery_links")}
-            counts["captures"] = db.execute("SELECT count(*) FROM captures").fetchone()[0] if spotlight else 0
+            counts["captures"] = db.execute("SELECT count(*) FROM captures").fetchone()[0] if spotlight_tables else 0
         storage = "sqlite"
     else:
         data = ledger.load_index(path)
