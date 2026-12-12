@@ -1,5 +1,6 @@
 ---
 name: joy-git
+license: MIT
 description: 安全处理合并/rebase 冲突并完成 Git 提交、推送、PR 与合并交付；管理 worktree 的位置、任务用途、状态、续接和清理。普通代码评审与无关只读问答不触发。
 metadata:
   author: 杨俊宁

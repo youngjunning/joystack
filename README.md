@@ -8,7 +8,20 @@ JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描�
 
 ## 开始使用
 
-在支持 Agent Skills 的宿主中安装完整模块集。以下命令使用 [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)，需要可运行 `npx` 的 Node.js 环境。
+**用 Codex 试一个只读任务**。下面用 JoyStack 自己的仓库做示例，需要已登录 GitHub 且支持 `gh skill` 的 GitHub CLI。在已有项目中安装时，直接在项目目录执行最后两行。
+
+```bash
+gh repo clone youngjunning/joystack
+cd joystack
+gh skill preview youngjunning/joystack joy-stack
+gh skill install youngjunning/joystack --all --agent codex --scope project
+```
+
+在该目录打开新的 Codex 会话，问它「如果上一版是 v1.2.3，这次只有一条 `feat: add example`，下一版是什么？请找出决定版本的代码和测试，只读」。你可以自己核对它给出的 v1.3.0、[版本算法](scripts/release_version.py)和[对应测试](scripts/test_release_version.py)。
+
+GitHub CLI 默认选取最新 Release。团队复现特定版本时，可在安装命令末尾追加 `--pin v0.8.0`（示例）。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
+
+**使用跨宿主 Skills CLI**。以下安装方式需要可运行 `npx` 的 Node.js 环境，可在提示中选择宿主。[Skills CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
 
 项目级安装，在目标项目目录执行：
 
@@ -171,7 +184,10 @@ git pull --ff-only
 
 `skills/engineering/` 是模块维护源，`catalog.json` 是目录索引。从仓库根目录执行：
 
+在已激活的 Python 虚拟环境中运行：
+
 ```bash
+python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'

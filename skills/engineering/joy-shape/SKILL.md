@@ -1,5 +1,6 @@
 ---
 name: joy-shape
+license: MIT
 description: 将模糊目标、开放决定、规格与工作项收敛成可实施、可验收的结果；承接决策发现、工作流规格、领域/模块设计、tracker 规划、Agent 文档与原型。明确实施交 Build。
 metadata:
   author: 杨俊宁

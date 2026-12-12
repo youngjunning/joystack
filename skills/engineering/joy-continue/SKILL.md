@@ -1,5 +1,6 @@
 ---
 name: joy-continue
+license: MIT
 description: 核对跨轮续接、接手他人工作或旧变更的当前价值，保留来源与贡献，产出可继续的事实、处置建议和验收条件；用于继续、接手、暂停、移交或复盘。
 metadata:
   author: 杨俊宁

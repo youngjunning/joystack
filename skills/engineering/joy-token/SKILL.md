@@ -1,5 +1,6 @@
 ---
 name: joy-token
+license: MIT
 description: 模型与宿主无关的全程 Token 节约：按需加载、定向取证、压缩工具输出与交接、减少重复调用；省 Token 或工程任务有明显冗余时使用，按实际接口能力处理缓存与计量，保留模型和验收门禁。
 metadata:
   author: 杨俊宁

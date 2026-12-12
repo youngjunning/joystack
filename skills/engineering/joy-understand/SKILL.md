@@ -1,5 +1,6 @@
 ---
 name: joy-understand
+license: MIT
 description: 在改动前还原代码、产品行为与历史决定，或从一手资料研究待解决的工程问题；用于事实、原因、版本或影响范围未知时。区分证据、推断与读取失败，不默认派生后台 Agent。
 metadata:
   author: 杨俊宁

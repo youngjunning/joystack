@@ -1,5 +1,6 @@
 ---
 name: joy-govern
+license: MIT
 description: 依据仓库事实治理文档、测试、tracker 配置与分流、确定性检查和 Git 卫生，或体检架构摩擦；先给证据与最小动作，不自动修复、删资产或改外部对象。
 metadata:
   author: 杨俊宁

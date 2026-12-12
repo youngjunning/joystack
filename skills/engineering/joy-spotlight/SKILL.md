@@ -1,5 +1,6 @@
 ---
 name: joy-spotlight
+license: MIT
 description: During every UI automation task with page operations, use local scripts to capture or import, OCR, redact, rescan, and privately archive screenshots; inspect images with Codex only when the script reports review_required.
 metadata:
   author: 杨俊宁

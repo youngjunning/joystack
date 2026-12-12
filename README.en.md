@@ -8,7 +8,20 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 ## Get started
 
-Install the complete module set in a host that supports Agent Skills. These commands use the [Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) and require a Node.js environment capable of running `npx`.
+**Try a read-only task in Codex.** Use an authenticated GitHub CLI with the `gh skill` command. This example uses JoyStack's own code. To install in an existing project, run the last two commands in that directory.
+
+```bash
+gh repo clone youngjunning/joystack
+cd joystack
+gh skill preview youngjunning/joystack joy-stack
+gh skill install youngjunning/joystack --all --agent codex --scope project
+```
+
+Start a new Codex session in that directory and ask, “The last release was v1.2.3. The only new commit is `feat: add example`. Which version ships next? Show me the code and test that decide it. Leave the files untouched.” Check its answer, v1.3.0, against the [version planner](scripts/release_version.py) and its [tests](scripts/test_release_version.py).
+
+GitHub CLI defaults to the latest release. To reproduce a specific version, append a tag such as `--pin v0.8.0` to the install command. [Browse releases](https://github.com/youngjunning/joystack/releases).
+
+**Install for other hosts with the Skills CLI.** The following commands require Node.js with `npx` and prompt you to choose a host. [Skills CLI documentation](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
 
 For a project-level installation, run this from the target project:
 
@@ -168,7 +181,10 @@ On November 23, 2026, JoyStack selectively incorporated tstack methods for seman
 
 `skills/engineering/` contains the maintained module sources; `catalog.json` is the catalog. Run these commands from the repository root:
 
+Run these commands in an active Python virtual environment.
+
 ```bash
+python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
