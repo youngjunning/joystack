@@ -1,6 +1,6 @@
 # Matt Pocock Skills 融合记录
 
-2026-11-24 起持续维护的[方法补强](matt-method-completion.md)已把领域/模块设计、原型、研究、架构体检、评审/诊断，以及 2026-12-12 收敛的决策发现、规格拆票、tracker 治理、Agent 文档和冲突解决接入主栈；以下对照保留历史核对范围，不应把历史“未整体引入”当作当前完全缺失，也不称本次为上游默认值的全量复制。
+2026-11-24 起持续维护的[方法补强](matt-method-completion.md)已把领域/模块设计、原型、研究、架构体检、评审/诊断，以及 2026-12-12 收敛的决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决和显式教学工作区接入主栈；以下对照保留历史核对范围，不应把历史“未整体引入”当作当前完全缺失，也不称本次为上游默认值或运行时的全量复制。
 
 后续核对见[2026-11-23 当前能力对比](https://github.com/youngjunning/joystack/blob/main/docs/research/2026-11-23-matt-pstack-current-comparison.md)：以 JoyStack `950183f1fd3af4a45e112c3c608994f382535a7f` 和下述上游快照分析当前差异，保留最初参考版本未知的事实；建议与实际采用分别记录。链接用于报告导航，不作为漂移版本的能力证据。
 
@@ -24,6 +24,7 @@ JoyStack 首次提交 [cce7d14](https://github.com/youngjunning/joystack/commit/
 | code-review：Standards 与 Spec 双轴 | joy-review | 分开核对原目标是否实现、现有契约和维护性是否破坏；不把偏好当阻断项 | 原仓库的 standards 文件体系、tracker 与 review 工具约定 |
 | prototype：用可运行的试验回答一个不确定问题 | joy-shape 的取舍与验证选择 | 根据目标/成本/不可逆性收敛最小结果；需要原型时由已有专业能力承接 | JoyStack 不内置完整 prototype 流程，也不默认保存临时分支或搭原型应用 |
 | handoff：压缩状态、引用已有成果、去除敏感信息 | joy-continue | 保留下一位执行者需要的当前结果、决定、证据、位置、未解项和恢复条件；历史摘要回查当前事实 | 自动写入 OS 临时目录、强制推荐 Skills 段、完整会话或长期记忆写入 |
+| teach：有状态的长期教学工作区 | joy-stack 的 teaching-workspace.md | 显式学习使命、可信来源、短课与练习、术语和有证据的学习记录；课件与资产留当前工作区 | 普通答疑自动落盘、上游宿主命令和 HTML scaffold、把课件生成当作掌握 |
 
 实际模块文件在各自的安装目录；跨 Skill 按名称发现，不从本记录拼兄弟路径。以上方法可能与 pstack、oil dev skills、tstack 及一般工程实践交叉；本表不建立独占作者、全部采用或性能提升的结论。
 
@@ -31,9 +32,9 @@ JoyStack 首次提交 [cce7d14](https://github.com/youngjunning/joystack/commit/
 
 2026-11-24，测试专项已从独立的 joyally-test 迁入主栈 joy-test：TDD 红绿反馈、独立 oracle、测试层级与质量、目标环境和 Agent evals 现在由主栈模块承接，不要求另装旧测试 Skill。上述历史表保留当时核对范围；当前测试的完整来源、未复制部分和许可见 [joy-test 来源复核](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-test/references/source-review.md)。这次迁移不表示 Matt 的每项默认值已原样采用，也不证明其他评审或诊断缺口已补齐。
 
-JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时、模型配置或脚本作为基础能力前提。2026-12-12 的后续收敛覆盖本机剩余十个通用工程入口，并允许在验证与可恢复归档后移除这些全局安装；`teach` 仍作为独立学习工作区保留。用户在其它任务主动安装或使用上游 Skills，与 JoyStack 的基础能力是否依赖它们是两个问题。
+JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时、模型配置或脚本作为基础能力前提。2026-12-12 的后续收敛覆盖本机剩余十个通用工程入口和 `teach`；验证与可恢复归档后可移除这些全局安装。用户在其它宿主主动安装或使用上游 Skills，与 JoyStack 的基础能力是否依赖它们是两个问题。
 
-本记录使用独立表述及短方法定位，未复制上游正文或脚本；未来实质复制仍需保留 MIT 与版权声明。Matt 是原方法资料的作者，JoyStack 的适配和取舍归本项目维护者；保存或安装不证明掌握、实践或本人参与上游开发。
+本记录的工程方法使用独立表述及短方法定位；教学工作区保留的四份格式契约随包附带 NOTICE 与上游 MIT，主契约使用 JoyStack 自有边界重新表述，未复制上游脚本或运行时。未来实质复制仍需保留 MIT 与版权声明。Matt 是原方法资料的作者，JoyStack 的适配和取舍归本项目维护者；保存或安装不证明掌握、实践或本人参与上游开发。
 
 本记录可核验：上游固定文件存在、来源/许可、JoyStack 初始历史与当前契约、映射和相对导航。文档/契约测试仅能防止链接或记录丢失，**不能证明逐条原始因果、真实 Agent 触发、任务成功率或质量提升**。2026-11-23 原核对轮次没有新增功能或真实平台操作；2026-12-12 新增了上述 JoyStack 路由与行为契约，但没有执行 tracker 或其他真实平台写入。
 
@@ -45,6 +46,7 @@ JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时�
 - [codebase-design](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/codebase-design/SKILL.md)、[tdd](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/tdd/SKILL.md)
 - [diagnosing-bugs](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/diagnosing-bugs/SKILL.md)、[code-review](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/code-review/SKILL.md)
 - [prototype](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/prototype/SKILL.md)、[handoff](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/handoff/SKILL.md)
+- [teach](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/teach/SKILL.md)、[teach formats](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/teach)
 - [grilling](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/grilling/SKILL.md)、[to-questionnaire](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/to-questionnaire/SKILL.md)、[wait-what](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/wait-what/SKILL.md)
 - [writing-for-agents](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/writing-for-agents/SKILL.md)、[Skill mechanics](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/productivity/writing-for-agents/SKILL-MECHANICS.md)
 - [setup-matt-pocock-skills](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/setup-matt-pocock-skills/SKILL.md)、[triage](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/triage/SKILL.md)

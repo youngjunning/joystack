@@ -1,6 +1,6 @@
 # Matt 方法补强与入口收敛
 
-2026-11-24，对照 Matt Pocock 的 [固定源码](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823) 与本次移除前的已安装文本，把仍有价值的方法独立编写为现有模块的按需分支。上游按 MIT 归属 Matt Pocock，见[许可证](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/LICENSE)；这里不复制其正文、HTML scaffold 或脚本，不重建未知的最初采用版本。
+2026-11-24，对照 Matt Pocock 的 [固定源码](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823) 与本次移除前的已安装文本，把仍有价值的工程方法独立编写为现有模块的按需分支。上游按 MIT 归属 Matt Pocock，见[许可证](https://github.com/mattpocock/skills/blob/abeeaf95660ba9e8b7c753eb38f441ca707a8823/LICENSE)；2026-12-12 合入教学工作区时保留了四份格式契约并随包附带 NOTICE 与上游 MIT，不复制 HTML scaffold、脚本或运行时，也不重建未知的最初采用版本。
 
 ## 当前落点
 
@@ -14,6 +14,7 @@
 | prototype | joy-shape 的 prototypes.md | 逻辑/UI 分支、状态可见、可操作场景、原页面同内容 variant、键盘、生产隔离与结果留存；UI 交设计专业能力，不削减用户视觉与交互要求 |
 | research | joy-understand 的 primary-research.md | 问题到一手证据、固定版本、逐项归属、失败边界与需要时的仓库研究；不默认后台 Agent 或记忆写入 |
 | improve-codebase-architecture | joy-govern 的 architecture-audit.md → joy-shape | 范围/热点、真实摩擦、候选 before/after、实际收益/风险、选择后再设计；HTML/图表交专业能力，不默认 CDN 或全仓改造 |
+| teach | joy-stack 的 teaching-workspace.md | 显式长期学习意图、MISSION/资源/术语/学习记录、短课与复用资产、最近发展区、检索/间隔/交错练习；普通答疑不建持久状态，工程实践仍交专业模块验收 |
 
 本记录只作来源与能力导航。调用时按名称发现对应模块，从其实际目录读取上述参考，不要求模块相邻，不从此表拼装宿主路径。
 
@@ -36,13 +37,13 @@
 
 共享 tracker 语义集中在 joy-stack 的 tracker-contract.md：发现项目适配器，保留稳定身份、父项、blocking、状态与 claim，并执行只读检查、草稿、授权写入和 readback。joy-continue 在恢复时回读这些对象，不信任过时 handoff。
 
-`teach` 是完整学习工作区，包含课程状态、练习与教学循环，不属于通用工程任务的最小方法分支，因此保持独立；没有把它融入 JoyStack，也不把“保留独立”解释成永久白名单。上述十个工程入口在本记录、路由、共享契约和回归检查通过后不再是 JoyStack 运行依赖，可从全局安装中移除并保留可恢复归档。
+`teach` 是完整学习工作区，包含课程状态、练习与教学循环，不应被拆成某个工程模块的默认步骤。2026-12-12 按用户最新决定，将其作为 `joy-stack` 的显式教学分支整体承接：只有明确长期学习意图或既有教学目录才进入，不让普通解释产生持久状态。上述工程入口和 `teach` 在路由、共享契约、来源许可与回归检查通过后不再是 JoyStack 运行依赖，可从全局安装中移除并保留可恢复归档。
 
 ## 历史删除范围与当前状态
 
-2026-11-24 可移除的独立全局入口是 codebase-design、domain-modeling、prototype、research、improve-codebase-architecture、grill-with-docs。2026-12-12 又收敛上述十个工程入口；其常用有价值分支已接入现有所有者，原宿主绑定和过度固定的默认值有意不引入，不称为上游全文或运行时的等价复制。删除前仍需核对安装来源、配套文件、调用方、替代模块、测试和恢复档案。
+2026-11-24 可移除的独立全局入口是 codebase-design、domain-modeling、prototype、research、improve-codebase-architecture、grill-with-docs。2026-12-12 又收敛上述十个工程入口，并在本次把 `teach` 合入 `joy-stack`；其常用有价值分支已接入现有所有者，原宿主绑定和过度固定的默认值有意不引入，不称为上游运行时的等价复制。删除前仍需核对安装来源、配套文件、调用方、替代模块、测试和恢复档案。
 
-ask-matt、implement、handoff 的核心路由/实施/交接已有主栈承接，历史差异见原融合记录；`teach` 保持独立。本次不恢复旧总控、不改变其他平台权限，也不把移除全局入口等同于删除上游来源或许可记录。
+ask-matt、implement、handoff 的核心路由/实施/交接已有主栈承接，历史差异见原融合记录；`teach` 的教学状态、课件、练习和学习证据现由 `joy-stack` 的显式教学工作区承接。本次不恢复旧总控、不改变其他平台权限，也不把移除全局入口等同于删除上游来源或许可记录。
 
 ## 验证边界
 

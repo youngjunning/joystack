@@ -2,7 +2,7 @@
 
 [Chinese](README.md) | English
 
-JoyStack is a set of engineering Skills for coding agents. Describe a goal, and the agent selects the capabilities it needs: understanding, planning, implementation, verification, debugging, review, and Git delivery. Straightforward changes stay short; complex work gets the checks and handoffs it needs.
+JoyStack is a set of engineering and long-term learning Skills for coding agents. Describe a goal, and the agent selects the capabilities it needs: understanding, planning, implementation, verification, debugging, review, and Git delivery. When you explicitly ask to learn systematically, it can also maintain a mission-driven teaching workspace with sources, lessons, practice, and learning records. Straightforward changes and one-off explanations stay short.
 
 It runs with the host's existing model, tools, and permissions. It does not provide a separate agent runtime or require another Skill suite. Available actions depend on the host and the project's authorization.
 
@@ -33,6 +33,7 @@ There is no need to memorize or invoke each module. Describe the task and its co
 - "Check whether this change meets the original goal, then reverify the issues found."
 - "List these repositories' worktrees, their purposes, and cleanup conditions. Do not delete anything yet."
 - "Prepare a handoff so the next session can continue. Do not commit this time."
+- "Use this directory to teach me Rust over time, one short lesson at a time, and record only what I demonstrate I learned."
 
 The agent selects from the Skills available in its host. Missing modules, tools, permissions, or an independent reviewer must be reported; checks that were not run must not be presented as passed.
 
@@ -42,7 +43,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 
 | Module | When to use it | Main result |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, or work needing verification and continuation | Selects necessary modules, gives the project release order, and resumes open work |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
@@ -69,7 +70,7 @@ The module moved from joyally-test on November 24, 2026. Use joy-test as the ins
 
 ## How work is handled
 
-The continuously maintained [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps review, diagnosis, domain/module design, decision discovery, specs and tickets, tracker governance, agent documentation, conflict resolution, research, and architecture audits to existing modules. `grilling`, `to-questionnaire`, `to-spec`, `to-tickets`, `wayfinder`, `setup-matt-pocock-skills`, `triage`, `wait-what`, `writing-for-agents`, and `resolving-merge-conflicts` are no longer runtime dependencies. The complete learning workspace `teach` remains separate.
+The continuously maintained [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps review, diagnosis, domain/module design, decision discovery, specs and tickets, tracker governance, agent documentation, conflict resolution, research, and architecture audits to existing modules. On 2026-12-12, the complete `teach` contract was also integrated into the explicit [teaching workspace](skills/engineering/joy-stack/references/teaching-workspace.md). Those original entries are no longer runtime dependencies, and ordinary explanations do not create persistent learning state.
 
 For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 
@@ -179,6 +180,7 @@ When changing capabilities, update the module contracts, catalog, and both READM
 JoyStack is distributed under the [MIT License](LICENSE).
 
 - Engineering-method sources have separate records: [Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md), [Lauren Tan's pstack](skills/engineering/joy-stack/references/pstack-integration.md), and [Theo Browne's tstack](skills/engineering/joy-stack/references/tstack-integration.md). Each records provenance, the reviewed snapshot, current method mapping, exclusions, and evidence limits. Unknown original versions remain unknown; a fresh review snapshot is not presented as historical provenance. The [current Matt/pstack comparison](docs/research/2026-11-23-matt-pstack-current-comparison.md) separates coverage, gaps, and recommendations not yet implemented.
+- The `joy-stack` teaching workspace is adapted from Matt Pocock's `teach`; its [fixed source, NOTICE, and MIT license](skills/engineering/joy-stack/references/teaching/NOTICE.md) ship with the reference. The integration adds explicit routing and JoyStack boundaries without importing an upstream runtime.
 - [Oil dev skills](https://github.com/oil-oil/oil-dev-skills) is a method source only, never an installed, invoked, optional execution or fallback dependency. JoyStack and existing host tools provide the capabilities. See the [oil integration record](skills/engineering/joy-stack/references/oil-dev-integration.md) and the complete [integration index](skills/engineering/joy-stack/references/integration-sources.md).
 - `joy-loop` is adapted from `sol-loop` in [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a), retains the [upstream MIT license](skills/engineering/joy-loop/LICENSE), and documents its original author and adaptation scope in [NOTICE](skills/engineering/joy-loop/NOTICE.md).
 - `joy-token` independently expresses selected ideas from [codex-token-skills](https://github.com/lokikill123/codex-token-skills) as a model- and host-neutral capability, not a GPT/Sol or other provider-specific workflow. General efficiency applies across modules; cache, reasoning controls, and usage follow actual interface capabilities. Its [source record](skills/engineering/joy-token/references/sources.md) identifies the reviewed snapshot, optional official examples, and measurement limits. Cache hits, total tokens, and billing savings require separate evidence.

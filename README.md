@@ -2,7 +2,7 @@
 
 中文 | [English](README.en.md)
 
-JoyStack 是一套供 coding agent 使用的工程 Skills。描述目标后，Agent 按任务需要调用理解、规划、实现、验证、排障、评审和 Git 交付等能力；明确的小改保持简短，复杂工作再增加必要的检查与交接。
+JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描述目标后，Agent 按任务需要调用理解、规划、实现、验证、排障、评审和 Git 交付等能力；用户明确要求系统学习时，也可在当前目录维护有使命、来源、课件、练习和学习记录的教学工作区。明确的小改或一次性答疑保持简短，复杂工作再增加必要的检查与交接。
 
 它依托宿主已有的模型、工具和权限运行，不提供独立 Agent runtime，也不要求安装其他 Skill 套件。实际能执行的动作取决于当前宿主与项目授权。
 
@@ -34,6 +34,7 @@ npx skills add youngjunning/joystack -g
 - “列出这些仓库的 worktrees，说明用途和清理条件，先不要删除。”
 - “整理当前进度，让下次能继续；这轮不要提交。”
 - “保持我选的模型和验收要求，全程减少 Token 浪费。”
+- “我想用这个目录系统学习 Rust，每次给我一节短课并记录真正学会的内容。”
 
 Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
 
@@ -45,7 +46,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话或需要验证与续接 | 选择必要模块、给出项目发布顺序，并恢复仍开放的任务 |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
 | [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
@@ -72,7 +73,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 ## 工作方式与边界
 
-2026-11-24 起持续维护的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检接入既有模块。`grilling`、`to-questionnaire`、`to-spec`、`to-tickets`、`wayfinder`、`setup-matt-pocock-skills`、`triage`、`wait-what`、`writing-for-agents` 与 `resolving-merge-conflicts` 不再是运行依赖；完整教学工作区 `teach` 保持独立。
+2026-11-24 起持续维护的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检接入既有模块。2026-12-12 又把 `teach` 的完整长期教学契约合入 `joy-stack` 的[显式教学工作区](skills/engineering/joy-stack/references/teaching-workspace.md)。这些原入口不再是运行依赖；普通解释不会自动创建教学状态。
 
 需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
 
@@ -182,6 +183,7 @@ python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py
 JoyStack 采用 [MIT License](LICENSE)。
 
 - 工程方法参考分别记录：[Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md)、[Lauren Tan 的 pstack](skills/engineering/joy-stack/references/pstack-integration.md)、[Theo Browne 的 tstack](skills/engineering/joy-stack/references/tstack-integration.md)。每份说明来源、核对版本、实际方法落点、未吸收部分与验证边界；最初版本未记录时如实标明，不将重新核对版本冒充历史。另见[Matt/pstack 当前能力对比](docs/research/2026-11-23-matt-pstack-current-comparison.md)，区分覆盖、缺口与尚未实施的增量建议。
+- `joy-stack` 的教学工作区改编自 Matt Pocock 的 `teach`，保留[固定来源、NOTICE 与 MIT 许可](skills/engineering/joy-stack/references/teaching/NOTICE.md)；适配只增加显式路由和 JoyStack 边界，不引入上游 runtime。
 - [oil dev skills](https://github.com/oil-oil/oil-dev-skills) 只作方法来源，不安装、调用或作为可选执行实现；能力由 JoyStack 与宿主工具提供。六类方法、固定版本与归属见[oil 融合记录](skills/engineering/joy-stack/references/oil-dev-integration.md)。完整入口见[融合记录索引](skills/engineering/joy-stack/references/integration-sources.md)。
 - `joy-loop` 改编自 [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a) 的 `sol-loop`，保留[上游 MIT 许可](skills/engineering/joy-loop/LICENSE)；原作者与改编范围见 [NOTICE](skills/engineering/joy-loop/NOTICE.md)。
 - `joy-token` 参考 [codex-token-skills](https://github.com/lokikill123/codex-token-skills) 并独立表述为模型与宿主无关的通用能力，不绑定 GPT/Sol 或其他供应商；通用节流贯穿各模块，缓存/推理控制/计量按实际接口能力处理。固定版本、可选官方案例与测量边界见[来源记录](skills/engineering/joy-token/references/sources.md)。缓存命中、Token 总量与账单节省分别验收，不承诺未经实测的降幅。

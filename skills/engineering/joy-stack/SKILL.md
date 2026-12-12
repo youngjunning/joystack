@@ -1,6 +1,6 @@
 ---
 name: joy-stack
-description: 默认工程工作流底座：工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付，并给出跨项目发布顺序。
+description: 默认工程工作流与显式长期学习底座：工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付；用户明确要求系统学习一个概念或技能时，维护有使命、来源、课件、练习和学习记录的教学工作区。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -29,6 +29,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 - 阶段性治理文档、测试、tracker 配置/分流、确定性检查、分支或 worktree：`joy-govern`；
 - 安全解决 merge/rebase 冲突、提交、推送或通过分支/PR 合入，以及 worktree 创建、用途盘点、续接与清理：`joy-git`；
 - 跨轮续接、交接或保留经确认的判断：`joy-continue`。
+- 用户明确要求系统学习一个概念或技能、希望跨多次会话持续学习，或当前目录已经是教学工作区：读取[显式教学工作区](references/teaching-workspace.md)；普通解释、一次性答疑和代码讲解不自动创建持久学习文件。
 
 工程任务默认由 `joy-token` 提供模型与宿主无关的轻量节流：定向读取、工具侧筛选、复用有效证据与紧凑交接；明确要求省 Token 或出现大量上下文/重复调用时，加载该模块与相关场景细则。它贯穿上述模块，缓存/推理控制/计量只按实际接口能力启用；不另开优化阶段、不默认换模型，也不降低权限、验证或独立评审要求。简单自包含回答不为节流加载全套。
 
@@ -68,7 +69,7 @@ JoyStack 台账等持久状态默认在当前环境家目录下的 `.joystack/st
 
 Matt Pocock Skills、pstack、tstack 与 oil dev skills 的独立来源、方法映射和验证边界统一见[融合记录索引](references/integration-sources.md)。来源对应不等于整体移植或新增运行依赖，未记录的最初参考版本保持未知。
 
-2026-11-24 起持续维护的[方法补强与入口收敛](references/matt-method-completion.md)记录双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检的当前落点。只读所需分支，不另装已被接替的 Matt 入口；完整教学工作区 `teach` 保持独立。
+2026-11-24 起持续维护的[方法补强与入口收敛](references/matt-method-completion.md)记录双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究、架构体检与教学工作区的当前落点。只读所需分支，不另装已被接替的 Matt 入口；原 `teach` 的长期教学契约已由 `joy-stack` 按显式请求承接。
 
 oil dev skills 只作方法来源；执行始终由 JoyStack 与宿主现有工具负责，不安装或调用该套件。具体映射与来源归属见[融合记录](references/oil-dev-integration.md)。
 

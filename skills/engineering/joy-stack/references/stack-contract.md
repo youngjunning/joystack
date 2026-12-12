@@ -14,6 +14,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 - 新 worktree 的必要性判断只能形成创建计划，不能自动执行。Agent 提议新建前必须完整盘点现有 worktree、逐项排除复用，并记录至少一个实际核对过但不能成立的原地方案；项目规则只证明隔离要求，不自动证明新建必要。调用 JoyStack CLI、宿主 worktree API 或原生 Git 创建前，还必须把具体仓库、路径、分支、基线和原因交给人确认；Agent 判断和平台权限均不替代本次人工确认。复用既有 worktree 不属于新建，但仍需核对归属与占用。
 - 自己执行、宿主子 Agent 或外部 CLI 都只能作为执行适配器；委托契约必须保留目标、范围、验证和停止条件，返回结果仍需由当前任务回验。
 - 模块可以提出候选，不自动把会话、推测或敏感资料写入长期记录。
+- 教学工作区只在用户明确要求系统学习、跨会话持续学习，或当前目录已经采用该契约时进入；普通解释和一次性答疑不自动创建使命、课件或学习记录。教学状态只写当前获准工作区，不自动进入全局记忆、个人站或 tracker。
 - 产物批注默认是异步反馈：无人批注不等于批准，也不阻断已有授权的工作；真正待决的选择只暂停依赖它的步骤。反馈绑定产物版本与定位点，处理与复验另留证据。具体契约见[审阅方法融合](plannotator-integration.md)。
 - 每个模块在 `SKILL.md` frontmatter 中保留作者姓名与联系邮箱，来源身份由仓库校验统一检查。
 
@@ -43,6 +44,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 | Govern | 仓库文档、测试、tracker 配置/分流、规则与 Git 卫生事实 | 分级治理清单、triage 结论与确定性检查候选；规格交 Shape，worktree 管理交 Git Delivery |
 | Git Delivery & Worktrees | 任务改动、冲突双方意图、验证证据、项目交付规则或 worktree 管理请求 | 语义解决并复验的 merge/rebase；Git 交付与提交/远端/PR 证据；交付终点的依据；成果安全回收到项目主 checkout；隔离选择、待人工确认的创建计划、确认后新建的即时提醒、位置、任务用途、状态、保留原因、清理条件和实际处置结果；不从 worktree 状态推导外部变更对象 |
 | Continue | 已确认状态或 tracker 稳定身份 | 回读当前对象后的可续接摘要、仍有效的决定、frontier 与下一步条件 |
+| Teaching Workspace（joy-stack 按需分支） | 明确的长期学习意图、当前目录、使命或待澄清的现实目标、已有学习证据 | `MISSION.md`、经核对的资源、短课与练习、术语和有证据的学习记录；不把普通答疑或课件生成冒充掌握 |
 
 当前对话内的重计划由 `joy-stack` 协调，不要求 `joy-continue` 为每条插话创建持久记录；跨轮或暂停后的交接才由 Continue 保存最小、可回查的状态。结束前核对仍开放的请求，回答旁问不构成交付原目标。
 
@@ -50,7 +52,7 @@ JoyStack 的模块以能力边界协作，不以固定顺序或特定模型协�
 
 设计横跨多个项目时，JoyStack 汇总领域模块确认的依赖，按项目列出可执行的发布顺序。每一步写明目标环境与变更对象、前置版本或兼容条件、通过后才进入下一步的验收信号，以及失败时的停止或回退路径；无法核实的依赖标为待验证，不把推测写成既定发布链。若项目可并行，说明并行成立的条件和最终联调点。方案阶段就给出顺序，实施时根据实际代码、平台门禁和环境状态重新核对；顺序是协调产物，不授权合并或发布。
 
-Understand 拥有一手资料研究与沟通失配后的上下文重建；Architecture（`joy-arch`）主导有后果的业务、产品、技术和 AI 架构取舍，必要时把事实缺口交 Understand、选定方向交 Shape；Shape 拥有决策发现/问卷、重复工作流规格、领域概念/glossary/ADR、模块接口/seam、规格/tickets/decision map、Agent 文档与原型问题；Govern 拥有 tracker 配置/triage 和源码架构摩擦体检；Git 拥有 merge/rebase 冲突的语义解决；Continue 回读 tracker 后恢复稳定身份与 frontier。跨模块 tracker 语义统一使用[Tracker 中立契约](tracker-contract.md)。缺少 Architecture 时使用现有模块能覆盖的事实和契约工作，明确报告未完成的架构判断，不伪装成已完成专业评审。Review 分别核对 Spec/Standards，Debug 保存可运行反馈与原场景/清理证据。新增方法只补现有所有者，来源与差异见[方法补强](matt-method-completion.md)。UI 原型交设计专项，不以接口或原型简化删减用户视觉、交互、状态或动效；只读建议不授权实现、写入、删除或后台 Agent。
+Understand 拥有一手资料研究与沟通失配后的上下文重建；Architecture（`joy-arch`）主导有后果的业务、产品、技术和 AI 架构取舍，必要时把事实缺口交 Understand、选定方向交 Shape；Shape 拥有决策发现/问卷、重复工作流规格、领域概念/glossary/ADR、模块接口/seam、规格/tickets/decision map、Agent 文档与原型问题；Govern 拥有 tracker 配置/triage 和源码架构摩擦体检；Git 拥有 merge/rebase 冲突的语义解决；Continue 回读 tracker 后恢复稳定身份与 frontier。显式长期学习由 `joy-stack` 的[教学工作区](teaching-workspace.md)维护使命、来源、课件、练习和学习证据；真实工程练习仍交相应模块执行和验收。跨模块 tracker 语义统一使用[Tracker 中立契约](tracker-contract.md)。缺少 Architecture 时使用现有模块能覆盖的事实和契约工作，明确报告未完成的架构判断，不伪装成已完成专业评审。Review 分别核对 Spec/Standards，Debug 保存可运行反馈与原场景/清理证据。新增方法只补现有所有者，来源与差异见[方法补强](matt-method-completion.md)。UI 原型交设计专项，不以接口或原型简化删减用户视觉、交互、状态或动效；只读建议不授权实现、写入、删除或后台 Agent。
 
 `Token Efficiency` 是模型与宿主无关的跨阶段约束，而非独立优化流水线。`joy-token` 拥有按需加载、工具输出裁剪、重复调用及按实际接口能力选择的缓存/计量细则；Understand/Build/Verify/Review 继续负责专业结论，Loop 保留评审预算，Continue 保留工程续接。未知供应商或缺少缓存/推理控制/usage 时仍执行通用节流，缺项记未知；模型/API/宿主配置改动仍需对应授权。没有模块时继续最小事实读取与相称验证，不伪造节省量。
 

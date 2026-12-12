@@ -147,7 +147,8 @@ class MethodCompletionTests(unittest.TestCase):
                        'grilling', 'to-questionnaire', 'to-spec', 'to-tickets',
                        'wayfinder', 'setup-matt-pocock-skills', 'triage',
                        'wait-what', 'writing-for-agents',
-                       'resolving-merge-conflicts', '`teach` 保持独立'):
+                       'resolving-merge-conflicts', 'teaching-workspace.md',
+                       '显式教学分支'):
             self.assertIn(phrase, text)
 
         integration = (MODULES /
@@ -159,6 +160,7 @@ class MethodCompletionTests(unittest.TestCase):
                        'skills/engineering/wayfinder/SKILL.md',
                        'skills/engineering/setup-matt-pocock-skills/SKILL.md',
                        'skills/engineering/triage/SKILL.md',
+                       'skills/productivity/teach/SKILL.md',
                        'docs/engineering/resolving-merge-conflicts.md'):
             self.assertIn(phrase, integration)
 
