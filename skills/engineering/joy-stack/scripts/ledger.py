@@ -10,10 +10,16 @@ import sys
 
 from spotlight_store import SCHEMA_VERSION as SPOTLIGHT_SCHEMA_VERSION, checked_path
 import worktree_store
+import state_layout
 
 
 def status(as_json):
     path = checked_path(worktree_store.default_index(), "ledger")
+    old = path.with_name(state_layout.OLD_DATABASE)
+    if old.exists() or (path.parent / "worktrees.json").exists():
+        if path.exists():
+            raise ValueError("Conflicting state layouts. Inspect ledger.py migrate-state before continuing")
+        path = checked_path(old, "legacy ledger")
     ledger = worktree_store.WorktreeLedger(checked_path)
     ledger.check_sidecars(path)
     if path.exists():
@@ -47,9 +53,23 @@ def status(as_json):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("domain", choices=["status", "worktrees", "spotlight"])
+    cli.add_argument("domain", choices=["status", "worktrees", "spotlight", "migrate-state"])
     cli.add_argument("arguments", nargs=argparse.REMAINDER)
     args = cli.parse_args()
+    if args.domain == "migrate-state":
+        options = argparse.ArgumentParser(prog="ledger.py migrate-state")
+        options.add_argument("--apply", action="store_true", help="Move known state files after stopping clients")
+        try:
+            apply = options.parse_args(args.arguments).apply
+            result = state_layout.migration(checked_path, apply)
+            path = checked_path(worktree_store.default_index(), "ledger")
+            if apply and path.is_file():
+                with worktree_store.WorktreeLedger(checked_path).locked_index(path):
+                    pass  # Refresh the compatibility export with the active database name.
+            print(json.dumps(result, indent=2))
+        except (ValueError, KeyError, OSError, worktree_store.Error, sqlite3.Error) as exc:
+            cli.error(str(exc))
+        return
     if args.domain == "status":
         options = argparse.ArgumentParser(prog="ledger.py status")
         options.add_argument("--json", action="store_true")

@@ -32,7 +32,7 @@ Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmati
 - 指定非默认 `--root` 时须同时传 `--root-reason`，写明项目或用户的具体位置要求；脚本在创建前拒绝缺少原因的覆盖，并把原因记入计划与台账。
 - 宿主目录保留宿主路径。已有散落目录先只读盘点，确认用途后登记；不批量搬家，不从名字、提交时间或相似 diff 推断归属。
 - 项目内位置须已被 Git 忽略；脚本检查，不自动修改或提交 `.gitignore`。Git metadata 目录不作为工作目录。
-- 任务台账在 `~/.joystack/state/worktrees.sqlite3`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
+- 任务台账在 `~/.joystack/state/joystack.sqlite3`，显式扫描快照在 `~/.joystack/state/exports/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
 
 ## 原生脚本
 
@@ -42,7 +42,7 @@ Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmati
 
 执行 `python3 "$SKILL_DIR/scripts/worktrees.py" init` 初始化 SQLite 台账。已有 JSON 台账在首次初始化或成功写入时迁移，迁移前的只读盘点仍能读取旧记录。升级所有写入端后，确认返回的数据库路径、记录数和关联。默认库的 `repositories`、`worktrees`、`delivery_links` 表支持只读 SQL 查询；变更通过 CLI 或网页执行。Git 实况和清理门禁仍通过 CLI 核对。
 
-首次迁移在同一生命周期锁下验证记录、备份、生成并回读新库。旧文件的原始字节保留为 `worktrees.json.pre-sqlite`。为兼容直接读取 JSON 的桌面客户端，原路径原子生成只读视图，仅含仓库和任务展示字段。旧版 CLI 拒绝写入该视图，新版显式传入 `--index .../worktrees.json` 会定位同目录的 SQLite 库。视图写入失败时，运行 `init` 从当前数据库重新生成。其他自定义文件名原地转换，保留同名加 `.pre-sqlite` 的备份。重复初始化保留当前状态。迁移备份只覆盖切换时点，后续恢复应使用 SQLite 备份。常规查询和创建计划不初始化目录。
+首次迁移在同一生命周期锁下验证记录、备份、生成并回读新库。默认库的旧 JSON 原始字节保存在 `backups/worktrees.json.pre-sqlite`。桌面客户端从 `exports/worktrees.json` 读取原子更新的只读视图。旧版 CLI 拒绝写入该视图，新版显式传入 `--index .../worktrees.json` 会定位同目录的 SQLite 库。视图写入失败时，运行 `init` 从当前数据库重新生成。其他自定义文件名原地转换，保留同名加 `.pre-sqlite` 的备份。重复初始化保留当前状态。迁移备份只覆盖切换时点，后续恢复应使用 SQLite 备份。常规查询和创建计划不初始化目录。
 
 精确查询单个目录用 `show --path <目录> --json`。它只核对所属仓库与指定目录，包含任务、会话、交付单号、当前 Git 状态及清理阻塞原因。去掉 `--json` 输出便于人阅读的交接摘要。
 
@@ -52,7 +52,7 @@ Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmati
 python3 "$SKILL_DIR/scripts/worktree_web.py"
 ```
 
-命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
+命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/runtime/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
 
 网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 

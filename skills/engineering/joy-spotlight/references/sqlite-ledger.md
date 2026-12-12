@@ -1,6 +1,6 @@
 # SQLite screenshot ledger
 
-JoyStack stores this index in `~/.joystack/state/worktrees.sqlite3` alongside worktrees and delivery links. Images and sidecars stay under the private archive root.
+JoyStack stores this index in `~/.joystack/state/joystack.sqlite3` alongside worktrees and delivery links. Images and sidecars stay under the private archive root.
 
 Upgrade all writers before cutover. Run `python3 scripts/archive.py import-index` to import the old `spotlight.sqlite3` in the selected archive root. The transaction preserves IDs, topics, relations, article usages and searchable text. Subsequent archive operations use the shared file. The old database is retained as a cutover backup. Each archive root has its own search scope inside the shared file. Each archived image keeps a same-name JSON sidecar as a portable manifest and recovery source. Neither the database nor the sidecars are publication-ready assets.
 

@@ -16,6 +16,7 @@ import uuid
 from ledger_client import worktree_store
 
 global_home = worktree_store.global_home
+state_layout = worktree_store.state_layout
 
 STATES = worktree_store.STATES
 ADMISSION_TYPES = worktree_store.ADMISSION_TYPES
@@ -964,7 +965,7 @@ def parser():
             command.add_argument("--state", choices=(*STATES, "unknown"), help="Only return rows with this task state")
         command.add_argument("--review-days", type=int, default=7, help="Record-age review reminder, never a deletion deadline")
         if name == "scan":
-            command.add_argument("--output", default=str(global_home() / "state/worktree-inventory.json"),
+            command.add_argument("--output", default=str(state_layout.state_dir() / state_layout.INVENTORY),
                                  help="Local JSON snapshot path; task records remain in SQLite")
     command = sub.add_parser("close", help="Preview or safely remove one registered, adopted worktree; retain its branch")
     command.add_argument("--path", required=True)
@@ -1042,11 +1043,23 @@ def main():
         if WORKSPACE is not None:
             checked_path(Path.cwd(), "current working directory")
         index = checked_path(args.index, "task index")
+        shared = checked_path(global_home(), "JoyStack home") / "state"
+        # Compare existing file identities as well as names. On a case-insensitive
+        # volume different spellings must acquire the same lock and update the same export.
+        aliases = (state_layout.DATABASE, state_layout.OLD_DATABASE, state_layout.PROJECTION, "worktrees.json")
+        for name in aliases:
+            alias = shared / name
+            same_parent = (index.parent == alias.parent or
+                           (index.parent.exists() and alias.parent.exists() and index.parent.samefile(alias.parent)))
+            if ((index.exists() and alias.exists() and index.samefile(alias)) or
+                    (same_parent and index.name.casefold() == alias.name.casefold() and
+                     (index.name == alias.name or not index.exists()))):
+                index = checked_path(shared / state_layout.DATABASE, "task index")
+                break
         lower_path = index.with_name(index.name.lower())
         if index.name.casefold() in ("worktrees.json", "worktrees.sqlite3") and (
                 index == lower_path or not index.exists() or (lower_path.exists() and index.samefile(lower_path))):
             index = checked_path(index.with_name("worktrees.sqlite3"), "task index")
-        checked_path(global_home(), "JoyStack home")
         if args.command == "show":
             row = show_worktree(args.path, index)
             if args.json:
@@ -1088,7 +1101,11 @@ def main():
                 reserved = {index, ledger.legacy_path(index), ledger.index_lock(index),
                             *(Path(str(index) + suffix) for suffix in ("-journal", "-wal", "-shm", ".pre-sqlite"))}
                 if ledger.legacy_path(index):
-                    reserved.add(checked_path(str(ledger.legacy_path(index)) + ".pre-sqlite", "legacy task index backup"))
+                    reserved.add(ledger.backup_location(ledger.legacy_path(index)))
+                reserved.update(shared / name for name in ("worktrees.json", state_layout.PROJECTION,
+                                "worktrees.json.lock", state_layout.LOCK, state_layout.WEB_STATE, state_layout.WEB_LOG))
+                for name in (state_layout.DATABASE, state_layout.OLD_DATABASE):
+                    reserved.update(shared / (name + suffix) for suffix in ("", "-wal", "-shm", "-journal"))
                 if any(storage is not None and (
                         str(output).casefold() == str(storage).casefold()
                         or (output.exists() and storage.exists() and output.samefile(storage)))

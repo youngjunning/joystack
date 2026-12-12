@@ -9,8 +9,12 @@ JoyStack 持久运行数据默认放在当前运行环境解析出的用户家�
 ```text
 ~/.joystack/
 └── state/
-    ├── worktrees.sqlite3        # 任务、会话、交付关联和私有截图索引
-    └── worktrees.json.lock      # 并发写入锁，不表示任务仍在运行
+    ├── joystack.sqlite3
+    ├── exports/
+    ├── runtime/
+    ├── logs/
+    ├── backups/
+    └── recovery/
 
 $CODEX_HOME/worktrees/            # 未配置 CODEX_HOME 时是 ~/.codex/worktrees/
 └── <repo>-<repository-id>/
@@ -24,7 +28,9 @@ $CODEX_HOME/worktrees/            # 未配置 CODEX_HOME 时是 ~/.codex/worktre
 - 已有 `.joystack/worktrees` 分组目录、散落目录或宿主管理的 worktree 保留原路径，先盘点、确认用途后登记。新根目录只约束经人工确认后新建的目录，不授权搬迁旧目录。Codex 只能管理人已确认由它创建的 worktree；共用目录不转移 JoyStack 任务的清理责任。
 - 台账只存本机必要任务信息，不纳入项目源码、公开 Git 或内容索引；不能用文件锁、目录年龄、提交时间推断会话活跃。读写失败保留现场，不重置记录。
 
-Spotlight 的截图索引、主题、关系和文章引用写入同一个 `worktrees.sqlite3`。升级所有写入端后运行 `ledger.py spotlight import-index`，事务迁入旧索引并保留旧库作为切换时的备份。私有图片库与暂存包沿用 `~/.joyally/spotlight` 和 `~/.joyally/spotlight-staging`。它们独立于 `JOYSTACK_HOME`。受限宿主须先核实共享数据库、图片库和暂存目录的真实路径均获准且适合存储私有素材；若需覆盖，使用获准的 `--root` 和 `--staging-root`。缺少任一位置时报告缺口并停止采集。
+升级仍在顶层存放 `worktrees.sqlite3` 或 `worktrees.json` 的布局时，停止旧客户端和工作树网页，运行 `ledger.py migrate-state` 预览，再用 `ledger.py migrate-state --apply` 移动文件。操作保留原库、备份及恢复材料的内容，遇到同名目标停止，未知文件留在原处。只读桌面客户端需改读 `exports/worktrees.json`。快照放在 `exports/`，进程状态和并发锁放在 `runtime/`，网页日志放在 `logs/`。历史文件放在 `backups/`，人工恢复材料放在 `recovery/`。各目录在有内容时创建。
+
+Spotlight 的截图索引、主题、关系和文章引用写入同一个 `joystack.sqlite3`。升级所有写入端后运行 `ledger.py spotlight import-index`，事务迁入旧索引并保留旧库作为切换时的备份。私有图片库与暂存包沿用 `~/.joyally/spotlight` 和 `~/.joyally/spotlight-staging`。它们独立于 `JOYSTACK_HOME`。受限宿主须先核实共享数据库、图片库和暂存目录的真实路径均获准且适合存储私有素材；若需覆盖，使用获准的 `--root` 和 `--staging-root`。缺少任一位置时报告缺口并停止采集。
 
 以后模块确有持久运行数据时，也使用这个根目录并说明目录用途、恢复和清理条件；独立产品的用户数据仍归其产品，不因为使用 JoyStack 就迁移过来。
 

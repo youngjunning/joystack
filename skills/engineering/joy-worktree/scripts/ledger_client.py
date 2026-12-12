@@ -1,6 +1,7 @@
 """Load the SQLite backend from the installed JoyStack core."""
 import importlib.util
 import os
+import sys
 from pathlib import Path
 
 
@@ -17,6 +18,7 @@ def load_store():
         raise SystemExit("Worktree storage requires joy-stack. Install it alongside joy-worktree "
                          "or set JOYSTACK_CORE_SKILL_DIR to its installed directory.")
     spec = importlib.util.spec_from_file_location("joystack_worktree_store", source)
+    sys.path.insert(0, str(source.parent))
     store = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(store)
     return store

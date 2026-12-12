@@ -127,15 +127,18 @@ The task ledger defaults to **`.joystack/state` under the user home directory re
 ```text
 ~/.joystack/
 └── state/
-    ├── worktrees.sqlite3
-    ├── worktree-inventory.json
-    └── worktrees.json.lock
+    ├── joystack.sqlite3
+    ├── exports/
+    ├── runtime/
+    ├── logs/
+    ├── backups/
+    └── recovery/
 
 $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- The CLI and web UI share one SQLite ledger. Run `worktrees.py init` to import a previous JSON ledger. Read-only commands can read the old ledger before migration.
+- The CLI and web UI share one SQLite ledger. For an old state directory, stop ledger clients, preview `ledger.py migrate-state`, then run it with `--apply`. Run `worktrees.py init` to import legacy JSON. Desktop readers use `exports/worktrees.json`.
 - Creation plans do not write by default and return a `plan_id` bound to normalized parameters and the observed refs. After a person confirms that exact plan, `worktrees.py create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` rejects drift before writing, then records the task, session, base commit, target branch, confirmation evidence, and cleanup conditions. Reusing an existing worktree does not trigger this creation gate.
 - The inventory covers registered or explicitly selected repositories, Codex's worktree root, and the old grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
 - Existing directories and Codex-managed worktrees are not automatically moved or claimed. Sharing a directory does not make Codex manage JoyStack-created worktrees. Age alone can prompt review, not deletion.

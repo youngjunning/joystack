@@ -53,7 +53,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 
 ## 全局运行数据
 
-[统一台账 CLI](scripts/ledger.py) 管理工作树、交付关联和私有截图索引。运行 `ledger.py status` 查看存储位置与记录数，追加 `--json` 可供 Agent 读取。通过 `ledger.py worktrees --help` 和 `ledger.py spotlight --help` 查阅领域操作。
+[统一台账 CLI](scripts/ledger.py) 管理工作树、交付关联和私有截图索引。升级旧目录时先用 `ledger.py migrate-state` 预览布局变更。运行 `ledger.py status` 查看存储位置与记录数，追加 `--json` 可供 Agent 读取。通过 `ledger.py worktrees --help` 和 `ledger.py spotlight --help` 查阅领域操作。
 
 JoyStack 台账等持久状态默认在当前环境家目录下的 `.joystack/state`；新建 worktree 默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`），按仓库分组。旧目录保留并继续发现。家目录由环境解析，不从工作区推断；安装入口保持用户既有约定。受限平台的路径边界、模块加载与动作授权按 [全局目录与平台适配](references/global-home.md) 处理，安装不扩大平台权限。
 

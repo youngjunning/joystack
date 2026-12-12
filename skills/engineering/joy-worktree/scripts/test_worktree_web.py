@@ -126,7 +126,7 @@ class WebTests(unittest.TestCase):
         first = subprocess.run(command, env=self.env, cwd=self.repo, check=True,
                                capture_output=True, text=True, timeout=10)
         url = first.stdout.strip().split()[-1]
-        state = self.home / "state/worktree-web.json"
+        state = self.home / "state/runtime/worktree-web.json"
         try:
             self.assertTrue(state.exists())
             with urlopen(url, timeout=2) as response:

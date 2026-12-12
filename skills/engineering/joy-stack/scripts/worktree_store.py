@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sqlite3
 import tempfile
+import state_layout
 
 
 class Error(Exception):
@@ -81,13 +82,11 @@ def validate_delivery_links(links, error_type=Error):
     return links
 
 
-def global_home():
-    configured = os.environ.get("JOYSTACK_HOME")
-    return Path(configured).expanduser() if configured else Path.home() / ".joystack"
+global_home = state_layout.global_home
 
 
 def default_index():
-    return global_home() / "state/worktrees.sqlite3"
+    return state_layout.state_dir() / state_layout.DATABASE
 
 
 SCHEMA = """
@@ -215,18 +214,18 @@ def empty_index():
 def migration_source(legacy):
     raw = legacy.read_bytes()
     obj = json.loads(raw)
-    if isinstance(obj, dict) and obj.get("sqlite_ledger") == "worktrees.sqlite3":
+    if isinstance(obj, dict) and obj.get("sqlite_ledger") in (state_layout.DATABASE, state_layout.OLD_DATABASE):
         return None, None
     return hashlib.sha256(raw).hexdigest(), obj
 
 
-def desktop_projection(data):
+def desktop_projection(data, database_name):
     # Existing desktop readers decode version 1 and these fields directly.
     # Omitting repository.id prevents the legacy CLI from accepting this export.
     repos = {key: {"common_dir": repo["common_dir"]} for key, repo in data["repositories"].items()}
     fields = ("task", "session", "reason", "state", "target", "keep_reason", "cleanup_when")
     rows = {path: {k: entry[k] for k in fields if k in entry} for path, entry in data["worktrees"].items()}
-    return {"sqlite_ledger": "worktrees.sqlite3", "version": 1 if repos else 0,
+    return {"sqlite_ledger": database_name, "version": 1 if repos else 0,
             "repositories": repos, "worktrees": rows}
 
 
@@ -318,24 +317,35 @@ class WorktreeLedger:
             validate_delivery_links(entry.get("delivery_links", []), ValueError)
 
     def legacy_path(self, path):
+        if path == default_index().resolve():
+            return self.checked_path(path.parent / state_layout.PROJECTION, "desktop view")
         if path.name == "worktrees.sqlite3":
             return self.checked_path(path.with_name("worktrees.json"), "legacy task index")
         return None
 
     def index_lock(self, path):
+        if path == default_index().resolve():
+            return self.checked_path(path.parent / state_layout.LOCK, "ledger lock")
         return self.checked_path(str(self.legacy_path(path) or path) + ".lock", "task index lock")
 
     def check_sidecars(self, path):
         for suffix in ("-journal", "-wal", "-shm"):
             self.checked_path(str(path) + suffix, "SQLite sidecar")
 
+    def backup_location(self, path):
+        if path == (state_layout.state_dir() / state_layout.PROJECTION).resolve():
+            return self.checked_path(state_layout.state_dir() / state_layout.JSON_BACKUP, "legacy task index backup")
+        return self.checked_path(str(path) + ".pre-sqlite", "legacy task index backup")
+
     def backup_path(self, path):
-        backup = self.checked_path(str(path) + ".pre-sqlite", "legacy task index backup")
+        backup = self.backup_location(path)
         if backup.exists() and backup.read_bytes() != path.read_bytes():
             raise Error(f"Different pre-migration backup exists: {backup}")
         return backup
 
     def load_index(self, path, *, writable=False):
+        if path == default_index().resolve():
+            state_layout.ensure_current(path.parent)
         self.checked_path(path, "task index")
         self.check_sidecars(path)
         legacy = self.legacy_path(path)
@@ -355,7 +365,7 @@ class WorktreeLedger:
                         raise ValueError("migrated database is missing; restore the SQLite ledger")
                     data = read(path, None, writable=writable)
             else:
-                if self.checked_path(str(legacy or path) + ".pre-sqlite", "legacy task index backup").exists():
+                if self.backup_location(legacy or path).exists():
                     raise ValueError("migrated database is missing; restore the SQLite ledger")
                 return empty_index()
             self.validate_index(data)
@@ -368,40 +378,27 @@ class WorktreeLedger:
         # All writers serialize read-modify-write; reports never create an index/lock.
         self.checked_path(path, "task index")
         lock_path = self.index_lock(path)
+        if path == default_index().resolve():
+            state_layout.ensure_current(path.parent)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        with open(lock_path, "a+b") as lock:
-            if os.name == "nt":
-                import msvcrt
-                lock.seek(0)
-                lock.write(b"\0")
-                lock.flush()
-                lock.seek(0)
-                msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-            try:
-                legacy = self.legacy_path(path)
-                data = self.load_index(path, writable=True)
-                if legacy and legacy.exists():
-                    if migration_source(legacy)[1] is not None:
-                        self.backup_path(legacy)
-                elif path.exists() and not is_database(path):
-                    self.backup_path(path)
-                yield data
-                if legacy and path.exists():
-                    try:
-                        projection = desktop_projection(data)
-                        if not legacy.exists() or json.loads(legacy.read_bytes()) != projection:
-                            self.save_json(legacy, projection)
-                    except (OSError, ValueError) as exc:
-                        raise Error(f"SQLite ledger saved; desktop view refresh failed: {exc}. Retry init") from exc
-            finally:
-                if os.name == "nt":
-                    lock.seek(0)
-                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
-                else:
-                    fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+        lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with state_layout.exclusive_lock(lock_path):
+            legacy = self.legacy_path(path)
+            data = self.load_index(path, writable=True)
+            if legacy and legacy.exists():
+                if migration_source(legacy)[1] is not None:
+                    self.backup_path(legacy)
+            elif path.exists() and not is_database(path):
+                self.backup_path(path)
+            yield data
+            if legacy and path.exists():
+                try:
+                    projection = desktop_projection(data, path.name)
+                    if not legacy.exists() or json.loads(legacy.read_bytes()) != projection:
+                        legacy.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        self.save_json(legacy, projection)
+                except (OSError, ValueError) as exc:
+                    raise Error(f"SQLite ledger saved; desktop view refresh failed: {exc}. Retry init") from exc
 
     def save_index(self, path, data):
         """Caller holds the same lifecycle lock as legacy writers."""
@@ -416,6 +413,7 @@ class WorktreeLedger:
                 digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
             backup = self.backup_path(source)
             if not backup.exists():
+                backup.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 os.link(source, backup)
                 new_backup = backup
         try:

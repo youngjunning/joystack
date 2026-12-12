@@ -92,7 +92,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertEqual(result["masked_regions"], 1)
             archived = Path(result["record"]["image"])
             self.assertEqual(result["record"]["what_proves"], "The checkout result is visible")
-            self.assertTrue((self.stack / "state/worktrees.sqlite3").is_file())
+            self.assertTrue((self.stack / "state/joystack.sqlite3").is_file())
             with Image.open(archived) as output:
                 self.assertEqual(output.getpixel((10, 5)), (233, 237, 241))
                 self.assertEqual(output.info, {})

@@ -21,7 +21,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" list --repo "$REPO" --search "$TICKET"
 python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 ```
 
-人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/worktrees.sqlite3`。
+人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/joystack.sqlite3`。
 
 ## 生命周期
 

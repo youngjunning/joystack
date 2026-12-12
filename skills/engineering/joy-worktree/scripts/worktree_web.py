@@ -12,7 +12,6 @@ import threading
 import time
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
-from urllib.error import URLError
 import webbrowser
 
 import worktrees
@@ -182,24 +181,10 @@ def handler_for(index=None, workspace=None, token=None):
 def state_path(workspace):
     worktrees.WORKSPACE = Path(workspace).expanduser().resolve() if workspace else None
     worktrees.checked_path(Path.cwd(), "current working directory")
-    return worktrees.checked_path(worktrees.global_home() / "state/worktree-web.json", "web server state")
+    return worktrees.checked_path(worktrees.state_layout.state_dir() / worktrees.state_layout.WEB_STATE, "web server state")
 
 
-def live_instance(state):
-    try:
-        data = json.loads(state.read_text())
-        port, token = data["port"], data["token"]
-        if not isinstance(port, int) or not 0 < port < 65536 or not isinstance(token, str):
-            return None
-        url = f"http://127.0.0.1:{port}/"
-        request = Request(url + "api/health", headers={"X-JoyStack-Token": token})
-        with urlopen(request, timeout=1) as response:
-            health = json.load(response)
-        if health.get("pid") == data.get("pid"):
-            return url, data
-    except (OSError, ValueError, KeyError, TypeError, URLError):
-        pass
-    return None
+live_instance = worktrees.state_layout.live_web_instance
 
 
 def serve(args, state):
@@ -234,6 +219,13 @@ def main():
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     state = state_path(args.workspace)
+    old_state = worktrees.checked_path(worktrees.state_layout.state_dir() / "worktree-web.json", "legacy web server state")
+    if old_state.exists():
+        if not args.stop:
+            raise SystemExit("Stop the old worktree web service, then run ledger.py migrate-state --apply")
+        state = old_state
+    elif not args.stop:
+        worktrees.state_layout.ensure_current(worktrees.state_layout.state_dir())
     if args.serve:
         serve(args, state)
         return
@@ -277,7 +269,8 @@ def main():
             value = getattr(args, name)
             if value:
                 command += ["--" + name, value]
-        log = state.with_suffix(".log")
+        log = worktrees.checked_path(worktrees.state_layout.state_dir() / worktrees.state_layout.WEB_LOG, "web server log")
+        log.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with log.open("ab") as output:
             child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output,

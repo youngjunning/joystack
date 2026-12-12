@@ -59,7 +59,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
             self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
             self.assertEqual(os.stat(target.with_suffix(".json")).st_mode & 0o777, 0o600)
-            database = root.parent / "stack/state/worktrees.sqlite3"
+            database = root.parent / "stack/state/joystack.sqlite3"
             self.assertTrue(database.is_file())
             self.assertEqual(os.stat(database).st_mode & 0o777, 0o600)
             found = json.loads(self.run_archive(root, "find", "--project", "sample", "--query", "写读删", "--verify", "--json").stdout)
@@ -142,7 +142,7 @@ class ArchiveTest(unittest.TestCase):
 
             self.assertEqual(relation["relation_type"], "result")
             self.assertEqual(usage["article_id"], "article-1")
-            connection = sqlite3.connect(root.parent / "stack/state/worktrees.sqlite3")
+            connection = sqlite3.connect(root.parent / "stack/state/joystack.sqlite3")
             try:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM capture_relations").fetchone()[0], 1)
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM article_usages").fetchone()[0], 1)
@@ -151,7 +151,7 @@ class ArchiveTest(unittest.TestCase):
 
             # Recreate a v1 archive from these real records, including metadata
             # which sidecars cannot recover. Interrupt the import after captures.
-            shared = root.parent / "stack/state/worktrees.sqlite3"
+            shared = root.parent / "stack/state/joystack.sqlite3"
             legacy = root / "spotlight.sqlite3"
             with closing(sqlite3.connect(shared)) as source, closing(sqlite3.connect(legacy)) as old:
                 for table in ("captures", "capture_topics", "capture_relations", "article_usages", "captures_fts"):

@@ -31,10 +31,11 @@ def smoke(destination):
         legacy.write_bytes(old)
         if run(core, "status", "--json")["storage"] != "legacy-json":
             raise ValueError("installed ledger cannot read the legacy index")
+        run(core, "migrate-state", "--apply")
         compat = destination.resolve() / "joy-git/scripts/worktrees.py"
         run(compat, "init")
         run(core, "worktrees", "init")
-        if legacy.with_suffix(".json.pre-sqlite").read_bytes() != old:
+        if (home / "state/backups/worktrees.json.pre-sqlite").read_bytes() != old:
             raise ValueError("migration backup differs from the legacy index")
         run(core, "spotlight", "--root", str(root / "archive"), "import-index")
         result = run(core, "status", "--json")

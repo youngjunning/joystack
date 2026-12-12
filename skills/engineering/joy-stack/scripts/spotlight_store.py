@@ -4,6 +4,7 @@ import os
 import sqlite3
 
 import worktree_store
+import state_layout
 
 SCHEMA_VERSION = 1
 
@@ -167,6 +168,7 @@ def open_database(root):
     private_directory(root)
     root = root.resolve()
     path = worktree_store.default_index().absolute()
+    state_layout.ensure_current(checked_path(path.parent, "ledger directory"))
     source = root / "spotlight.sqlite3"
     for file in (path, source):
         checked_path(file, "ledger")

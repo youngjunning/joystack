@@ -1000,7 +1000,7 @@ os._exit(0)
     def test_global_defaults_share_joystack_home(self):
         with patch.dict(os.environ, {"JOYSTACK_HOME": str(self.root / ".joystack"), "XDG_STATE_HOME": str(self.root / "unused")}):
             args = worktrees.parser().parse_args(self.create_args())
-        self.assertEqual(Path(args.index), self.root / ".joystack/state/worktrees.sqlite3")
+        self.assertEqual(Path(args.index), self.root / ".joystack/state/joystack.sqlite3")
         values = self.create_args()
         root_flag = values.index("--root")
         del values[root_flag:root_flag + 2]
@@ -1034,10 +1034,10 @@ os._exit(0)
         planned = run(*args)
         self.assertFalse(home.exists())
         initialized = run("init")
-        self.assertEqual(initialized["index"], str(home / "state/worktrees.sqlite3"))
+        self.assertEqual(initialized["index"], str(home / "state/joystack.sqlite3"))
         created = run(*self.confirm_args(args, planned), "--apply")
         self.assertTrue(Path(created["path"]).is_relative_to(self.root / ".codex/worktrees"))
-        self.assertEqual(len(worktrees.load_index(home / "state/worktrees.sqlite3")["worktrees"]), 1)
+        self.assertEqual(len(worktrees.load_index(home / "state/joystack.sqlite3")["worktrees"]), 1)
         self.assertFalse(self.index.exists())
 
     def test_failed_add_does_not_claim_an_external_worktree_at_destination(self):
@@ -1104,7 +1104,7 @@ os._exit(0)
         with patch.dict(os.environ, environment), patch.object(sys, "argv", [str(SCRIPT)]):
             args = worktrees.parser().parse_args(["init"])
             self.assertEqual(worktrees.global_home(), self.root / "environment-home/.joystack")
-            self.assertEqual(Path(args.index), self.root / "environment-home/.joystack/state/worktrees.sqlite3")
+            self.assertEqual(Path(args.index), self.root / "environment-home/.joystack/state/joystack.sqlite3")
             self.assertNotEqual(worktrees.global_home(), self.root / ".joystack")
 
     def test_restricted_workspace_does_not_silently_relocate_external_home(self):
