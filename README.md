@@ -207,6 +207,8 @@ When changing capabilities, update the module contracts, catalog, and both READM
 
 ## Sources and license
 
+Maintainers can check updates from the [last reviewed upstream commits](skills/engineering/joy-stack/references/upstreams.json) with `python3 scripts/upstream_diff.py matt`. The [review protocol](skills/engineering/joy-stack/references/integration-sources.md) explains when to advance a base commit.
+
 The [December upstream review](skills/engineering/joy-stack/references/matt-pocock-integration.md) explains how JoyStack selects actionable children of a decision map, carries acceptance criteria from a parent spec into implementation, and detects mocks that disagree with the real dependency.
 
 JoyStack is distributed under the [MIT License](LICENSE).

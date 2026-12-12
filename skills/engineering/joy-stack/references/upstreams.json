@@ -1,0 +1,27 @@
+{
+  "matt": {
+    "repository": "mattpocock/skills",
+    "base_commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f"
+  },
+  "pstack": {
+    "repository": "cursor/plugins",
+    "base_commit": "7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9",
+    "path": "pstack"
+  },
+  "tstack": {
+    "repository": "t3dotgg/tstack",
+    "base_commit": "11e37a74d0a6868c121cd0910ab2b3bd9873b92a"
+  },
+  "oil-dev-skills": {
+    "repository": "oil-oil/oil-dev-skills",
+    "base_commit": "9bcd9000cfd08ef40546420f403e04a4df1c31f2"
+  },
+  "plannotator": {
+    "repository": "backnotprop/plannotator",
+    "base_commit": "8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f"
+  },
+  "codex-token-skills": {
+    "repository": "lokikill123/codex-token-skills",
+    "base_commit": "f198d5f57bebf7ade10abb3d84a2078eb1d97261"
+  }
+}
