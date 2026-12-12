@@ -207,6 +207,8 @@ When changing capabilities, update the module contracts, catalog, and both READM
 
 ## Sources and license
 
+The [December upstream review](skills/engineering/joy-stack/references/matt-pocock-integration.md) explains how JoyStack selects actionable children of a decision map, carries acceptance criteria from a parent spec into implementation, and detects mocks that disagree with the real dependency.
+
 JoyStack is distributed under the [MIT License](LICENSE).
 
 - Engineering-method sources have separate records: [Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md), [Lauren Tan's pstack](skills/engineering/joy-stack/references/pstack-integration.md), and [Theo Browne's tstack](skills/engineering/joy-stack/references/tstack-integration.md). Each records provenance, the reviewed snapshot, current method mapping, exclusions, and evidence limits. Unknown original versions remain unknown; a fresh review snapshot is not presented as historical provenance. The [current Matt/pstack comparison](docs/research/2026-11-23-matt-pstack-current-comparison.md) separates coverage, gaps, and recommendations not yet implemented.

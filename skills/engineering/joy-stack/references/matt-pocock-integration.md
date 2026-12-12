@@ -1,5 +1,19 @@
 # Matt Pocock Skills 融合记录
 
+## 2026-12-12 主干增量
+
+对照 [11 月全量快照到本次提交的 46 个提交](https://github.com/mattpocock/skills/compare/abeeaf95660ba9e8b7c753eb38f441ca707a8823...8497ce434abe59d36dc159ef47d46b4f84912c4f)。中途的 `bbadaa6` 核对针对 loop-me。下表按最终源码取舍；当前固定提交为 `8497ce434abe59d36dc159ef47d46b4f84912c4f`，[许可证](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/LICENSE)为 MIT。以下方法在现有模块中独立表述。
+
+| 上游变化 | JoyStack 的落点与验证问题 |
+| --- | --- |
+| [wayfinder](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/wayfinder/SKILL.md)、[地图查询](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md)、[拆票](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/to-tickets/SKILL.md) | Shape 从指定地图的子项分页取票；保留排序、领取和阻塞关系。独立任务允许无父项。结论归入已决事项。 |
+| [grilling](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/productivity/grilling/SKILL.md)、[implement](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/implement/SKILL.md) | Shape 在提问前收齐影响选项的事实；Build 从子票读回父规格的测试边界。事实不可访问时保留阻塞。 |
+| [TDD](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/engineering/tdd/SKILL.md) | Test 用独立证据核对替身的返回值、错误和副作用，防止测试只证明一套虚构协议。 |
+| [perfect-docs 草案](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/in-progress/perfect-docs/SKILL.md)、[TS 深模块检查草案](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/in-progress/setup-ts-deep-modules/SKILL.md) | Govern 吸收按使用方式运行首用示例、分清概念/指南/参考、校准扫描范围及类型边的方法。沿用项目文档工具和检查器。 |
+| [handoff](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/skills/productivity/handoff/SKILL.md) | Continue 给易变事实加观测时间，续接时按稳定对象回读。 |
+
+未另建上游同名入口。工作区中的未提交改动已在 Review 比较范围内；原型、领域词表和 PR 交付已有专门契约。保留 JoyStack 教学格式的已有使用者。上游[撤回了 ADR 与代码必须同时提交的规则](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/.out-of-scope/doc-landing-flow.md)，提交时机继续服从项目约定。强制子代理、自动在 PR 公开评审报告、个人事务代理、安装器和市场版本同步也留在上游。
+
 2026-11-24 起持续维护的[方法补强](matt-method-completion.md)已把领域/模块设计、原型、研究、架构体检、评审/诊断，以及 2026-12-12 收敛的决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决和显式教学工作区接入主栈；以下对照保留历史核对范围，不应把历史“未整体引入”当作当前完全缺失，也不称本次为上游默认值或运行时的全量复制。
 
 后续核对见[2026-11-23 当前能力对比](https://github.com/youngjunning/joystack/blob/main/docs/research/2026-11-23-matt-pstack-current-comparison.md)：以 JoyStack `950183f1fd3af4a45e112c3c608994f382535a7f` 和下述上游快照分析当前差异，保留最初参考版本未知的事实；建议与实际采用分别记录。链接用于报告导航，不作为漂移版本的能力证据。

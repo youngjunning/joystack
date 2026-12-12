@@ -211,6 +211,8 @@ python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py
 
 ## 来源与许可
 
+[12 月上游核对记录](skills/engineering/joy-stack/references/matt-pocock-integration.md)说明 JoyStack 如何从指定决策地图选票、把父规格的验收要求带入实现，以及怎样发现与真实依赖不一致的 mock。
+
 JoyStack 采用 [MIT License](LICENSE)。
 
 - 工程方法参考分别记录：[Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md)、[Lauren Tan 的 pstack](skills/engineering/joy-stack/references/pstack-integration.md)、[Theo Browne 的 tstack](skills/engineering/joy-stack/references/tstack-integration.md)。每份说明来源、核对版本、实际方法落点、未吸收部分与验证边界；最初版本未记录时如实标明，不将重新核对版本冒充历史。另见[Matt/pstack 当前能力对比](docs/research/2026-11-23-matt-pstack-current-comparison.md)，区分覆盖、缺口与尚未实施的增量建议。

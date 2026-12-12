@@ -33,7 +33,7 @@
     "name": "joy-build",
     "category": "engineering",
     "path": "skills/engineering/joy-build",
-    "summary": "以最小可反馈的纵向切片实现功能、重构或已定位修复"
+    "summary": "沿实施票回读父规格和验收入口，以最小可反馈的纵向切片实现功能、重构或已定位修复"
   },
   {
     "name": "joy-test",
@@ -75,7 +75,7 @@
     "name": "joy-govern",
     "category": "engineering",
     "path": "skills/engineering/joy-govern",
-    "summary": "治理文档、测试、tracker 配置与分流、Git 卫生，体检架构摩擦并提出有证据的最小动作"
+    "summary": "治理文档、测试、tracker 与 Git 卫生，验证用户文档各使用入口，体检架构摩擦与扫描覆盖"
   },
   {
     "name": "joy-git",
