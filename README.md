@@ -1,14 +1,14 @@
 # JoyStack
 
-中文 | [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
-JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描述目标后，Agent 按任务需要调用理解、规划、实现、验证、排障、评审和 Git 交付等能力；用户明确要求系统学习时，也可在当前目录维护有使命、来源、课件、练习和学习记录的教学工作区。明确的小改或一次性答疑保持简短，复杂工作再增加必要的检查与交接。
+JoyStack is a set of engineering and long-term learning Skills for coding agents. Describe a goal, and the agent selects the capabilities it needs: understanding, planning, implementation, verification, debugging, review, and Git delivery. When you explicitly ask to learn systematically, it can also maintain a mission-driven teaching workspace with sources, lessons, practice, and learning records. Straightforward changes and one-off explanations stay short.
 
-它依托宿主已有的模型、工具和权限运行，不提供独立 Agent runtime，也不要求安装其他 Skill 套件。实际能执行的动作取决于当前宿主与项目授权。
+It runs with the host's existing model, tools, and permissions. It does not provide a separate agent runtime or require another Skill suite. Available actions depend on the host and the project's authorization.
 
-## 开始使用
+## Get started
 
-**用 Codex 试一个只读任务**。下面用 JoyStack 自己的仓库做示例，需要已登录 GitHub 且支持 `gh skill` 的 GitHub CLI。在已有项目中安装时，直接在项目目录执行最后两行。
+**Try a read-only task in Codex.** Use an authenticated GitHub CLI with the `gh skill` command. This example uses JoyStack's own code. To install in an existing project, run the last two commands in that directory.
 
 ```bash
 gh repo clone youngjunning/joystack
@@ -17,110 +17,105 @@ gh skill preview youngjunning/joystack joy-stack
 gh skill install youngjunning/joystack --all --agent codex --scope project
 ```
 
-在该目录打开新的 Codex 会话，贴入下面这个真实的回归问题：
+Start a new Codex session in that directory and give it this regression to investigate:
 
-> 两个人打开同一条任务记录。一个人删除了交付链接，另一个人用旧页面修改任务名称。旧链接会被重新写回吗？找出决定前端提交哪些链接的代码，运行最小的相关测试，告诉我结果和这项测试还没覆盖什么。保持文件只读。
+> Two people open the same task. One removes its delivery link. The other edits the task name in a stale tab. Will saving that name send the deleted link back? Find the code that decides which links the frontend submits, run the smallest relevant test, and tell me what the result covers. Leave the files untouched.
 
-你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
+Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
 
 ```bash
 node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
 ```
 
-GitHub CLI 默认选取最新 Release。团队复现特定版本时，可在安装命令末尾追加 `--pin v0.8.0`（示例）。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
+GitHub CLI defaults to the latest release. To reproduce a specific version, append a tag such as `--pin v0.8.0` to the install command. [Browse releases](https://github.com/youngjunning/joystack/releases).
 
-**使用跨宿主 Skills CLI**。以下安装方式需要可运行 `npx` 的 Node.js 环境，可在提示中选择宿主。[Skills CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
+**Install for other hosts with the Skills CLI.** The following commands require Node.js with `npx` and prompt you to choose a host. [Skills CLI documentation](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
 
-项目级安装，在目标项目目录执行：
+For a project-level installation, run this from the target project:
 
 ```bash
 npx skills add youngjunning/joystack
 ```
 
-希望跨项目使用时，选择全局安装：
+For use across projects, choose a global installation:
 
 ```bash
 npx skills add youngjunning/joystack -g
 ```
 
-按安装提示选择模块和目标宿主，核对安装范围与目录。只支持文件导入的平台，可按其流程导入各 Skill 的完整目录，保留目录内的配套文件。安装不会自动运行项目任务、初始化数据目录或执行 Git 交付。
+Select the modules and target host when prompted, and check the installation scope and location. On platforms that only support file imports, follow the platform's workflow to import each complete Skill directory, including its supporting files. Installation does not run project tasks, initialize runtime data, or perform Git delivery.
 
-## 日常使用
+## Everyday use
 
-无需记住或逐个点名模块，直接说明任务和限制，例如：
+There is no need to memorize or invoke each module. Describe the task and its constraints, for example:
 
-- “先说明上传链路现在如何工作，暂时不要改代码。”
-- “修复大文件上传偶发失败，补上能复现问题的测试。”
-- “检查这次修改是否符合原目标，并复验发现的问题。”
-- “列出这些仓库的 worktrees，说明用途和清理条件，先不要删除。”
-- “整理当前进度，让下次能继续；这轮不要提交。”
-- “保持我选的模型和验收要求，全程减少 Token 浪费。”
-- “我想用这个目录系统学习 Rust，每次给我一节短课并记录真正学会的内容。”
+- "Explain how the upload path works today. Do not change code yet."
+- "Fix intermittent failures when uploading large files and add a regression test."
+- "Check whether this change meets the original goal, then reverify the issues found."
+- "List these repositories' worktrees, their purposes, and cleanup conditions. Do not delete anything yet."
+- "Prepare a handoff so the next session can continue. Do not commit this time."
+- "Use this directory to teach me Rust over time, one short lesson at a time, and record only what I demonstrate I learned."
 
-Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
+The agent selects from the Skills available in its host. Missing modules, tools, permissions, or an independent reviewer must be reported; checks that were not run must not be presented as passed.
 
-执行中可以随时补充要求、纠错或询问进度。JoyStack 会根据新消息重排剩余工作；回答临时问题后继续仍开放的原任务。明确暂停、取消或替换时才停止原任务。具体判断见[任务连续性契约](skills/engineering/joy-stack/references/task-continuity.md)。
+You can add constraints, correct a requirement, or ask for progress while work is in flight. JoyStack replans the remaining work and resumes open goals after answering a side question. An explicit pause, cancellation, or replacement stops the original goal. See the [task continuity contract](skills/engineering/joy-stack/references/task-continuity.md).
 
-计划、原型和代码变更可以接受定位到具体产物版本的人工批注。批注默认异步：没有反馈时继续已有授权的工作；需要人决定的具体步骤才等待。批注入口由宿主或产品提供，JoyStack 负责将反馈交给对应工程模块处理并复验，详情见[审阅契约](skills/engineering/joy-stack/references/plannotator-integration.md)。
+## Engineering capabilities
 
-## 工程能力
-
-| 模块 | 何时使用 | 主要结果 |
+| Module | When to use it | Main result |
 | --- | --- | --- |
-| [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
-| [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
-| [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
-| [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
-| [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
-| [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地脱敏截图；扫描尺寸异常或索引失败时返回私有复核包 |
-| [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
-| [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
-| [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
-| [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
-| [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR、合并或 worktree 管理 | 语义解决并复验的冲突、Git 交付终点及证据、成果回收至项目主 checkout 与任务目录状态 |
-| [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
+| [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
+| [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
+| [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
+| [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
+| [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
+| [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted UI evidence, or a private review packet when scan dimensions disagree or indexing fails |
+| [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
+| [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
+| [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
+| [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
+| [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, merge, or worktree management are needed | Semantically resolved and verified conflicts, the Git delivery endpoint and evidence, primary-checkout handback, and task-directory state |
+| [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
-Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，沿用原截图目录与 SQLite 台账。
+Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
 
-模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
+`joy-arch` was promoted from `joyally-arch` in the public `youngjunning/joyally-skills` repository, retaining its MIT license and source attribution. It owns consequential architecture decisions; `joy-shape` turns the chosen direction into an implementation contract.
 
-`joy-arch` 从公开的 `youngjunning/joyally-skills` 中原 `joyally-arch` 晋升，保留原 MIT 许可证与来源说明。它负责有后果的架构决策，`joy-shape` 负责实施契约。
+### Testing work
 
-### 测试工作
+Joyally Skills is a source of candidates. Govern [evaluates candidates](skills/engineering/joy-govern/references/skill-promotion.md) during reuse and maintenance. Spotlight retains its existing private archive and SQLite ledger.
 
-joy-test 是主栈的测试入口：承接测试策略、test-first、受影响测试的安全选测、单元/集成/契约与关键 E2E、Web/API/辅助技术目标环境、性质/fuzz/变异、AI/Agent evals 和测试质量治理。按当前风险选择分支，不为普通功能强制全仓审计；joy-build 管产品实现，joy-verify 汇总交付证据，joy-loop 保留同一评审闭环。缺少 joy-test 时仅以现有工具取得当前任务能证明的结果，必要测试门禁未覆盖必须明示，不自动安装或用构建通过冒充测试通过。
+joy-test owns testing strategy, test-first development, safe affected test selection, unit/integration/contract tests and critical E2E journeys, Web/API/accessibility environments, property/fuzz/mutation tests, AI/Agent evals and test quality. Select only the branches justified by current risk. joy-build owns product implementation, joy-verify aggregates delivery evidence, and joy-loop retains the same review loop. If joy-test is missing, use available tools only for claims they can prove, report uncovered required test gates, and never auto-install it or treat a passing build as passing tests.
 
-该模块于 2026-11-24 从 joyally-test 迁入，安装入口使用 joy-test；原有五份测试参考与来源归属随包保留，不需要另装旧入口。来源和许可见[测试来源复核](skills/engineering/joy-test/references/source-review.md)。
+The module moved from joyally-test on November 24, 2026. Use joy-test as the installation identity; its five testing references and source attribution are included without requiring the retired entrypoint. See [testing source review](skills/engineering/joy-test/references/source-review.md).
 
-## 工作方式与边界
+## How work is handled
 
-2026-11-24 起持续维护的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检接入既有模块。2026-12-12 又把 `teach` 的完整长期教学契约合入 `joy-stack` 的[显式教学工作区](skills/engineering/joy-stack/references/teaching-workspace.md)。这些原入口不再是运行依赖；普通解释不会自动创建教学状态。
+The continuously maintained [method completion record](skills/engineering/joy-stack/references/matt-method-completion.md) maps review, diagnosis, domain/module design, decision discovery, specs and tickets, tracker governance, agent documentation, conflict resolution, research, and architecture audits to existing modules. On 2026-12-12, the complete `teach` contract was also integrated into the explicit [teaching workspace](skills/engineering/joy-stack/references/teaching-workspace.md). Those original entries are no longer runtime dependencies, and ordinary explanations do not create persistent learning state.
 
-需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
+For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 
-- **先确定任务范围。** 当前代码、配置与运行状态是事实来源，历史摘要只作定位线索。其他任务的文件和未提交改动保持原样。
-- **按风险选择检查。** 简单修改不强制走完整套流程；代码行为改动和安全敏感平台配置按 `joy-loop` 进行独立评审、修正与复验，重要问题未解决时保留阻塞原因。
-- **分别报告证据。** 测试、构建、提交、推送、部署和真实业务结果分别确认，前一步成功不代表后一步已完成。
-- **在授权内交付。** 平台权限是上限，项目协议与用户当次要求决定具体动作。已授权的自动交付正常推进；安装 Skills 不授予提交、推送、合并、删除或发布权限。
+- **Establish scope first.** Current code, configuration, and runtime state are the sources of truth. Historical summaries are pointers, not current evidence. Other tasks' files and uncommitted changes are preserved.
+- **Match checks to risk.** Small changes do not require the full suite of workflows. Behavioral changes use `joy-loop` for independent review, fixes, and reverification; unresolved important issues retain a clear blocking reason.
+- **Report evidence separately.** Tests, builds, commits, pushes, deployments, and real business outcomes are confirmed independently. Success at one step does not prove the next step is complete.
+- **Deliver within authorization.** Platform permissions are the upper bound; project rules and the user's current request govern specific actions. Authorized automatic delivery proceeds normally. Installing Skills does not grant permission to commit, push, merge, delete, or publish.
 
-详细输入、输出与交接条件见[套件契约](skills/engineering/joy-stack/references/stack-contract.md)。
+See the [suite contract](skills/engineering/joy-stack/references/stack-contract.md) for detailed inputs, outputs, and handoff conditions.
 
-## Worktree 管理
+## Worktree management
 
-`joy-git` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
+`joy-git` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
 
-网页可按任务、分支、会话或交付单号查询，并在表单中维护关联。Agent 可用 `list --search <关键词> --state review --json` 读取同一批匹配记录与扫描错误。
+Work in the current checkout by default. A dirty or diverged checkout, a large task, or an expected PR does not justify a new directory. Propose a new worktree only when a person currently asks for a new one, or when the current checkout is demonstrably unsafe and no existing worktree is reusable. An agent-proposed plan must record the complete existing-worktree review and at least one concrete in-place approach that was checked and rejected; a project isolation rule proves the need for separation, not the need to create another directory. Then show the repository, path, branch, baseline, and reason to a person, and create it only after that person explicitly confirms the plan. After verification, promptly tell the user the result.
 
-默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件、分支分叉、任务规模或准备提 PR 都不要求新目录。人当前明确要求新建，或当前 checkout 确实无法安全承载且没有可复用目录时，才可提出创建计划。Agent 提议新建前必须完整盘点现有 worktree，并记录至少一个已核对但不能成立的原地方案；项目协议只证明需要隔离，不自动证明需要新建。计划还要向人展示仓库、路径、分支、基线和原因，取得明确确认后才创建。新建并核验后立即在对话中说明结果，不等到最终汇报。
+Decide worktrees, working branches, PRs/MRs, and non-Git release or change objects separately. Keep using a long-lived working branch when that is the project convention; completing a worktree, commit, or push does not create a PR/MR or platform change object by default. PRs/MRs still follow project or user requirements plus head/base and review gates. Non-Git release or change objects also require a separately verified target, ownership, environment, risk, rollback path, and authorization.
 
-worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
+After worktree results enter the adopted target, hand that target back into the project's primary day-to-day checkout. Fast-forward a clean checkout that is only behind and read it back. If any local changes, divergent conflicts, or an in-progress Git operation make handback unsafe, preserve the checkout and keep the task in `merge` rather than calling it `done` merely because the remote target moved. Squash/rebase adoption records the reviewed result commit and evidence explicitly, without bypassing the primary-checkout gate.
 
-worktree 中的成果进入采用目标后，还必须安全回收到项目日常主 checkout。主目录干净且只落后时立即快进并回读；存在任何未提交改动、分叉冲突或进行中的 Git 操作时不覆盖现场，任务保持“待合回”，不能只因远端已推送就标为完成。squash/rebase 合入用平台回读的 result commit 建立显式采用映射，仍须通过主目录回收门禁。
-
-台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
+The task ledger defaults to **`.joystack/state` under the user home directory resolved by the current environment**. New worktrees default to Codex's `$CODEX_HOME/worktrees` (`~/.codex/worktrees` when unset). The environment determines home; it is not a hard-coded account path or inferred from the working directory or workspace.
 
 ```text
 ~/.joystack/
@@ -133,70 +128,70 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-git` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
-- 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
-- 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
-- 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
-- 可运行 `python3 skills/engineering/joy-git/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
-- 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场、移除目录并回读注销登记，保留分支。
+- Creation plans do not write by default and return a `plan_id` bound to normalized parameters and the observed refs. After a person confirms that exact plan, `joy-git create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` rejects drift before writing, then records the task, session, base commit, target branch, confirmation evidence, and cleanup conditions. Reusing an existing worktree does not trigger this creation gate.
+- The inventory covers registered or explicitly selected repositories, Codex's worktree root, and the old grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
+- Existing directories and Codex-managed worktrees are not automatically moved or claimed. Sharing a directory does not make Codex manage JoyStack-created worktrees. Age alone can prompt review, not deletion.
+- After a repository move, repair linked worktrees with Git. Once a worktree is natively removed and its path is absent, `forget --replacement-repo` verifies that the new repository no longer registers it before retiring a stale record.
+- Run `python3 skills/engineering/joy-git/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
+- Cleanup plans do not delete directories. A desktop UI can claim, update, and preview through this CLI without editing the ledger itself. Actual cleanup rechecks the reviewed HEAD and target commit, adopted work, unsaved files, retention reasons, and active sessions and processes.
 
-`JOYSTACK_HOME` 可在明确配置时覆盖数据根目录。受限平台通过 `JOYSTACK_WORKSPACE` 或 `--workspace` 提供允许的路径边界；边界不改变家目录，默认位置不兼容时应报告，而不是静默搬到 cwd。路径检查不代替平台沙箱，也不豁免 Git hooks 等原生副作用。
+An explicit `JOYSTACK_HOME` configuration can override the data root. Restricted platforms supply an allowed path boundary through `JOYSTACK_WORKSPACE` or `--workspace`. That boundary does not redefine home: an incompatible default location must be reported rather than silently relocated to the working directory. Path checks do not replace the platform sandbox or exempt native side effects such as Git hooks.
 
-操作入口见[worktree 生命周期](skills/engineering/joy-git/references/worktrees.md)，目录与平台适配见[全局目录约定](skills/engineering/joy-stack/references/global-home.md)。
+See the [worktree lifecycle](skills/engineering/joy-git/references/worktrees.md) for operations and the [global directory contract](skills/engineering/joy-stack/references/global-home.md) for paths and platform adaptation.
 
-## 更新
+## Updating
 
-更新前核对安装来源、项目级或全局范围，以及是否有本地定制。先保存需要保留的修改；不要用更新覆盖来解决冲突，也不要删除 `.joystack` 或旧 worktrees。
+Before updating, check the installation source, project or global scope, and any local customizations. Preserve changes that need to be kept. Do not use an overwrite to resolve conflicts or delete `.joystack` or existing worktrees.
 
-### 通过 Skills CLI 安装
+### Installed with the Skills CLI
 
-在原项目目录一键更新 JoyStack 全部模块，并补装上游新增模块：
+From the original project directory, update every JoyStack module and add newly published modules in one command:
 
 ```bash
 npx skills add youngjunning/joystack --skill '*' -y
 ```
 
-全局安装使用：
+For a global installation, use:
 
 ```bash
 npx skills add youngjunning/joystack -g --skill '*' -y
 ```
 
-这两条命令只从 JoyStack 仓库安装当前完整模块集，覆盖同名的现有安装；`-y` 跳过确认并使用 CLI 检测到的宿主。只更新 Codex 时可加 `-a codex`。有本地定制时先备份，或去掉 `-y` 查看覆盖清单。`npx skills update -g` 会更新**所有来源**的全局 Skill，不适合作为只更新 JoyStack 的命令。具体选项见 [Skills CLI 文档](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)。
+These commands install the complete current module set from JoyStack only and overwrite existing skills with the same names. `-y` skips confirmation and uses the agents detected by the CLI. Add `-a codex` to target Codex only. Back up local customizations first, or omit `-y` to review the overwrite summary. `npx skills update -g` updates global skills from **every source**, so it is not the JoyStack-only command. See the [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md).
 
-### 从源码 checkout 使用
+### Used from a source checkout
 
-如果 Skill 入口链接到本地 JoyStack 仓库，在该仓库先检查状态；确认需要保留的修改已妥善保存且 upstream 正确后，再快进更新：
+If the installed Skill entrypoints link to a local JoyStack repository, inspect that checkout first. After preserving changes that need to be kept and confirming the upstream, update by fast-forward:
 
 ```bash
 git status --short --branch
 git pull --ff-only
 ```
 
-存在分叉或冲突时停止处理，不强制覆盖。符号链接指向更新后的源码；若安装方式是复制，还需按原流程将审核后的 Skill 目录同步到安装位置。
+Stop if history has diverged or conflicts require a decision; do not force an overwrite. Symlinks resolve to the updated source. If the installation uses copies, synchronize the reviewed Skill directories using the original installation workflow.
 
-### 通过平台文件导入
+### Imported through a platform
 
-重新获取已选版本，先备份本地定制，再按平台提供的更新或替换流程导入各 Skill 的完整目录。保留配套引用、脚本、LICENSE 与 NOTICE，不合并来源不明的版本。平台没有更新入口时，不自行卸载旧安装。
+Obtain the selected version again, back up local customizations, and use the platform's update or replacement workflow to import each complete Skill directory. Keep supporting references, scripts, LICENSE, and NOTICE files together; do not mix versions of unknown provenance. If the platform has no update action, do not uninstall the old version on your own.
 
-更新后核对当前宿主能发现所需模块；是否需重载由宿主决定。Skills 文件更新与 `.joystack` 运行数据分开管理，不自动清理台账、移动目录或重跑历史任务。
+After updating, check that the host can discover the required modules. Reload requirements depend on the host. Skill files and `.joystack` runtime data are managed separately: updates do not automatically clear records, move directories, or rerun historical tasks.
 
-## 版本与发布
+## Versions and releases
 
-[`main` 的发布工作流](.github/workflows/release.yml)通过仓库校验和测试后，自动为验证过的提交创建 `vX.Y.Z` tag，并在 [GitHub Releases](https://github.com/youngjunning/joystack/releases) 发布说明。稳定版本以 tag 为准，不另存手工版本号；首版为 `v0.1.0`。
+The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
 
-- 此后的增量以自上一个稳定 tag 以来的提交为准：Conventional Commit 标题中的 `!` 或正文的 `BREAKING CHANGE:` / `BREAKING-CHANGE:` 升 major；`feat:` 或 `feat(scope):` 升 minor；其余改动升 patch，包括文档和工作流维护。多个提交取最大升级级别，短时间内的推送可合并为一次发布。
-- 发布任务串行执行，过时的提交不分配新版本。同一提交已发布时不会重复发版；若 tag 已创建但 Release 失败，重跑该提交的原 Actions 运行，补发仍属于 `main` 历史的同一 tag，再重跑最新的 `main`。前一个稳定 tag 尚未发布时，不会跳过它发下一版。验证失败不会发版；可从 `main` 手动运行，无需输入版本号。
+- After the first release, commits since the last stable tag determine the largest bump: a Conventional Commit `!` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` marker bumps major, `feat:` or `feat(scope):` bumps minor, and other commits, including documentation and workflow changes, bump patch. Closely spaced pushes may be grouped into a single release.
+- Runs publish serially and do not assign a new version to superseded commits. Reruns cannot duplicate a release. If tag creation succeeded but publishing failed, rerun that commit's original Actions run to publish the same tag as long as the commit is still in `main` history, then retry the current `main` run. The workflow does not skip an unpublished stable tag to create a newer version. Failed validation cannot publish. A manual run from `main` requires no version input.
 
-## 开发与验证
+## Development and verification
 
-[质量验收案例](docs/quality.md)列出只读任务、截图脱敏、损坏台账和发布重试的可观察结果。根据本次改动选择案例，记录仍需在真实宿主上验证的部分。
+The [quality guide](docs/quality.md) lists observable outcomes for read-only tasks, screenshot redaction, damaged ledgers, and release retries. Choose the cases affected by the change and record what still requires a real host.
 
-2026-11-23 从 tstack 局部吸收旧变更语义重审、接手贡献保留、问题优先的 PR/评论、观察门禁分离和有界评审生命周期。均补强已有模块，不新增 Full Send/Stop、可执行 watcher 或强制三供应商 Council。映射、十二个案例与验收边界见[tstack 融合记录](skills/engineering/joy-stack/references/tstack-integration.md)，实施原文见[融合方案](docs/plans/2026-11-23-tstack-integration.md)。静态契约测试不证明真实 PR/MR 或多模型运行成功。
+On November 23, 2026, JoyStack selectively incorporated tstack methods for semantic refresh of old changes, takeover credit, problem-first PR communication, observation versus merge gates, and bounded review lifecycles. These extend existing modules: no Full Send/Stop controllers, watcher runtime, or mandatory three-provider council were added. See the [integration record](skills/engineering/joy-stack/references/tstack-integration.md) for mappings, twelve cases and evidence limits, and the [implementation plan](docs/plans/2026-11-23-tstack-integration.md). Static contract tests do not establish real PR/MR or multi-model execution success.
 
-`skills/engineering/` 是模块维护源，`catalog.json` 是目录索引。从仓库根目录执行：
+`skills/engineering/` contains the maintained module sources; `catalog.json` is the catalog. Run these commands from the repository root:
 
-在已激活的 Python 虚拟环境中运行：
+Run these commands in an active Python virtual environment.
 
 ```bash
 python3 -m pip install Pillow PyYAML==6.0.3
@@ -205,18 +200,18 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
 ```
 
-校验检查模块元数据、目录一致性、配套资源与公开边界；测试覆盖独立挂载与 worktree 管理。受限平台的测试临时目录遵守其工作区约定。
+Validation checks module metadata, catalog consistency, bundled resources, and the public-content boundary. Tests cover independent mounts and worktree management. On restricted platforms, test temporary directories follow the workspace rules.
 
-修改能力时同步模块契约、目录索引和两版 README；保留作者元数据、上游归属和许可文件。验证结果仍按实际执行范围报告，不用文档或本机测试冒充目标平台验收。
+When changing capabilities, update the module contracts, catalog, and both READMEs. Preserve author metadata, attribution, and license files. Report only the verification actually performed; documentation and local tests do not substitute for acceptance in the target platform.
 
-## 来源与许可
+## Sources and license
 
-JoyStack 采用 [MIT License](LICENSE)。
+JoyStack is distributed under the [MIT License](LICENSE).
 
-- 工程方法参考分别记录：[Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md)、[Lauren Tan 的 pstack](skills/engineering/joy-stack/references/pstack-integration.md)、[Theo Browne 的 tstack](skills/engineering/joy-stack/references/tstack-integration.md)。每份说明来源、核对版本、实际方法落点、未吸收部分与验证边界；最初版本未记录时如实标明，不将重新核对版本冒充历史。另见[Matt/pstack 当前能力对比](docs/research/2026-11-23-matt-pstack-current-comparison.md)，区分覆盖、缺口与尚未实施的增量建议。
-- `joy-stack` 的教学工作区改编自 Matt Pocock 的 `teach`，保留[固定来源、NOTICE 与 MIT 许可](skills/engineering/joy-stack/references/teaching/NOTICE.md)；适配只增加显式路由和 JoyStack 边界，不引入上游 runtime。
-- [oil dev skills](https://github.com/oil-oil/oil-dev-skills) 只作方法来源，不安装、调用或作为可选执行实现；能力由 JoyStack 与宿主工具提供。六类方法、固定版本与归属见[oil 融合记录](skills/engineering/joy-stack/references/oil-dev-integration.md)。完整入口见[融合记录索引](skills/engineering/joy-stack/references/integration-sources.md)。
-- `joy-loop` 改编自 [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a) 的 `sol-loop`，保留[上游 MIT 许可](skills/engineering/joy-loop/LICENSE)；原作者与改编范围见 [NOTICE](skills/engineering/joy-loop/NOTICE.md)。
-- `joy-token` 参考 [codex-token-skills](https://github.com/lokikill123/codex-token-skills) 并独立表述为模型与宿主无关的通用能力，不绑定 GPT/Sol 或其他供应商；通用节流贯穿各模块，缓存/推理控制/计量按实际接口能力处理。固定版本、可选官方案例与测量边界见[来源记录](skills/engineering/joy-token/references/sources.md)。缓存命中、Token 总量与账单节省分别验收，不承诺未经实测的降幅。
+- Engineering-method sources have separate records: [Matt Pocock Skills](skills/engineering/joy-stack/references/matt-pocock-integration.md), [Lauren Tan's pstack](skills/engineering/joy-stack/references/pstack-integration.md), and [Theo Browne's tstack](skills/engineering/joy-stack/references/tstack-integration.md). Each records provenance, the reviewed snapshot, current method mapping, exclusions, and evidence limits. Unknown original versions remain unknown; a fresh review snapshot is not presented as historical provenance. The [current Matt/pstack comparison](docs/research/2026-11-23-matt-pstack-current-comparison.md) separates coverage, gaps, and recommendations not yet implemented.
+- The `joy-stack` teaching workspace is adapted from Matt Pocock's `teach`; its [fixed source, NOTICE, and MIT license](skills/engineering/joy-stack/references/teaching/NOTICE.md) ship with the reference. The integration adds explicit routing and JoyStack boundaries without importing an upstream runtime.
+- [Oil dev skills](https://github.com/oil-oil/oil-dev-skills) is a method source only, never an installed, invoked, optional execution or fallback dependency. JoyStack and existing host tools provide the capabilities. See the [oil integration record](skills/engineering/joy-stack/references/oil-dev-integration.md) and the complete [integration index](skills/engineering/joy-stack/references/integration-sources.md).
+- `joy-loop` is adapted from `sol-loop` in [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a), retains the [upstream MIT license](skills/engineering/joy-loop/LICENSE), and documents its original author and adaptation scope in [NOTICE](skills/engineering/joy-loop/NOTICE.md).
+- `joy-token` independently expresses selected ideas from [codex-token-skills](https://github.com/lokikill123/codex-token-skills) as a model- and host-neutral capability, not a GPT/Sol or other provider-specific workflow. General efficiency applies across modules; cache, reasoning controls, and usage follow actual interface capabilities. Its [source record](skills/engineering/joy-token/references/sources.md) identifies the reviewed snapshot, optional official examples, and measurement limits. Cache hits, total tokens, and billing savings require separate evidence.
 
-这些来源不是运行依赖，无需安装上游套件即可使用 JoyStack。
+These references are not runtime dependencies. JoyStack can be used without installing the upstream suites.

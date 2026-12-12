@@ -15,7 +15,7 @@ class IntegrationSourceRecordsTests(unittest.TestCase):
                      'tstack-integration.md', 'oil-dev-integration.md'):
             self.assertTrue((REFS / file).is_file())
             self.assertIn(f']({file})', index)
-            for readme in ('README.md', 'README.en.md'):
+            for readme in ('README.md', 'README.zh-CN.md'):
                 self.assertIn(f'references/{file}', (ROOT / readme).read_text())
         self.assertIn('references/integration-sources.md', (STACK / 'SKILL.md').read_text())
         self.assertIn('](integration-sources.md)', (REFS / 'stack-contract.md').read_text())
@@ -56,7 +56,7 @@ class IntegrationSourceRecordsTests(unittest.TestCase):
                      'pstack-integration.md'):
             self.assertIn(f'](https://github.com/youngjunning/joystack/blob/main/{relative})',
                           (REFS / file).read_text())
-        for readme in ('README.md', 'README.en.md'):
+        for readme in ('README.md', 'README.zh-CN.md'):
             self.assertIn(f']({relative})', (ROOT / readme).read_text())
 
 

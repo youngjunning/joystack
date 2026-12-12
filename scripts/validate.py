@@ -88,7 +88,7 @@ def validate():
     found = {str(path.parent.relative_to(ROOT)) for path in (ROOT / 'skills').glob('*/*/SKILL.md')}
     if found != paths:
         errors.append(f'catalog mismatch: {sorted(found ^ paths)}')
-    for name in ('README.md', 'README.en.md'):
+    for name in ('README.md', 'README.zh-CN.md'):
         errors.extend(validate_readme(ROOT / name, paths))
     for path in ROOT.rglob('*'):
         if any(part in SKIP for part in path.relative_to(ROOT).parts) or not path.is_file():

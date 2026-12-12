@@ -28,15 +28,15 @@ class IndependentMountTests(unittest.TestCase):
         return skill
 
     def test_english_readme_needs_real_module_links_and_reachable_example(self):
-        document = self.root / 'README.en.md'
+        document = self.root / 'README.md'
         path = 'skills/engineering/joy-test'
         module = self.root / path / 'SKILL.md'
         module.parent.mkdir(parents=True)
         module.touch()
         document.write_text(f'`{path}/SKILL.md`\n[example](missing.mjs)\n')
         self.assertEqual(validator.validate_readme(document, {path}), [
-            f'README.en.md missing module link: {path}',
-            'README.en.md invalid local link: missing.mjs',
+            f'README.md missing module link: {path}',
+            'README.md invalid local link: missing.mjs',
         ])
         document.write_text(f'[module]({path}/SKILL.md#usage)\n')
         self.assertEqual(validator.validate_readme(document, {path}), [])

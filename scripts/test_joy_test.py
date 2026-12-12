@@ -17,7 +17,7 @@ class JoyTestContractTests(unittest.TestCase):
         entries = [item for item in catalog if item['name'] == 'joy-test']
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0]['path'], 'skills/engineering/joy-test')
-        for path in ('README.md', 'README.en.md',
+        for path in ('README.md', 'README.zh-CN.md',
                      'skills/engineering/joy-stack/SKILL.md',
                      'skills/engineering/joy-stack/references/stack-contract.md'):
             self.assertIn('joy-test', (ROOT / path).read_text(), path)
