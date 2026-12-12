@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 
@@ -21,6 +22,14 @@ spec.loader.exec_module(pipeline)
 
 
 class LocalPipelineTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None)
+        self.addCleanup(temporary.cleanup)
+        self.stack = Path(temporary.name)
+        environment = patch.dict(os.environ, {"JOYSTACK_HOME": str(self.stack)})
+        environment.start()
+        self.addCleanup(environment.stop)
+
     def run_real_scanner(self, image: Path):
         result = subprocess.run(
             ["swift", str(SCANNER), str(image)], capture_output=True, text=True,
@@ -60,7 +69,7 @@ class LocalPipelineTest(unittest.TestCase):
         )
 
     def test_masks_rescans_and_archives_without_visual_review(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             image = Image.new("RGB", (80, 40), "white")
@@ -83,14 +92,14 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertEqual(result["masked_regions"], 1)
             archived = Path(result["record"]["image"])
             self.assertEqual(result["record"]["what_proves"], "The checkout result is visible")
-            self.assertTrue((root / "archive" / "spotlight.sqlite3").is_file())
+            self.assertTrue((self.stack / "state/worktrees.sqlite3").is_file())
             with Image.open(archived) as output:
                 self.assertEqual(output.getpixel((10, 5)), (233, 237, 241))
                 self.assertEqual(output.info, {})
             self.assertFalse((root / "staging").exists())
 
     def test_clean_capture_is_reencoded_before_archive(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             metadata = PngImagePlugin.PngInfo()
@@ -114,7 +123,7 @@ class LocalPipelineTest(unittest.TestCase):
         wrong = dict(valid, width=16)
         for scans, reason in (([wrong], "scan_dimensions_mismatch"),
                               ([valid, wrong], "verification_scan_dimensions_mismatch")):
-            with self.subTest(reason=reason), tempfile.TemporaryDirectory() as directory:
+            with self.subTest(reason=reason), tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
                 root = Path(directory)
                 source = root / "source.png"
                 Image.new("RGB", (32, 16)).save(source)
@@ -133,7 +142,7 @@ class LocalPipelineTest(unittest.TestCase):
             "16-bit RGB": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABEAIAAAAr0DSeAAAABnRSTlMSNFZ4mryJ5E7mAAAAEUlEQVR4nGMQMgmrmLWHAQwAFKkCa0qJZSUAAAAASUVORK5CYII=",
         }
         for label, encoded in fixtures.items():
-            with self.subTest(label=label), tempfile.TemporaryDirectory() as directory:
+            with self.subTest(label=label), tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
                 root = Path(directory)
                 source = root / "input.png"
                 source.write_bytes(base64.b64decode(encoded))
@@ -146,7 +155,7 @@ class LocalPipelineTest(unittest.TestCase):
                 self.assertFalse((root / "archive").exists())
 
     def test_invalid_archive_index_preserves_original_index_and_review_packet(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16)).save(source)
@@ -165,7 +174,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertFalse(list(args.root.rglob("*.png")))
 
     def test_scanner_warning_keeps_private_review_packet_and_does_not_archive(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -186,7 +195,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertNotIn("recognized_text", json.dumps(result))
 
     def test_residual_sensitive_region_requires_review(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -208,7 +217,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertFalse((root / "archive").exists())
 
     def test_input_requires_explicit_consumption(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -223,7 +232,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertFalse((root / "archive").exists())
 
     def test_symlink_staging_root_returns_review_required(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -239,7 +248,7 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertTrue(source.is_file())
 
     def test_cleanup_failure_keeps_archived_terminal_state(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -262,7 +271,7 @@ class LocalPipelineTest(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_cli_runs_local_vision_and_archives_clean_capture(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             source = root / "source.png"
             Image.new("RGB", (32, 16), "white").save(source)
@@ -282,7 +291,7 @@ class LocalPipelineTest(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_detects_secret_text_without_emitting_it(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             source = Path(directory) / "secret.png"
             image = Image.new("RGB", (900, 140), "white")
             font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 42)
@@ -297,7 +306,7 @@ class LocalPipelineTest(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_detects_generated_qr_code(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
             generator = root / "make_qr.swift"
             source = root / "qr.png"
@@ -324,7 +333,7 @@ try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_masks_value_next_to_sensitive_label(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             source = Path(directory) / "label-value.png"
             image = Image.new("RGB", (900, 140), "white")
             font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 42)
@@ -341,7 +350,7 @@ try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_warns_on_unclassified_long_text(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             source = Path(directory) / "long-text.png"
             image = Image.new("RGB", (2400, 120), "white")
             font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 28)

@@ -84,7 +84,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | 查找、续接、隔离或回收任务目录 | Git 现场、SQLite 用途与交付关联、人工确认的创建计划和安全关闭结果 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
 
-Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，沿用原截图目录与 SQLite 台账。
+Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
 
@@ -111,7 +111,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 ## Worktree 管理
 
-`joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。
+`joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。按模块安装时，领域模块同时需要 `joy-stack` 核心。运行 `python3 skills/engineering/joy-stack/scripts/ledger.py status` 查看统一台账摘要，Agent 可追加 `--json`。
 
 网页和 CLI 共用本机 SQLite 台账。运行 `worktrees.py init` 可迁移旧 JSON 记录并保留备份。网页可按任务、分支、会话或交付单号查询，并在表单中维护关联。Agent 可用 `list --search <关键词> --state review --json` 读取同一批匹配记录与扫描错误。
 

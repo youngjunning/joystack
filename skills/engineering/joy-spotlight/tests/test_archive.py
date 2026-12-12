@@ -1,4 +1,5 @@
 import json
+from contextlib import closing
 import hashlib
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ class ArchiveTest(unittest.TestCase):
     def run_archive(self, root, *args, ok=True):
         result = subprocess.run(
             [sys.executable, str(SCRIPT), "--root", str(root), *args],
-            capture_output=True, text=True,
+            capture_output=True, text=True, env={**os.environ, "JOYSTACK_HOME": str(root.parent / "stack")},
         )
         if ok:
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -27,7 +28,7 @@ class ArchiveTest(unittest.TestCase):
         return result
 
     def test_save_and_find_private_screenshot(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             base = Path(directory)
             root = base / "spotlight"
             image = base / "source.png"
@@ -58,7 +59,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(os.stat(root).st_mode & 0o777, 0o700)
             self.assertEqual(os.stat(target).st_mode & 0o777, 0o600)
             self.assertEqual(os.stat(target.with_suffix(".json")).st_mode & 0o777, 0o600)
-            database = root / "spotlight.sqlite3"
+            database = root.parent / "stack/state/worktrees.sqlite3"
             self.assertTrue(database.is_file())
             self.assertEqual(os.stat(database).st_mode & 0o777, 0o600)
             found = json.loads(self.run_archive(root, "find", "--project", "sample", "--query", "写读删", "--verify", "--json").stdout)
@@ -73,7 +74,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(json.loads(self.run_archive(root, "find", "--task", "ACL", "--json").stdout), [])
 
     def test_migrates_legacy_sidecars_idempotently(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory) / "spotlight"
             folder = root / "2026" / "11" / "12"
             folder.mkdir(parents=True)
@@ -113,7 +114,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(found[0]["what_proves"], "")
 
     def test_records_flow_relations_and_article_usage(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             base = Path(directory)
             root = base / "spotlight"
 
@@ -141,15 +142,63 @@ class ArchiveTest(unittest.TestCase):
 
             self.assertEqual(relation["relation_type"], "result")
             self.assertEqual(usage["article_id"], "article-1")
-            connection = sqlite3.connect(root / "spotlight.sqlite3")
+            connection = sqlite3.connect(root.parent / "stack/state/worktrees.sqlite3")
             try:
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM capture_relations").fetchone()[0], 1)
                 self.assertEqual(connection.execute("SELECT COUNT(*) FROM article_usages").fetchone()[0], 1)
             finally:
                 connection.close()
 
+            # Recreate a v1 archive from these real records, including metadata
+            # which sidecars cannot recover. Interrupt the import after captures.
+            shared = root.parent / "stack/state/worktrees.sqlite3"
+            legacy = root / "spotlight.sqlite3"
+            with closing(sqlite3.connect(shared)) as source, closing(sqlite3.connect(legacy)) as old:
+                for table in ("captures", "capture_topics", "capture_relations", "article_usages", "captures_fts"):
+                    columns = [row[1] for row in source.execute(f"PRAGMA table_info({table})") if row[1] != "archive_root"]
+                    old.execute(f"CREATE TABLE {table} ({','.join(columns)})")
+                    rows = source.execute(f"SELECT {','.join(columns)} FROM {table}")
+                    old.executemany(f"INSERT INTO {table} VALUES ({','.join('?' for _ in columns)})", rows)
+                old.commit()
+                old.execute("PRAGMA user_version=1")
+                old.execute("ALTER TABLE article_usages RENAME TO withheld_usages")
+            shared.parent.parent.rename(base / "previous-stack")
+            self.run_archive(root, "import-index", ok=False)
+            with closing(sqlite3.connect(shared)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM captures").fetchone(), (0,))
+                self.assertEqual(db.execute("SELECT count(*) FROM imported_archives").fetchone(), (0,))
+            with closing(sqlite3.connect(legacy)) as old:
+                old.execute("ALTER TABLE withheld_usages RENAME TO article_usages")
+            for _ in range(2):
+                imported = json.loads(self.run_archive(root, "import-index").stdout)
+                self.assertEqual(imported["captures"], 2)
+            found = json.loads(self.run_archive(root, "find", "--query", "complete", "--json").stdout)
+            self.assertEqual([item["capture_id"] for item in found], [result["capture_id"]])
+            with closing(sqlite3.connect(shared)) as db:
+                self.assertEqual(db.execute("SELECT relation_id FROM capture_relations").fetchone(), (relation["relation_id"],))
+                self.assertEqual(db.execute("SELECT usage_id FROM article_usages").fetchone(), (usage["usage_id"],))
+                self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            other = root.parent / "separate-archive"
+            other.mkdir()
+            self.assertEqual(json.loads(self.run_archive(other, "find", "--json").stdout), [])
+            self.run_archive(other, "use", "--capture-id", result["capture_id"], "--article-id", "other", ok=False)
+            # A restored archive can contain the exact same public IDs.
+            with closing(sqlite3.connect(legacy)) as source, closing(sqlite3.connect(other / "spotlight.sqlite3")) as clone:
+                source.backup(clone)
+                clone.execute("UPDATE captures SET step='other root step'")
+                clone.execute("UPDATE captures_fts SET step='other root step'")
+                clone.commit()
+            self.assertEqual(json.loads(self.run_archive(other, "import-index").stdout)["captures"], 2)
+            self.assertEqual(len(json.loads(self.run_archive(other, "find", "--query", "other root step", "--json").stdout)), 2)
+            self.assertEqual(json.loads(self.run_archive(root, "find", "--query", "other root step", "--json").stdout), [])
+            self.run_archive(other, "use", "--capture-id", result["capture_id"], "--article-id", "other")
+            with closing(sqlite3.connect(shared)) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM captures").fetchone(), (4,))
+                self.assertEqual(db.execute("SELECT count(*) FROM article_usages WHERE archive_root=?",
+                                            (str(root.resolve()),)).fetchone(), (1,))
+
     def test_rejects_invalid_image_and_symlink_archive(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             base = Path(directory)
             invalid = base / "capture.png"
             invalid.write_text("not a screenshot")
@@ -171,7 +220,7 @@ class ArchiveTest(unittest.TestCase):
             self.assertIn("must not be a symlink", result.stderr)
 
     def test_rejects_sensitive_url_query(self):
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             base = Path(directory)
             image = base / "source.png"
             Image.new("RGB", (8, 8), "white").save(image)

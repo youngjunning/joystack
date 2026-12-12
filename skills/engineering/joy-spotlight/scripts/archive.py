@@ -17,9 +17,9 @@ from uuid import uuid4
 from PIL import Image
 
 
+from spotlight_ledger_client import open_database, private_directory
+
 DEFAULT_ROOT = Path.home() / ".joyally" / "spotlight"
-DATABASE_NAME = "spotlight.sqlite3"
-SCHEMA_VERSION = 1
 FORMATS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
 CAPTURE_STATES = ("before", "choice", "result", "failure")
 RELATION_TYPES = ("before", "after", "choice", "result", "failure", "supports", "variant")
@@ -30,15 +30,6 @@ CAPTURE_COLUMNS = (
     "page_title", "viewport", "capture_group_id", "state", "sequence_index", "what_visible",
     "what_proves", "why_captured", "known_gaps", "suggested_caption", "created_at", "updated_at",
 )
-
-
-def private_directory(path: Path) -> None:
-    if path.is_symlink():
-        raise ValueError(f"archive directory must not be a symlink: {path}")
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if not path.is_dir():
-        raise ValueError(f"archive path is not a directory: {path}")
-    path.chmod(0o700)
 
 
 def slug(value: str) -> str:
@@ -78,128 +69,6 @@ def topics_arg(args: argparse.Namespace) -> list[str]:
 
 def default_state(outcome: str) -> str:
     return {"before": "before", "success": "result", "failure": "failure", "pending": "choice"}[outcome]
-
-
-def database_path(root: Path) -> Path:
-    return root / DATABASE_NAME
-
-
-def create_schema(connection: sqlite3.Connection) -> None:
-    connection.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS ledger_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS captures (
-            capture_id TEXT PRIMARY KEY,
-            record_version INTEGER NOT NULL,
-            captured_at TEXT NOT NULL,
-            archived_at TEXT NOT NULL,
-            project TEXT NOT NULL,
-            task TEXT NOT NULL,
-            step TEXT NOT NULL,
-            environment TEXT NOT NULL,
-            outcome TEXT NOT NULL CHECK (outcome IN ('before', 'success', 'failure', 'pending')),
-            source_url TEXT NOT NULL,
-            note TEXT NOT NULL,
-            privacy TEXT NOT NULL,
-            image_path TEXT NOT NULL UNIQUE,
-            sidecar_path TEXT NOT NULL UNIQUE,
-            width INTEGER NOT NULL,
-            height INTEGER NOT NULL,
-            sha256 TEXT NOT NULL,
-            repository TEXT NOT NULL,
-            branch TEXT NOT NULL,
-            commit_sha TEXT NOT NULL,
-            page_title TEXT NOT NULL,
-            viewport TEXT NOT NULL,
-            capture_group_id TEXT NOT NULL,
-            state TEXT NOT NULL CHECK (state IN ('before', 'choice', 'result', 'failure')),
-            sequence_index INTEGER,
-            what_visible TEXT NOT NULL,
-            what_proves TEXT NOT NULL,
-            why_captured TEXT NOT NULL,
-            known_gaps TEXT NOT NULL,
-            suggested_caption TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS captures_project_time ON captures(project, captured_at DESC);
-        CREATE INDEX IF NOT EXISTS captures_group_sequence
-            ON captures(capture_group_id, sequence_index, captured_at);
-        CREATE TABLE IF NOT EXISTS capture_topics (
-            capture_id TEXT NOT NULL REFERENCES captures(capture_id) ON DELETE CASCADE,
-            topic TEXT NOT NULL,
-            PRIMARY KEY (capture_id, topic)
-        );
-        CREATE INDEX IF NOT EXISTS capture_topics_topic ON capture_topics(topic);
-        CREATE TABLE IF NOT EXISTS capture_relations (
-            relation_id TEXT PRIMARY KEY,
-            source_capture_id TEXT NOT NULL REFERENCES captures(capture_id) ON DELETE CASCADE,
-            target_capture_id TEXT NOT NULL REFERENCES captures(capture_id) ON DELETE CASCADE,
-            relation_type TEXT NOT NULL CHECK (
-                relation_type IN ('before', 'after', 'choice', 'result', 'failure', 'supports', 'variant')
-            ),
-            note TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            UNIQUE (source_capture_id, target_capture_id, relation_type)
-        );
-        CREATE TABLE IF NOT EXISTS article_usages (
-            usage_id TEXT PRIMARY KEY,
-            capture_id TEXT NOT NULL REFERENCES captures(capture_id) ON DELETE CASCADE,
-            article_id TEXT NOT NULL,
-            article_path TEXT NOT NULL,
-            placement TEXT NOT NULL,
-            caption TEXT NOT NULL,
-            note TEXT NOT NULL,
-            used_at TEXT NOT NULL,
-            UNIQUE (capture_id, article_id, placement)
-        );
-        CREATE INDEX IF NOT EXISTS article_usages_article ON article_usages(article_id, used_at DESC);
-        """
-    )
-    try:
-        connection.execute(
-            """CREATE VIRTUAL TABLE IF NOT EXISTS captures_fts USING fts5(
-                capture_id UNINDEXED, project, task, step, environment, note, page_title,
-                what_visible, what_proves, why_captured, known_gaps, suggested_caption,
-                article_topics, tokenize='trigram'
-            )"""
-        )
-        tokenizer = "trigram"
-    except sqlite3.OperationalError:
-        connection.execute(
-            """CREATE VIRTUAL TABLE IF NOT EXISTS captures_fts USING fts5(
-                capture_id UNINDEXED, project, task, step, environment, note, page_title,
-                what_visible, what_proves, why_captured, known_gaps, suggested_caption,
-                article_topics, tokenize='unicode61'
-            )"""
-        )
-        tokenizer = "unicode61"
-    connection.execute(
-        "INSERT OR REPLACE INTO ledger_meta(key, value) VALUES('schema_version', ?)",
-        (str(SCHEMA_VERSION),),
-    )
-    connection.execute(
-        "INSERT OR REPLACE INTO ledger_meta(key, value) VALUES('fts_tokenizer', ?)",
-        (tokenizer,),
-    )
-    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-
-
-def open_database(root: Path) -> sqlite3.Connection:
-    private_directory(root)
-    path = database_path(root)
-    if path.is_symlink():
-        raise ValueError("spotlight database must not be a symlink")
-    connection = sqlite3.connect(path, timeout=5)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA busy_timeout = 5000")
-    connection.execute("PRAGMA journal_mode = WAL")
-    connection.execute("PRAGMA synchronous = FULL")
-    with connection:
-        create_schema(connection)
-    path.chmod(0o600)
-    return connection
 
 
 def legacy_capture_id(root: Path, sidecar: Path) -> str:
@@ -287,21 +156,21 @@ def upsert_capture(connection: sqlite3.Connection, record: dict, sidecar: Path) 
     columns = ", ".join(CAPTURE_COLUMNS)
     placeholders = ", ".join(f":{column}" for column in CAPTURE_COLUMNS)
     connection.execute(
-        f"INSERT INTO captures({columns}) VALUES({placeholders}) "
-        f"ON CONFLICT(capture_id) DO UPDATE SET {assignments}",
+        f"INSERT INTO captures(archive_root,{columns}) VALUES(archive_root(),{placeholders}) "
+        f"ON CONFLICT(archive_root,capture_id) DO UPDATE SET {assignments}",
         values,
     )
-    connection.execute("DELETE FROM capture_topics WHERE capture_id = ?", (record["capture_id"],))
+    connection.execute("DELETE FROM capture_topics WHERE archive_root=archive_root() AND capture_id = ?", (record["capture_id"],))
     connection.executemany(
-        "INSERT INTO capture_topics(capture_id, topic) VALUES(?, ?)",
+        "INSERT INTO capture_topics(archive_root, capture_id, topic) VALUES(archive_root(), ?, ?)",
         ((record["capture_id"], topic) for topic in record["article_topics"]),
     )
-    connection.execute("DELETE FROM captures_fts WHERE capture_id = ?", (record["capture_id"],))
+    connection.execute("DELETE FROM captures_fts WHERE archive_root=archive_root() AND capture_id = ?", (record["capture_id"],))
     connection.execute(
         """INSERT INTO captures_fts(
-            capture_id, project, task, step, environment, note, page_title, what_visible,
+            archive_root, capture_id, project, task, step, environment, note, page_title, what_visible,
             what_proves, why_captured, known_gaps, suggested_caption, article_topics
-        ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ) VALUES(archive_root(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             record["capture_id"], record["project"], record["task"], record["step"],
             record["environment"], record["note"], record["page_title"], record["what_visible"],
@@ -391,7 +260,7 @@ def migrate(args: argparse.Namespace) -> dict:
                 if args.verify and digest(Path(record["image"])) != record["sha256"]:
                     raise ValueError("hash mismatch")
                 exists = connection.execute(
-                    "SELECT 1 FROM captures WHERE capture_id = ? OR sidecar_path = ?",
+                    "SELECT 1 FROM archive_captures WHERE capture_id = ? OR sidecar_path = ?",
                     (record["capture_id"], str(sidecar)),
                 ).fetchone()
                 with connection:
@@ -401,14 +270,14 @@ def migrate(args: argparse.Namespace) -> dict:
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
                 skipped.append({"sidecar": str(sidecar), "error": str(error)})
     finally:
-        total = connection.execute("SELECT COUNT(*) FROM captures").fetchone()[0]
+        total = connection.execute("SELECT COUNT(*) FROM archive_captures").fetchone()[0]
         connection.close()
     return {"inserted": inserted, "updated": updated, "skipped": skipped, "total": total}
 
 
 def record_from_row(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
     topics = [item[0] for item in connection.execute(
-        "SELECT topic FROM capture_topics WHERE capture_id = ? ORDER BY topic", (row["capture_id"],)
+        "SELECT topic FROM capture_topics WHERE archive_root=archive_root() AND capture_id = ? ORDER BY topic", (row["capture_id"],)
     )]
     return {
         "version": row["record_version"], "capture_id": row["capture_id"],
@@ -452,12 +321,12 @@ def find(args: argparse.Namespace) -> list[dict]:
         parameters.append(args.state)
     if args.article_topic:
         clauses.append(
-            "EXISTS (SELECT 1 FROM capture_topics t WHERE t.capture_id = c.capture_id AND lower(t.topic) LIKE lower(?))"
+            "EXISTS (SELECT 1 FROM capture_topics t WHERE t.archive_root=archive_root() AND t.capture_id = c.capture_id AND lower(t.topic) LIKE lower(?))"
         )
         parameters.append(f"%{args.article_topic}%")
     if args.query:
         if len(args.query) >= 3:
-            clauses.append("c.capture_id IN (SELECT capture_id FROM captures_fts WHERE captures_fts MATCH ?)")
+            clauses.append("c.capture_id IN (SELECT capture_id FROM captures_fts WHERE archive_root=archive_root() AND captures_fts MATCH ?)")
             parameters.append('"' + args.query.replace('"', '""') + '"')
         else:
             searchable = (
@@ -469,7 +338,7 @@ def find(args: argparse.Namespace) -> list[dict]:
             parameters.append(f"%{args.query}%")
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
     rows = connection.execute(
-        "SELECT c.* FROM captures c" + where + " ORDER BY c.archived_at DESC LIMIT ?",
+        "SELECT c.* FROM archive_captures c" + where + " ORDER BY c.archived_at DESC LIMIT ?",
         (*parameters, args.limit),
     ).fetchall()
     matches = []
@@ -495,20 +364,20 @@ def relate(args: argparse.Namespace) -> dict:
     try:
         with connection:
             for capture_id in (args.source, args.target):
-                if not connection.execute("SELECT 1 FROM captures WHERE capture_id = ?", (capture_id,)).fetchone():
+                if not connection.execute("SELECT 1 FROM archive_captures WHERE capture_id = ?", (capture_id,)).fetchone():
                     raise ValueError(f"unknown capture id: {capture_id}")
             connection.execute(
                 """INSERT INTO capture_relations(
-                    relation_id, source_capture_id, target_capture_id, relation_type, note, created_at
-                ) VALUES(?, ?, ?, ?, ?, ?)
-                ON CONFLICT(source_capture_id, target_capture_id, relation_type)
+                    archive_root, relation_id, source_capture_id, target_capture_id, relation_type, note, created_at
+                ) VALUES(archive_root(), ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(archive_root, source_capture_id, target_capture_id, relation_type)
                 DO UPDATE SET note=excluded.note""",
                 (relation_id, args.source, args.target, args.relation_type, args.note.strip(), now),
             )
         row = connection.execute(
             """SELECT relation_id, source_capture_id, target_capture_id, relation_type, note, created_at
                FROM capture_relations
-               WHERE source_capture_id = ? AND target_capture_id = ? AND relation_type = ?""",
+               WHERE archive_root=archive_root() AND source_capture_id = ? AND target_capture_id = ? AND relation_type = ?""",
             (args.source, args.target, args.relation_type),
         ).fetchone()
         return dict(row)
@@ -522,13 +391,13 @@ def record_usage(args: argparse.Namespace) -> dict:
     usage_id = uuid4().hex
     try:
         with connection:
-            if not connection.execute("SELECT 1 FROM captures WHERE capture_id = ?", (args.capture_id,)).fetchone():
+            if not connection.execute("SELECT 1 FROM archive_captures WHERE capture_id = ?", (args.capture_id,)).fetchone():
                 raise ValueError(f"unknown capture id: {args.capture_id}")
             connection.execute(
                 """INSERT INTO article_usages(
-                    usage_id, capture_id, article_id, article_path, placement, caption, note, used_at
-                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(capture_id, article_id, placement)
+                    archive_root, usage_id, capture_id, article_id, article_path, placement, caption, note, used_at
+                ) VALUES(archive_root(), ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(archive_root,capture_id, article_id, placement)
                 DO UPDATE SET article_path=excluded.article_path, caption=excluded.caption,
                               note=excluded.note, used_at=excluded.used_at""",
                 (
@@ -538,7 +407,7 @@ def record_usage(args: argparse.Namespace) -> dict:
             )
         row = connection.execute(
             """SELECT usage_id, capture_id, article_id, article_path, placement, caption, note, used_at
-               FROM article_usages WHERE capture_id = ? AND article_id = ? AND placement = ?""",
+               FROM article_usages WHERE archive_root=archive_root() AND capture_id = ? AND article_id = ? AND placement = ?""",
             (args.capture_id, args.article_id, args.placement.strip()),
         ).fetchone()
         return dict(row)
@@ -567,6 +436,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="private archive root")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("import-index", help="Import the existing SQLite index, including relations and article uses")
     add = sub.add_parser("save", help="archive one observed screenshot and index it in SQLite")
     add.add_argument("--input", required=True, type=Path)
     add.add_argument("--project", required=True)
@@ -605,7 +475,14 @@ def main() -> int:
     usage.add_argument("--note", default="")
     args = parser.parse_args()
     try:
-        if args.command == "save":
+        if args.command == "import-index":
+            connection = open_database(args.root.expanduser())
+            try:
+                result = {"captures": connection.execute("SELECT count(*) FROM archive_captures").fetchone()[0],
+                          "index": connection.execute("PRAGMA database_list").fetchone()[2]}
+            finally:
+                connection.close()
+        elif args.command == "save":
             if not all((args.project.strip(), args.task.strip(), args.step.strip())):
                 raise ValueError("project, task, and step must be nonempty")
             result = save(args)

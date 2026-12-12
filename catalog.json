@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "宿主中立的工程工作流与显式长期学习底座；协调理解、构建、验证与交付，并按明确学习请求维护教学工作区"
+    "summary": "协调工程工作流，统一管理 SQLite 工程与截图索引台账，并按明确学习请求维护教学工作区"
   },
   {
     "name": "joy-token",
@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "盘点与续接工作树、维护 SQLite 台账与交付关联、核验人工创建计划和安全关闭"
+    "summary": "盘点与续接工作树、在主栈台账登记用途与交付关联、核验人工创建计划和安全关闭"
   },
   {
     "name": "joy-continue",

@@ -1,7 +1,7 @@
 ---
 name: joy-worktree
 license: MIT
-description: 盘点、查找、登记、续接和安全关闭 Git 工作树。管理共享 SQLite 台账、交付关联和经人工确认的隔离计划。 Inspect Git worktrees, track tasks and delivery links, plan isolation, and verify safe cleanup.
+description: 盘点、查找、登记、续接和安全关闭 Git 工作树。通过主栈 SQLite 台账登记用途、交付关联和经人工确认的隔离计划。 Inspect Git worktrees, track tasks and delivery links, plan isolation, and verify safe cleanup.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -13,7 +13,7 @@ metadata:
 
 ## 查找与交接
 
-从本 Skill 的实际目录运行 [工作树 CLI](scripts/worktrees.py)。已有目录时只查看指定目录；已知仓库时限定盘点范围。人也可以使用[本机网页](scripts/worktree_web.py)维护同一台账。
+从本 Skill 的实际目录运行 [工作树 CLI](scripts/worktrees.py)。需要同时安装 `joy-stack`。宿主分别挂载两者时，通过 `JOYSTACK_CORE_SKILL_DIR` 指向已发现的核心目录。已有目录时只查看指定目录；已知仓库时限定盘点范围。人也可以使用[本机网页](scripts/worktree_web.py)维护同一台账。
 
 ```sh
 python3 "$SKILL_DIR/scripts/worktrees.py" show --path "$WORKTREE" --json

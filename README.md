@@ -87,7 +87,7 @@ Modules are discovered and loaded by Skill name from the current host, without r
 
 ### Testing work
 
-Joyally Skills is a source of candidates. Govern [evaluates candidates](skills/engineering/joy-govern/references/skill-promotion.md) during reuse and maintenance. Spotlight retains its existing private archive and SQLite ledger.
+Joyally Skills is a source of candidates. Govern [evaluates candidates](skills/engineering/joy-govern/references/skill-promotion.md) during reuse and maintenance. Spotlight keeps images in the private archive. Its searchable index shares the JoyStack SQLite ledger with worktrees and delivery links.
 
 joy-test owns testing strategy, test-first development, safe affected test selection, unit/integration/contract tests and critical E2E journeys, Web/API/accessibility environments, property/fuzz/mutation tests, AI/Agent evals and test quality. Select only the branches justified by current risk. joy-build owns product implementation, joy-verify aggregates delivery evidence, and joy-loop retains the same review loop. If joy-test is missing, use available tools only for claims they can prove, report uncovered required test gates, and never auto-install it or treat a passing build as passing tests.
 
@@ -108,7 +108,7 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 
 ## Worktree management
 
-`joy-worktree` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library.
+`joy-worktree` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library. Install the core `joy-stack` together with each ledger client. Run `python3 skills/engineering/joy-stack/scripts/ledger.py status` for a read-only summary, or append `--json` for an agent.
 
 Work in the current checkout by default. A dirty or diverged checkout, a large task, or an expected PR does not justify a new directory. Propose a new worktree only when a person currently asks for a new one, or when the current checkout is demonstrably unsafe and no existing worktree is reusable. An agent-proposed plan must record the complete existing-worktree review and at least one concrete in-place approach that was checked and rejected; a project isolation rule proves the need for separation, not the need to create another directory. Then show the repository, path, branch, baseline, and reason to a person, and create it only after that person explicitly confirms the plan. After verification, promptly tell the user the result.
 

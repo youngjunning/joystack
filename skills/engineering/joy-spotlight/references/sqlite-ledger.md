@@ -1,6 +1,8 @@
 # SQLite screenshot ledger
 
-`~/.joyally/spotlight/spotlight.sqlite3` is the authoritative searchable ledger. Each archived image keeps a same-name JSON sidecar as a portable manifest and recovery source. Neither the database nor the sidecars are publication-ready assets.
+JoyStack stores this index in `~/.joystack/state/worktrees.sqlite3` alongside worktrees and delivery links. Images and sidecars stay under the private archive root.
+
+Upgrade all writers before cutover. Run `python3 scripts/archive.py import-index` to import the old `spotlight.sqlite3` in the selected archive root. The transaction preserves IDs, topics, relations, article usages and searchable text. Subsequent archive operations use the shared file. The old database is retained as a cutover backup. Each archive root has its own search scope inside the shared file. Each archived image keeps a same-name JSON sidecar as a portable manifest and recovery source. Neither the database nor the sidecars are publication-ready assets.
 
 ## Capture context
 
@@ -53,4 +55,4 @@ python3 scripts/archive.py use --capture-id CAPTURE_ID --article-id ARTICLE_ID -
 
 ## Privacy and recovery
 
-The archive root is owner-only; images, sidecars, and the SQLite database are owner-readable. URL query strings and fragments remain forbidden. JSON sidecars are the recovery input if the database is lost: rerun `migrate --verify` to rebuild the searchable ledger. The database does not store raw OCR text.
+The archive root is owner-only; images, sidecars, and the SQLite database are owner-readable. URL query strings and fragments remain forbidden. Keep a private SQLite backup of the shared ledger for full recovery, including relationships and article usages. Use `migrate --verify` to rebuild capture records from sidecars. The database does not store raw OCR text.
