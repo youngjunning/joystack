@@ -32,7 +32,7 @@ Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmati
 - 指定非默认 `--root` 时须同时传 `--root-reason`，写明项目或用户的具体位置要求；脚本在创建前拒绝缺少原因的覆盖，并把原因记入计划与台账。
 - 宿主目录保留宿主路径。已有散落目录先只读盘点，确认用途后登记；不批量搬家，不从名字、提交时间或相似 diff 推断归属。
 - 项目内位置须已被 Git 忽略；脚本检查，不自动修改或提交 `.gitignore`。Git metadata 目录不作为工作目录。
-- 任务台账在 `~/.joystack/state/worktrees.json`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
+- 任务台账在 `~/.joystack/state/worktrees.sqlite3`，显式扫描快照在 `~/.joystack/state/worktree-inventory.json`；统一根目录与安装边界见 JoyStack 全局目录（按技能名发现 `joy-stack`，再从其实际目录读取 `references/global-home.md`）。只存本机必要信息，不放进项目源码、附件或公开 Git，不记录凭据、完整会话或敏感业务正文。
 
 ## 原生脚本
 
@@ -40,7 +40,9 @@ Agent 自建目录统一走本页 `create --apply --human-confirmed --confirmati
 
 受限平台必须由调用层提供 `JOYSTACK_WORKSPACE` 或全局 `--workspace`：检查 cwd、目录/台账/锁文件与 Git common-dir 的真实路径在边界内，覆盖参数和符号链接也要检查。边界不改默认家目录；不兼容时报告缺项，不能静默换位置。原生 Git 执行仍由平台沙箱和权限控制，这些校验不构成安全沙箱。
 
-用户要求初始化时执行 `python3 "$SKILL_DIR/scripts/worktrees.py" init`，幂等创建全局目录并保留已有台账。普通盘点、创建计划不执行 init。
+执行 `python3 "$SKILL_DIR/scripts/worktrees.py" init` 初始化 SQLite 台账。已有 JSON 台账在首次初始化或成功写入时迁移，迁移前的只读盘点仍能读取旧记录。升级所有写入端后，确认返回的数据库路径、记录数和关联。默认库的 `repositories`、`worktrees`、`delivery_links` 表支持只读 SQL 查询；变更通过 CLI 或网页执行。Git 实况和清理门禁仍通过 CLI 核对。
+
+首次迁移在同一生命周期锁下验证记录、备份、生成并回读新库。旧文件的原始字节保留为 `worktrees.json.pre-sqlite`。为兼容直接读取 JSON 的桌面客户端，原路径原子生成只读视图，仅含仓库和任务展示字段。旧版 CLI 拒绝写入该视图，新版显式传入 `--index .../worktrees.json` 会定位同目录的 SQLite 库。视图写入失败时，运行 `init` 从当前数据库重新生成。其他自定义文件名原地转换，保留同名加 `.pre-sqlite` 的备份。重复初始化保留当前状态。迁移备份只覆盖切换时点，后续恢复应使用 SQLite 备份。常规查询和创建计划不初始化目录。
 
 ### 本地网页台账
 

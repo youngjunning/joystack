@@ -9,7 +9,7 @@ JoyStack 持久运行数据默认放在当前运行环境解析出的用户家�
 ```text
 ~/.joystack/
 └── state/
-    ├── worktrees.json           # 任务用途、会话、状态、目标和保留条件
+    ├── worktrees.sqlite3        # 任务用途、会话、状态、目标和保留条件
     └── worktrees.json.lock      # 并发写入锁，不表示任务仍在运行
 
 $CODEX_HOME/worktrees/            # 未配置 CODEX_HOME 时是 ~/.codex/worktrees/

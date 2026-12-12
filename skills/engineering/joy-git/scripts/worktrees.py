@@ -9,11 +9,14 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import uuid
 from urllib.parse import urlsplit
+
+import worktree_store
 
 STATES = ("active", "review", "merge", "verify", "paused", "done")
 ADMISSION_TYPES = ("explicit-requirement", "project-required-isolation", "task-path-overlap",
@@ -164,12 +167,69 @@ def empty_index():
     return {"version": 1, "repositories": {}, "worktrees": {}}
 
 
-def load_index(path):
+def legacy_path(path):
+    if path.name == "worktrees.sqlite3":
+        return checked_path(path.with_name("worktrees.json"), "legacy task index")
+    return None
+
+
+def index_lock(path):
+    return checked_path(str(legacy_path(path) or path) + ".lock", "task index lock")
+
+
+def check_sidecars(path):
+    for suffix in ("-journal", "-wal", "-shm"):
+        checked_path(str(path) + suffix, "SQLite sidecar")
+
+
+def migration_source(legacy):
+    raw = legacy.read_bytes()
+    obj = json.loads(raw)
+    if isinstance(obj, dict) and obj.get("sqlite_ledger") == "worktrees.sqlite3":
+        return None, None
+    return hashlib.sha256(raw).hexdigest(), obj
+
+
+def backup_path(path):
+    backup = checked_path(str(path) + ".pre-sqlite", "legacy task index backup")
+    if backup.exists() and backup.read_bytes() != path.read_bytes():
+        raise Error(f"Different pre-migration backup exists: {backup}")
+    return backup
+
+
+def desktop_projection(data):
+    # Existing desktop readers decode version 1 and these fields directly.
+    # Omitting repository.id prevents the legacy CLI from accepting this export.
+    repos = {key: {"common_dir": repo["common_dir"]} for key, repo in data["repositories"].items()}
+    fields = ("task", "session", "reason", "state", "target", "keep_reason", "cleanup_when")
+    rows = {path: {k: entry[k] for k in fields if k in entry} for path, entry in data["worktrees"].items()}
+    return {"sqlite_ledger": "worktrees.sqlite3", "version": 1 if repos else 0,
+            "repositories": repos, "worktrees": rows}
+
+
+def load_index(path, *, writable=False):
     checked_path(path, "task index")
-    if not path.exists():
-        return empty_index()
+    check_sidecars(path)
+    legacy = legacy_path(path)
     try:
-        data = json.loads(path.read_text())
+        if path.exists() and worktree_store.is_database(path):
+            digest = migration_source(legacy)[0] if legacy and legacy.exists() else None
+            data = worktree_store.read(path, digest, writable=writable)
+        elif path.exists():
+            if legacy is not None:
+                raise ValueError("expected a SQLite database")
+            data = json.loads(path.read_bytes())
+        elif legacy and legacy.exists():
+            _, data = migration_source(legacy)
+            if data is None:
+                # The writer publishes the database before replacing the old JSON.
+                if not path.exists():
+                    raise ValueError("migrated database is missing; restore the SQLite ledger")
+                data = worktree_store.read(path, None, writable=writable)
+        else:
+            if checked_path(str(legacy or path) + ".pre-sqlite", "legacy task index backup").exists():
+                raise ValueError("migrated database is missing; restore the SQLite ledger")
+            return empty_index()
         if (data.get("version") != 1 or not isinstance(data.get("repositories"), dict)
                 or not isinstance(data.get("worktrees"), dict)):
             raise ValueError("unsupported index schema")
@@ -250,7 +310,7 @@ def load_index(path):
                 raise ValueError("invalid worktree conflict_paths")
             validate_delivery_links(entry.get("delivery_links", []), ValueError)
         return data
-    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (sqlite3.Error, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise Error(f"Invalid index {path}: {exc}; preserve it and repair explicitly") from exc
 
 
@@ -258,9 +318,9 @@ def load_index(path):
 def locked_index(path):
     # All writers serialize read-modify-write; reports never create an index/lock.
     checked_path(path, "task index")
-    checked_path(str(path) + ".lock", "task index lock")
+    lock_path = index_lock(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with open(str(path) + ".lock", "a+b") as lock:
+    with open(lock_path, "a+b") as lock:
         if os.name == "nt":
             import msvcrt
             lock.seek(0)
@@ -272,13 +332,50 @@ def locked_index(path):
             import fcntl
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         try:
-            yield load_index(path)
+            legacy = legacy_path(path)
+            data = load_index(path, writable=True)
+            if legacy and legacy.exists():
+                if migration_source(legacy)[1] is not None:
+                    backup_path(legacy)
+            elif path.exists() and not worktree_store.is_database(path):
+                backup_path(path)
+            yield data
+            if legacy and path.exists():
+                try:
+                    projection = desktop_projection(data)
+                    if not legacy.exists() or json.loads(legacy.read_bytes()) != projection:
+                        save_json(legacy, projection)
+                except (OSError, ValueError) as exc:
+                    raise Error(f"SQLite ledger saved; desktop view refresh failed: {exc}. Retry init") from exc
         finally:
             if os.name == "nt":
                 lock.seek(0)
                 msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
             else:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def save_index(path, data):
+    """Caller holds the same lifecycle lock as legacy writers."""
+    check_sidecars(path)
+    initialize = not path.exists() or not worktree_store.is_database(path)
+    legacy = legacy_path(path)
+    digest = None
+    source = legacy or path
+    new_backup = None
+    if initialize and source.exists():
+        if legacy:
+            digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
+        backup = backup_path(source)
+        if not backup.exists():
+            os.link(source, backup)
+            new_backup = backup
+    try:
+        worktree_store.write(path, data, initialize=initialize, legacy_digest=digest)
+    except Exception:
+        if new_backup and source.samefile(new_backup) and not (path.exists() and worktree_store.is_database(path)):
+            new_backup.unlink()
+        raise
 
 
 def save_json(path, data):
@@ -726,7 +823,7 @@ def create(args, index):
             # Pin the base actually used, even if a ref moves while creation runs.
             args.base = base
             entry = remember(data, repo, row, args, created=True)
-            save_json(index, data)
+            save_index(index, data)
         except Exception as exc:
             raise Error(f"Worktree created at {path}, but registration failed: {exc}. "
                         "Inspect, then register; do not recreate") from exc
@@ -802,7 +899,7 @@ def mutate(args, index):
                         result.get("delivery_links", []), args.delivery_link,
                         args.remove_delivery_link)
                 result["updated_at"] = now()
-        save_json(index, data)
+        save_index(index, data)
         return result
 
 
@@ -1068,7 +1165,7 @@ def closeout(args, index):
                 or any(item["path"] == path for item in worktrees(repo["common_dir"])):
             raise Error("Git removal did not fully clear the path; preserve the task record")
         del data["worktrees"][path]
-        save_json(index, data)
+        save_index(index, data)
         return {**result, "cleanup": "closed", "blockers": [], "applied": True,
                 "record_forgotten": True}
 
@@ -1083,7 +1180,7 @@ def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--workspace", default=preliminary.workspace,
                      help="Platform-approved path boundary; does not change the environment's home directory")
-    cli.add_argument("--index", default=str(home / "state/worktrees.json"))
+    cli.add_argument("--index", default=str(home / "state/worktrees.sqlite3"))
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("init", help="Initialize the JoyStack global worktrees/state directories; preserves existing records")
     for name in ("list", "cleanup-plan", "scan"):
@@ -1096,7 +1193,7 @@ def parser():
         command.add_argument("--review-days", type=int, default=7, help="Record-age review reminder, never a deletion deadline")
         if name == "scan":
             command.add_argument("--output", default=str(home / "state/worktree-inventory.json"),
-                                 help="Local JSON snapshot path; task records remain in worktrees.json")
+                                 help="Local JSON snapshot path; task records remain in SQLite")
     command = sub.add_parser("close", help="Preview or safely remove one registered, adopted worktree; retain its branch")
     command.add_argument("--path", required=True)
     command.add_argument("--apply", action="store_true")
@@ -1173,6 +1270,10 @@ def main():
         if WORKSPACE is not None:
             checked_path(Path.cwd(), "current working directory")
         index = checked_path(args.index, "task index")
+        lower_path = index.with_name(index.name.lower())
+        if index.name.casefold() in ("worktrees.json", "worktrees.sqlite3") and (
+                index == lower_path or not index.exists() or (lower_path.exists() and index.samefile(lower_path))):
+            index = checked_path(index.with_name("worktrees.sqlite3"), "task index")
         checked_path(global_home(), "JoyStack home")
         if args.command == "init":
             home = checked_path(global_home(), "JoyStack home")
@@ -1180,8 +1281,8 @@ def main():
             home.mkdir(mode=0o700, parents=True, exist_ok=True)
             with locked_index(index) as data:
                 root.mkdir(mode=0o700, parents=True, exist_ok=True)
-                if not index.exists():
-                    save_json(index, data)
+                if not index.exists() or not worktree_store.is_database(index):
+                    save_index(index, data)
             print(json.dumps({"home": str(home), "worktree_root": str(root),
                               "index": str(index), "records": len(data["worktrees"])}))
             return 0
@@ -1204,6 +1305,24 @@ def main():
                 filter_inventory(result, args.search, args.state)
             if args.command == "scan":
                 output = checked_path(args.output, "inventory snapshot")
+                reserved = {index, legacy_path(index), index_lock(index),
+                            *(Path(str(index) + suffix) for suffix in ("-journal", "-wal", "-shm", ".pre-sqlite"))}
+                if legacy_path(index):
+                    reserved.add(checked_path(str(legacy_path(index)) + ".pre-sqlite", "legacy task index backup"))
+                if any(storage is not None and (
+                        str(output).casefold() == str(storage).casefold()
+                        or (output.exists() and storage.exists() and output.samefile(storage)))
+                       for storage in reserved):
+                    raise Error("Inventory snapshot must be separate from the task ledger and its storage files")
+                if output.exists():
+                    if worktree_store.is_database(output):
+                        raise Error("Cannot overwrite a database with an inventory snapshot")
+                    try:
+                        old = json.loads(output.read_bytes())
+                    except ValueError:
+                        old = None
+                    if isinstance(old, dict) and isinstance(old.get("worktrees"), dict):
+                        raise Error("Cannot overwrite a task ledger or its desktop view with an inventory snapshot")
                 output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 save_json(output, {"version": 1, **result})
                 result["snapshot_path"] = str(output)
@@ -1231,7 +1350,7 @@ def main():
         result = create(args, index) if args.command == "create" else mutate(args, index)
         print(json.dumps(result, indent=2, ensure_ascii=True))
         return 0
-    except (Error, OSError, subprocess.TimeoutExpired) as exc:
+    except (Error, OSError, ValueError, sqlite3.Error, subprocess.TimeoutExpired) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

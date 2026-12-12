@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -25,7 +26,7 @@ class WorktreeTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="joy-git-test-", dir=temporary_root)
         self.root = Path(self.temporary.name).resolve()
         self.repo = self.root / "repo"
-        self.index = self.root / "state" / "index.json"
+        self.index = self.root / "state" / "index.sqlite3"
         self.env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
                     "GIT_TERMINAL_PROMPT": "0", "JOYSTACK_HOME": str(self.root / ".joystack"),
                     "CODEX_HOME": str(self.root / ".codex"),
@@ -407,9 +408,9 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("--reason must not be empty", result.stderr)
         path = self.native()
         self.register(path)
-        data = json.loads(self.index.read_text())
+        data = worktrees.load_index(self.index)
         del data["worktrees"][str(path)]["reason"]
-        self.index.write_text(json.dumps(data))
+        worktrees.save_index(self.index, data)
         row = self.row(path)
         self.assertIsNone(row["reason"])
         self.assertEqual(row["task"], "Fix search")
@@ -533,7 +534,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertTrue(result["applied"])
         self.assertTrue(result["branch_retained"])
         self.assertFalse(path.exists())
-        self.assertNotIn(str(path), json.loads(self.index.read_text())["worktrees"])
+        self.assertNotIn(str(path), worktrees.load_index(self.index)["worktrees"])
         self.assertEqual(self.run_git(self.repo, "show-ref", "--verify", "refs/heads/feature") != "", True)
 
     def test_close_rejects_retention_dirty_and_occupied_worktrees(self):
@@ -646,9 +647,9 @@ class WorktreeTests(unittest.TestCase):
     def test_old_record_only_requests_review(self):
         path = self.native()
         self.register(path)
-        data = json.loads(self.index.read_text())
+        data = worktrees.load_index(self.index)
         data["worktrees"][str(path)]["updated_at"] = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat()
-        self.index.write_text(json.dumps(data))
+        worktrees.save_index(self.index, data)
         row = self.row(path)
         self.assertTrue(row["review_due"])
         self.assertEqual(row["cleanup"], "blocked")
@@ -726,7 +727,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(self.rows("--search", "LEDGER-BRANCH"), [row])
         result = self.cli("forget", "--path", path)
         self.assertFalse(result["worktree_deleted"])
-        self.assertFalse(json.loads(self.index.read_text())["worktrees"])
+        self.assertFalse(worktrees.load_index(self.index)["worktrees"])
 
     def test_missing_but_git_registered_path_is_not_forgotten(self):
         path = self.native()
@@ -741,14 +742,14 @@ class WorktreeTests(unittest.TestCase):
         path = self.native()
         entry = self.register(path)
         self.run_git(self.repo, "worktree", "remove", str(path))
-        data = json.loads(self.index.read_text())
+        data = worktrees.load_index(self.index)
         data["repositories"][entry["repository_id"]]["common_dir"] = str(self.root / "moved-repository" / ".git")
-        self.index.write_text(json.dumps(data))
+        worktrees.save_index(self.index, data)
         denied = self.cli("forget", "--path", path, ok=False)
         self.assertIn("--replacement-repo", denied.stderr)
         result = self.cli("forget", "--path", path, "--replacement-repo", self.repo)
         self.assertTrue(result["old_common_dir_missing"])
-        saved = json.loads(self.index.read_text())
+        saved = worktrees.load_index(self.index)
         self.assertFalse(saved["worktrees"])
         self.assertNotIn(entry["repository_id"], saved["repositories"])
 
@@ -756,9 +757,9 @@ class WorktreeTests(unittest.TestCase):
         path = self.native()
         entry = self.register(path)
         path.rename(self.root / "moved-worktree")
-        data = json.loads(self.index.read_text())
+        data = worktrees.load_index(self.index)
         data["repositories"][entry["repository_id"]]["common_dir"] = str(self.root / "old-repository" / ".git")
-        self.index.write_text(json.dumps(data))
+        worktrees.save_index(self.index, data)
         denied = self.cli("forget", "--path", path, "--replacement-repo", self.repo, ok=False)
         self.assertIn("Git still registers it", denied.stderr)
 
@@ -770,6 +771,92 @@ class WorktreeTests(unittest.TestCase):
         self.assertEqual(self.index.read_text(), "corrupt original")
         self.cli(*self.confirmed_create_args(), "--apply", ok=False)
         self.assertFalse((self.root / "managed").exists())
+
+    def test_legacy_migration_preserves_records_links_and_retries(self):
+        path = self.native()
+        self.register(path)
+        self.cli("update", "--path", path, "--delivery-link", self.delivery_link())
+        expected = worktrees.load_index(self.index)
+        source = self.index.with_name("worktrees.json")
+        db = source.with_suffix(".sqlite3")
+        original = json.dumps(expected).encode()
+        source.write_bytes(original)
+        self.index = source  # old --index and the new default select the same database
+        self.assertEqual(self.row(path)["record"], expected["worktrees"][str(path)])
+        self.assertFalse(db.exists())
+        self.assertEqual(self.cli("init")["index"], str(db))
+        self.assertEqual(worktrees.load_index(db), expected)
+        self.assertEqual(Path(str(source) + ".pre-sqlite").read_bytes(), original)
+        self.assertEqual(self.cli("init")["records"], 1)
+        with sqlite3.connect(db) as sql:
+            self.assertEqual(sql.execute("SELECT id,status FROM delivery_links").fetchall(), [("CR-42","open")])
+            self.assertEqual(sql.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+        self.cli("update", "--path", path, "--state", "review")
+        self.assertEqual(worktrees.load_index(db)["worktrees"][str(path)]["state"], "review")
+        desktop = json.loads(source.read_bytes())
+        self.assertEqual(desktop["version"], 1)
+        self.assertEqual(desktop["worktrees"][str(path)]["state"], "review")
+        self.assertNotIn("id", next(iter(desktop["repositories"].values())))
+        alias = self.root / "ledger-alias"
+        os.link(db, alias)
+        for target in (source, db, alias, db.with_name(db.name.upper()), Path(str(source) + ".pre-sqlite")):
+            self.cli("scan", "--repo", self.repo, "--output", target, ok=False)
+        db.unlink()
+        self.assertIn("missing", self.cli("init", ok=False).stderr)
+        self.assertFalse(db.exists())
+
+    def test_custom_json_index_migrates_in_place(self):
+        self.index = self.root / "custom-ledger"
+        source = json.dumps(worktrees.empty_index()).encode()
+        self.index.write_bytes(source)
+        self.cli("init")
+        self.assertEqual(self.index.read_bytes()[:16], b"SQLite format 3\x00")
+        self.assertEqual(Path(str(self.index) + ".pre-sqlite").read_bytes(), source)
+        self.index.unlink()
+        self.assertIn("missing", self.cli("init", ok=False).stderr)
+
+    def test_default_migration_stops_before_conflicting_backup_and_fences_old_writers(self):
+        self.index = self.root / "worktrees.sqlite3"
+        legacy = self.index.with_suffix(".json")
+        legacy.write_text(json.dumps(worktrees.empty_index()))
+        backup = Path(str(legacy) + ".pre-sqlite")
+        backup.write_text("different original")
+        self.assertIn("backup", self.cli("init", ok=False).stderr)
+        self.assertFalse(self.index.exists())
+        legacy.unlink()
+        backup.unlink()
+        self.cli("init")
+        self.assertNotEqual(json.loads(legacy.read_bytes())["version"], 1)
+
+    def test_failed_command_does_not_freeze_legacy_ledger(self):
+        self.index = self.root / "worktrees.sqlite3"
+        legacy = self.index.with_suffix(".json")
+        original = worktrees.empty_index()
+        legacy.write_text(json.dumps(original))
+        self.cli("update", "--path", self.root / "absent", "--state", "review", ok=False)
+        self.assertFalse(self.index.exists())
+        self.assertFalse(Path(str(legacy) + ".pre-sqlite").exists())
+        repo = worktrees.repository(self.repo)
+        original["repositories"][repo["id"]] = repo
+        legacy.write_text(json.dumps(original))
+        self.cli("init")
+        self.assertEqual(worktrees.load_index(self.index), original)
+
+    def test_writer_recovers_interrupted_sqlite_transaction(self):
+        self.cli("init")
+        script = """
+import os, sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("PRAGMA cache_size=2")
+db.execute("BEGIN IMMEDIATE")
+for i in range(64):
+    db.execute("INSERT INTO repositories VALUES (?,?)", (str(i), 'x' * 8192))
+os._exit(0)
+"""
+        subprocess.run([sys.executable, "-c", script, str(self.index)], check=True)
+        self.assertTrue(Path(str(self.index) + "-journal").exists())
+        self.assertEqual(self.cli("init")["records"], 0)
+        self.assertEqual(worktrees.load_index(self.index), worktrees.empty_index())
 
     def test_same_named_repositories_have_distinct_destination_roots(self):
         other = self.root / "another" / "repo"
@@ -813,7 +900,7 @@ class WorktreeTests(unittest.TestCase):
         paths = [self.native("one"), self.native("two")]
         with ThreadPoolExecutor(max_workers=2) as pool:
             list(pool.map(self.register, paths))
-        data = json.loads(self.index.read_text())
+        data = worktrees.load_index(self.index)
         self.assertEqual(set(data["worktrees"]), {str(p) for p in paths})
 
     def test_known_repository_inventory_works_outside_git(self):
@@ -827,7 +914,7 @@ class WorktreeTests(unittest.TestCase):
 
     def test_git_creation_survives_index_save_failure(self):
         args = worktrees.parser().parse_args(self.confirmed_create_args() + ["--apply"])
-        with patch.dict(os.environ, self.env), patch.object(worktrees, "save_json", side_effect=OSError("disk full")):
+        with patch.dict(os.environ, self.env), patch.object(worktrees, "save_index", side_effect=OSError("disk full")):
             with self.assertRaisesRegex(worktrees.Error, "Worktree created.*registration failed"):
                 worktrees.create(args, self.index)
         self.assertEqual(len(worktrees.worktrees(self.repo)), 2)
@@ -891,7 +978,7 @@ class WorktreeTests(unittest.TestCase):
     def test_global_defaults_share_joystack_home(self):
         with patch.dict(os.environ, {"JOYSTACK_HOME": str(self.root / ".joystack"), "XDG_STATE_HOME": str(self.root / "unused")}):
             args = worktrees.parser().parse_args(self.create_args())
-        self.assertEqual(Path(args.index), self.root / ".joystack/state/worktrees.json")
+        self.assertEqual(Path(args.index), self.root / ".joystack/state/worktrees.sqlite3")
         values = self.create_args()
         root_flag = values.index("--root")
         del values[root_flag:root_flag + 2]
@@ -925,10 +1012,10 @@ class WorktreeTests(unittest.TestCase):
         planned = run(*args)
         self.assertFalse(home.exists())
         initialized = run("init")
-        self.assertEqual(initialized["index"], str(home / "state/worktrees.json"))
+        self.assertEqual(initialized["index"], str(home / "state/worktrees.sqlite3"))
         created = run(*self.confirm_args(args, planned), "--apply")
         self.assertTrue(Path(created["path"]).is_relative_to(self.root / ".codex/worktrees"))
-        self.assertEqual(len(json.loads((home / "state/worktrees.json").read_text())["worktrees"]), 1)
+        self.assertEqual(len(worktrees.load_index(home / "state/worktrees.sqlite3")["worktrees"]), 1)
         self.assertFalse(self.index.exists())
 
     def test_failed_add_does_not_claim_an_external_worktree_at_destination(self):
@@ -995,7 +1082,7 @@ class WorktreeTests(unittest.TestCase):
         with patch.dict(os.environ, environment), patch.object(sys, "argv", [str(SCRIPT)]):
             args = worktrees.parser().parse_args(["init"])
             self.assertEqual(worktrees.global_home(), self.root / "environment-home/.joystack")
-            self.assertEqual(Path(args.index), self.root / "environment-home/.joystack/state/worktrees.json")
+            self.assertEqual(Path(args.index), self.root / "environment-home/.joystack/state/worktrees.sqlite3")
             self.assertNotEqual(worktrees.global_home(), self.root / ".joystack")
 
     def test_restricted_workspace_does_not_silently_relocate_external_home(self):
