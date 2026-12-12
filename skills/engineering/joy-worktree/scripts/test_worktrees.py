@@ -103,12 +103,24 @@ class WorktreeTests(unittest.TestCase):
                                 **{"admission-evidence": "The project rule requires an isolated checkout",
                                    "in-place-blocker": "The current checkout is occupied by an incompatible active task",
                                    **overrides})
-        alternative = json.dumps({
-            "kind": "current-checkout-task-branch",
-            "observed": "The current checkout contains an active task on its working branch",
-            "failure_reason": "Switching or branching here would disturb the active task state",
-        })
-        args.extend(("--in-place-alternative", alternative))
+        alternatives = {
+            "explicit-path-staging": (
+                "The task and active work both modify the same inseparable repository paths",
+                "Path or hunk staging cannot keep the two independently verifiable"),
+            "current-checkout-task-branch": (
+                "The current checkout contains an active task on its working branch",
+                "Switching or branching here would disturb the active task state"),
+            "patch-transfer": (
+                "The active task has coupled staged and unstaged edits without a stable patch boundary",
+                "Transferring a patch would omit or duplicate required task state"),
+            "wait-for-current-checkout": (
+                "The requested task must proceed before the active checkout can be released",
+                "Waiting would miss the explicit delivery window for this task"),
+        }
+        for kind, (observed, failure_reason) in alternatives.items():
+            alternative = json.dumps({"kind": kind, "observed": observed,
+                                      "failure_reason": failure_reason})
+            args.extend(("--in-place-alternative", alternative))
         for disposition in dispositions:
             args.extend(("--worktree-disposition", json.dumps(disposition)))
         return args
@@ -190,6 +202,10 @@ class WorktreeTests(unittest.TestCase):
         self.assertTrue(plan["inventory_snapshot"][0]["primary"])
         self.assertEqual(plan["worktree_dispositions"], [])
         self.assertEqual(plan["in_place_alternatives"], [])
+        self.assertEqual(plan["handback_preflight"]["primary_checkout"], str(self.repo))
+        self.assertEqual(plan["handback_preflight"]["primary_target_relation"], "same")
+        self.assertEqual(plan["handback_preflight"]["expected_route"],
+                         "adopt-task-then-fast-forward-primary")
         self.assertEqual(Path(plan["path"]).parent.name,
                          "repo-" + worktrees.repository(self.repo)["id"])
 
@@ -226,6 +242,17 @@ class WorktreeTests(unittest.TestCase):
         self.assertFalse(Path(plan["path"]).parent.exists())
         self.assertFalse(self.index.exists())
         self.assertEqual(len(worktrees.worktrees(self.repo)), 1)
+
+    def test_create_apply_rejects_worktree_state_drift_after_preview(self):
+        linked = self.native(name="existing-task")
+        disposition = {"path": str(linked), "status": "not-reusable",
+                       "observed": "The linked checkout belongs to another active task and branch"}
+        args = self.derived_create_args(dispositions=(disposition,))
+        plan = self.cli(*args)
+        (linked / "new-local-state.txt").write_text("changed after review\n")
+        denied = self.cli(*self.confirm_args(args, plan), "--apply", ok=False)
+        self.assertIn("plan changed", denied.stderr.lower())
+        self.assertFalse(Path(plan["path"]).parent.exists())
 
     def test_agent_plan_rejects_inventory_drift_after_preview(self):
         args = self.derived_create_args()
@@ -431,6 +458,14 @@ class WorktreeTests(unittest.TestCase):
             result = self.cli(*stripped, ok=False)
             self.assertRegex(result.stderr, r"requires|concrete observed fact")
         self.assertFalse(self.index.exists())
+
+    def test_agent_creation_requires_every_reuse_path_to_be_checked(self):
+        args = self.derived_create_args()
+        index = args.index("--in-place-alternative")
+        del args[index:index + 2]
+        denied = self.cli(*args, ok=False)
+        self.assertIn("every reuse path", denied.stderr)
+        self.assertIn("explicit-path-staging", denied.stderr)
 
     def test_in_place_alternatives_must_be_distinct(self):
         args = self.derived_create_args()
@@ -645,13 +680,99 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("in-progress Git operation", denied.stderr)
         self.assertIn("primary-checkout-git-operation-in-progress", self.row(path)["cleanup_blockers"])
 
-    def test_done_rejects_dirty_primary_checkout(self):
+    def test_done_allows_unrelated_dirty_primary_checkout(self):
         path = self.native()
         self.register(path)
-        (self.repo / "file.txt").write_text("local override\n")
-        denied = self.cli("update", "--path", path, "--state", "done", ok=False)
-        self.assertIn("uncommitted or untracked changes", denied.stderr)
-        self.assertIn("primary-checkout-dirty", self.row(path)["cleanup_blockers"])
+        (self.repo / "local-note.txt").write_text("unrelated local work\n")
+        record = self.cli("update", "--path", path, "--state", "done")
+        row = self.row(path)
+        self.assertEqual(record["state"], "done")
+        self.assertTrue(row["primary_dirty"])
+        self.assertEqual(row["primary_dirty_paths"], ["local-note.txt"])
+        self.assertNotIn("primary-checkout-dirty", row["cleanup_blockers"])
+        self.assertEqual(row["cleanup"], "needs-occupancy-review")
+
+    def test_handback_allows_unrelated_dirty_primary_and_blocks_overlap(self):
+        (self.repo / "staged-note.txt").write_text("base staged note\n")
+        (self.repo / "unstaged-note.txt").write_text("base unstaged note\n")
+        self.run_git(self.repo, "add", "staged-note.txt", "unstaged-note.txt")
+        self.run_git(self.repo, "commit", "-m", "add local note fixtures")
+        path = self.native()
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        target = "refs/remotes/origin/main"
+        self.run_git(self.repo, "update-ref", target, self.run_git(self.repo, "rev-parse", "HEAD"))
+        self.run_git(self.repo, "branch", "--set-upstream-to=origin/main", "main")
+        self.register(path, target)
+        (path / "file.txt").write_text("task result\n")
+        self.run_git(path, "commit", "-am", "task")
+        task_head = self.run_git(path, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", target, task_head)
+        (self.repo / "staged-note.txt").write_text("staged local work\n")
+        self.run_git(self.repo, "add", "staged-note.txt")
+        (self.repo / "unstaged-note.txt").write_text("unstaged local work\n")
+        (self.repo / "local-note.txt").write_text("unrelated local work\n")
+        view = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(view["handback_action"], "fast-forward-primary")
+        self.assertTrue(view["primary_handback_safe_with_local_changes"])
+        self.assertEqual(view["primary_handback_overlap_paths"], [])
+        self.assertEqual(view["primary_dirty_paths"],
+                         ["local-note.txt", "staged-note.txt", "unstaged-note.txt"])
+        self.run_git(self.repo, "merge", "--ff-only", "--no-overwrite-ignore", task_head)
+        self.assertEqual((self.repo / "local-note.txt").read_text(), "unrelated local work\n")
+        self.assertEqual((self.repo / "staged-note.txt").read_text(), "staged local work\n")
+        self.assertEqual((self.repo / "unstaged-note.txt").read_text(), "unstaged local work\n")
+
+        other = self.native(name="second-task")
+        self.register(other, target)
+        (other / "file.txt").write_text("second task\n")
+        self.run_git(other, "commit", "-am", "second task")
+        second_head = self.run_git(other, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", target, second_head)
+        (self.repo / "file.txt").write_text("overlapping local work\n")
+        blocked = self.cli("show", "--path", other, "--json")["worktree"]
+        self.assertEqual(blocked["handback_action"], "blocked")
+        self.assertIn("primary-checkout-handback-overlap", blocked["cleanup_blockers"])
+        self.assertIn("file.txt", blocked["primary_handback_overlap_paths"])
+
+    def test_handback_blocks_ignored_target_collision_without_scanning_all_ignored_files(self):
+        path = self.native()
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        target = "refs/remotes/origin/main"
+        self.run_git(self.repo, "update-ref", target, self.run_git(self.repo, "rev-parse", "HEAD"))
+        self.run_git(self.repo, "branch", "--set-upstream-to=origin/main", "main")
+        self.register(path, target)
+        (path / "cache").mkdir()
+        (path / "cache/result.txt").write_text("task result\n")
+        self.run_git(path, "add", "-f", "cache/result.txt")
+        self.run_git(path, "commit", "-m", "track formerly ignored task result")
+        task_head = self.run_git(path, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", target, task_head)
+        (self.repo / "cache").mkdir()
+        (self.repo / "cache/result.txt").write_text("valuable local cache\n")
+        view = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(view["handback_action"], "blocked")
+        self.assertEqual(view["primary_ignored_collision_paths"], ["cache/result.txt"])
+        self.assertIn("cache/result.txt", view["primary_handback_overlap_paths"])
+
+    def test_handback_does_not_treat_tracked_ignored_path_as_local_collision(self):
+        (self.repo / "cache").mkdir()
+        (self.repo / "cache/result.txt").write_text("tracked base\n")
+        self.run_git(self.repo, "add", "-f", "cache/result.txt")
+        self.run_git(self.repo, "commit", "-m", "track ignored fixture")
+        path = self.native()
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        target = "refs/remotes/origin/main"
+        self.run_git(self.repo, "update-ref", target, self.run_git(self.repo, "rev-parse", "HEAD"))
+        self.run_git(self.repo, "branch", "--set-upstream-to=origin/main", "main")
+        self.register(path, target)
+        (path / "cache/result.txt").write_text("tracked task result\n")
+        self.run_git(path, "commit", "-am", "update tracked ignored file")
+        task_head = self.run_git(path, "rev-parse", "HEAD")
+        self.run_git(self.repo, "update-ref", target, task_head)
+        view = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(view["primary_dirty_paths"], [])
+        self.assertEqual(view["primary_ignored_collision_paths"], [])
+        self.assertEqual(view["handback_action"], "fast-forward-primary")
 
     def test_uncommitted_untracked_and_ignored_files_block_candidates(self):
         path = self.native()

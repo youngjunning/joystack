@@ -277,11 +277,16 @@ class WorktreeLedger:
                 for item in entry["inventory_snapshot"]:
                     if (not {"path", "head", "branch", "primary", "bare", "detached"}.issubset(item)
                             or set(item) - {"path", "head", "branch", "primary", "bare", "detached",
-                                     "locked", "prunable"}
+                                     "locked", "prunable", "operations", "dirty_paths"}
                             or not isinstance(item.get("path"), str)
                             or not isinstance(item.get("primary"), bool)
                             or not isinstance(item.get("bare"), bool)
-                            or not isinstance(item.get("detached"), bool)):
+                            or not isinstance(item.get("detached"), bool)
+                            or any(not isinstance(item.get(field, []), list)
+                                   for field in ("operations", "dirty_paths"))
+                            or any(not isinstance(value, str)
+                                   for field in ("operations", "dirty_paths")
+                                   for value in item.get(field, []))):
                         raise ValueError("invalid worktree inventory snapshot")
                 for item in entry["worktree_dispositions"]:
                     if (set(item) != {"path", "status", "observed"}
@@ -300,6 +305,31 @@ class WorktreeLedger:
                         raise ValueError("explicit requirement has technical admission evidence")
                 elif not entry["in_place_alternatives"]:
                     raise ValueError("derived admission lacks in-place alternatives")
+            preflight = entry.get("handback_preflight")
+            if preflight is not None:
+                fields = {"primary_checkout", "primary_head", "primary_branch",
+                          "primary_branch_relation", "primary_operations", "primary_dirty_paths",
+                          "base_target_relation", "primary_target_relation", "expected_route"}
+                relations = {"same", "left-behind-right", "left-ahead-of-right", "diverged", "unrelated"}
+                routes = {"adopt-task-then-fast-forward-primary",
+                          "adopt-task-then-reconcile-primary",
+                          "verify-primary-branch-before-handback"}
+                if (not isinstance(preflight, dict) or set(preflight) != fields
+                        or not isinstance(preflight.get("primary_checkout"), str)
+                        or not isinstance(preflight.get("primary_head"), str)
+                        or preflight.get("primary_branch") is not None
+                        and not isinstance(preflight.get("primary_branch"), str)
+                        or preflight.get("primary_branch_relation") not in {"matching", "mismatch", "revision"}
+                        or preflight.get("base_target_relation") not in relations
+                        or preflight.get("primary_target_relation") not in relations
+                        or preflight.get("expected_route") not in routes
+                        or any(not isinstance(preflight.get(field), list)
+                               for field in ("primary_operations", "primary_dirty_paths"))
+                        or any(not isinstance(value, str)
+                               for field in ("primary_operations", "primary_dirty_paths")
+                               for value in preflight.get(field, []))):
+                    raise ValueError("invalid handback preflight")
+                self.checked_path(preflight["primary_checkout"], "recorded primary checkout")
             confirmation_fields = (entry.get("human_confirmed"), entry.get("confirmation_evidence"),
                                    entry.get("confirmed_plan_id"), entry.get("confirmed_at"))
             if any(value is not None for value in confirmation_fields):

@@ -85,11 +85,14 @@ python3 "$SKILL_DIR/scripts/worktrees.py" create \
   --in-place-blocker '两项修改触及同一函数，无法按路径或补丁可靠分离' \
   --worktree-disposition '{"path":"/path/to/other-worktree","status":"not-reusable","observed":"该目录属于另一项活动任务且基线不符"}' \
   --in-place-alternative '{"kind":"explicit-path-staging","observed":"src/search.ts 同一函数含两项未提交修改","failure_reason":"无法按 hunk 可靠拆分并独立验证"}' \
+  --in-place-alternative '{"kind":"current-checkout-task-branch","observed":"当前 checkout 正承载另一项活动任务","failure_reason":"切换或新建当前目录分支会扰动活动现场"}' \
+  --in-place-alternative '{"kind":"patch-transfer","observed":"现有改动没有稳定的独立补丁边界","failure_reason":"补丁迁移会遗漏或重复任务状态"}' \
+  --in-place-alternative '{"kind":"wait-for-current-checkout","observed":"当前 checkout 在本任务交付窗口内不会释放","failure_reason":"等待会错过已经确认的交付窗口"}' \
   --base origin/main --target origin/main \
   --cleanup-when '成果进入目标分支，验收完成且没有会话或进程占用'
 ```
 
-默认只返回位置、分支、基线、隔离理由、实时 inventory 与准入证据的创建计划，不创建目录或台账。无论默认根目录还是 `--root` 覆盖，JoyStack 创建的路径始终在 `<repo>-<repository-id>/<task-slug>` 分组下。`explicit-requirement` 只传当前人类新建请求的 `--admission-evidence`，不得同时传技术 blocker、disposition 或 alternative。其他类型必须传 `--in-place-blocker`、至少一个结构化 `--in-place-alternative`，并为实时发现的每个 linked non-primary worktree 传一个 `--worktree-disposition`；没有 linked worktree 时不伪造 disposition。允许的 alternative kind 为 `explicit-path-staging`、`current-checkout-task-branch`、`patch-transfer`、`wait-for-current-checkout`。`task-path-overlap` 还须列一个精确冲突路径，其他类型不得伪造路径。无法获知宿主 session ID 时使用明确的本地任务标识，不编造宿主绑定。
+默认只返回位置、分支、基线、隔离理由、实时 inventory 与准入证据的创建计划，不创建目录或台账。无论默认根目录还是 `--root` 覆盖，JoyStack 创建的路径始终在 `<repo>-<repository-id>/<task-slug>` 分组下。`explicit-requirement` 只传当前人类新建 worktree 请求的 `--admission-evidence`，不得同时传技术 blocker、disposition 或 alternative。其他类型必须传 `--in-place-blocker`，并为 `explicit-path-staging`、`current-checkout-task-branch`、`patch-transfer`、`wait-for-current-checkout` 四种原地或延后方案各传一个结构化 `--in-place-alternative`；只核对其中一种不足以证明需要新建 worktree。还须为实时发现的每个 linked non-primary worktree 传一个 `--worktree-disposition`；没有 linked worktree 时不伪造 disposition。`task-path-overlap` 还须列一个精确冲突路径，其他类型不得伪造路径。无法获知宿主 session ID 时使用明确的本地任务标识，不编造宿主绑定。
 
 先把上述计划展示给人。确认后重复同一命令并增加：
 
@@ -99,7 +102,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" create \
   --expected-plan-id '<预览返回的 plan_id>'
 ```
 
-预览的 `plan_id` 绑定仓库、目标路径、规范化分支、基线 commit、目标 ref 与 commit、任务和会话、隔离理由与准入证据、实时 inventory、逐 worktree 处置、已排除的原地方案、冲突路径及清理条件。inventory、处置、参数或 ref 在确认后变化都会返回新 ID 并要求重新确认。`--apply` 缺少 `--human-confirmed`、非空 `--confirmation-evidence` 或对应的 `--expected-plan-id` 时，在创建 Git worktree 前拒绝；三项只表示调用方已经取得人的确认，不授权编造确认。台账保存确认 ID、时间与最小依据，供续接时区分旧版记录。只生成计划、盘点或复用既有目录不需要这些参数。按项目规则核对最新基线和创建权限后，确认过且未漂移的命令才会用 native `git worktree add` 创建并立即登记。
+预览的 `plan_id` 绑定仓库、目标路径、规范化分支、基线 commit、目标 ref 与 commit、任务和会话、隔离理由与准入证据、实时 inventory、逐 worktree 处置、四类已排除方案、冲突路径、清理条件，以及主 checkout 的路径、HEAD、分支关系、Git 操作、精确脏路径和预计合回路线。inventory、处置、参数、ref 或这些回收事实在确认后变化都会返回新 ID 并要求重新确认。`--apply` 缺少 `--human-confirmed`、非空 `--confirmation-evidence` 或对应的 `--expected-plan-id` 时，在创建 Git worktree 前拒绝；三项只表示调用方已经取得人的确认，不授权编造确认。台账保存确认 ID、时间与最小依据，供续接时区分旧版记录。只生成计划、盘点或复用既有目录不需要这些参数。按项目规则核对最新基线和创建权限后，确认过且未漂移的命令才会用 native `git worktree add` 创建并立即登记。
 
 脚本不安装依赖、不主动运行项目脚本、不推送；native Git 仍可能触发现有 hooks，沿用其配置而不绕过。add/hook 非零退出或超时时回查实际目录和 Git 登记：报告失败原因与路径存在事实，不声称本次创建，不自动登记；即使仓库、分支与 HEAD 均吻合，也不能证明创建来源。确认归属后由 Agent 显式 register，必要时 update 为 paused 并保留 setup 原因，避免重复创建或强删。成功 add 后也核对三项身份，吻合才登记；台账保存失败时报告创建已成功、登记失败，回查后恢复。台账锁只保护台账写入，不约束外部原生 Git 操作。
 
@@ -131,7 +134,7 @@ register 只登记真实、完整的 linked worktree 根路径，不登记主 ch
 
 桌面管理界面可把用户确认的任务信息交给本脚本：未登记目录用 `register --state` 一次写入，已登记目录用 `update`；两者可传 `--expected-head` 防止界面观察后 HEAD 改变。界面应回读台账，不能自行改写 JSON 或把 Git 状态推断成创建原因。无法获得真实宿主会话 ID 时，使用明确标注为手工管理的本地任务标识，不冒充宿主会话。
 
-任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 干净、已包含当前采用目标且没有进行中的 Git 操作；CLI 在写入 `done` 前确定性检查这些条件。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已经推送但主目录仍落后、分叉、脏、冲突或正在 merge/rebase 时保持 `merge`，不能以保留原因掩盖未回收。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
+任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 已包含当前采用目标且没有进行中的 Git 操作；主 checkout 可以保留与目标无关的未提交内容，CLI 会展示精确路径但不把它们误判为 worktree 回收阻塞。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已推送但主目录仍缺少目标、存在实际路径重叠、历史冲突或正在 merge/rebase 时保持 `merge`。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
 
 ## 任务验收后的合回
 
@@ -140,10 +143,10 @@ register 只登记真实、完整的 linked worktree 根路径，不登记主 ch
 | `handback_action` | Agent 接下来做什么 |
 | --- | --- |
 | `adopt-into-target` | 让 `joy-git` 在授权的目标分支合入任务提交，或完成既定 PR 流程；成功后立刻再读现场。对 squash / rebase，先回读平台结果并登记已有的采用映射。 |
-| `fast-forward-primary` | 主目录分支已对应目标并且只落后。重新核对分支、HEAD、干净状态和占用，在主目录运行 `git merge --ff-only --no-overwrite-ignore "$TARGET_COMMIT"`，其中提交值取自本次快照的 `target_commit`。 |
+| `fast-forward-primary` | 主目录分支已对应目标并且只落后，且本地未提交、未跟踪或忽略内容与目标变更路径不重叠。重新核对分支、HEAD 和占用，在主目录运行 `git merge --ff-only --no-overwrite-ignore "$TARGET_COMMIT"`；无关本地改动原样保留。 |
 | `reconcile-primary` | 主目录有独有提交。让 `joy-git` 保留双方历史，按项目规则合并并复验；有语义冲突时保留现场。 |
 | `verify-primary-branch` | 核实日常分支。配置了 upstream 时核对该关系；未配置时，已登记的远端及同名本地分支也可核实。其他命名目标从确认为接收方的对应分支续接，再回读；不要自动切换他人正在使用的分支。固定 SHA 或标签无法推断分支，确认当前分支确为接收方后，由 `joy-git` 核实祖先关系并执行快进或非破坏性合并，再回读。 |
-| `blocked` | 回读 `cleanup_blockers` 和读取错误，处理脏文件、正在进行的 Git 操作或归属问题。保持 `merge`，写明路径、阻塞和继续条件。 |
+| `blocked` | 回读 `cleanup_blockers`、`primary_handback_overlap_paths` 和读取错误，处理实际重叠路径、正在进行的 Git 操作或归属问题。保持 `merge`，写明路径、阻塞和继续条件。 |
 | `already-in-primary` | 重新读取主目录 HEAD 与采用目标，确认包含关系，并检查任务与主目录状态后写 `done`。是否清理按独立的占用与授权检查决定。 |
 
 每次 Git 写操作之后重读精确路径，直到成果回到主目录或出现真实阻塞。`show` 仅读取本地引用，不自动合并、推送或改写台账。 对 squash / rebase，记录采用结果时绑定当时的任务 HEAD。任务有新提交、或旧台账缺少此绑定时，先按原生祖先关系核验；需要采用映射时重新回读平台依据。
@@ -159,7 +162,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 执行删除前，由 Agent 再核对：
 
 1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
-2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 干净且已包含当前采用目标。推送任务分支或只更新远端目标都不等于主目录已接回。主目录可安全快进时直接回收并回读；存在本地提交时按项目规则做非破坏性合并；有任何未提交改动、Git 操作或语义冲突时保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
+2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 已包含当前采用目标。推送任务分支或只更新远端目标都不等于主目录已接回。目标变更与本地未提交、未跟踪或忽略内容没有路径重叠时，无关脏改动不阻塞快进，直接回收并回读；存在本地提交时按项目规则做非破坏性合并。只有实际路径重叠、Git 操作进行中或语义冲突时保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
 4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 

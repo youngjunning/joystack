@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "盘点与续接工作树，登记任务与交付关联，验收后指引合回主目录并核验安全关闭"
+    "summary": "严谨准入新 worktree，登记任务与交付关联，按实际重叠判断合回并及时安全关闭"
   },
   {
     "name": "joy-continue",

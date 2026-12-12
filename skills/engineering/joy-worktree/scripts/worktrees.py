@@ -96,12 +96,12 @@ def absolute(path):
     return str(Path(path).expanduser().resolve())
 
 
-def git(repo, *args, check=True, timeout=30):
+def git(repo, *args, check=True, timeout=30, input_bytes=None):
     check_git_paths(repo)
     result = subprocess.run(
         ["git", "-C", str(repo), *args], stdout=subprocess.PIPE,
         stderr=subprocess.PIPE, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C"},
-        timeout=timeout,
+        timeout=timeout, input=input_bytes,
     )
     if check and result.returncode:
         raise Error(os.fsdecode(result.stderr).strip() or f"git {args[0]} failed")
@@ -182,6 +182,105 @@ def primary_changes(path):
                                  "--ignore-submodules=none").stdout.split(b"\0") if item]
 
 
+def nul_paths(result):
+    return {os.fsdecode(item) for item in result.stdout.split(b"\0") if item}
+
+
+def primary_dirty_paths(path):
+    """Return exact tracked and untracked paths without treating unrelated dirt as a blocker."""
+    paths = set()
+    for args in (("diff", "--name-only", "-z", "--no-renames", "--ignore-submodules=none"),
+                 ("diff", "--cached", "--name-only", "-z", "--no-renames", "--ignore-submodules=none"),
+                 ("ls-files", "--others", "--exclude-standard", "-z")):
+        paths.update(nul_paths(git(path, *args)))
+    return sorted(paths)
+
+
+def path_sets_overlap(left, right):
+    """File/directory replacements conflict when either repository path contains the other."""
+    overlap = set()
+    for first in left:
+        for second in right:
+            if first == second or first.startswith(second + "/") or second.startswith(first + "/"):
+                overlap.update((first, second))
+    return sorted(overlap)
+
+
+def target_delta_paths(repo, primary_head, target_commit):
+    """Paths the target would introduce into the primary checkout from their merge base."""
+    contained = git(repo, "merge-base", "--is-ancestor", target_commit, primary_head, check=False)
+    if contained.returncode == 0:
+        return []
+    if contained.returncode != 1:
+        raise Error("Unable to compare the primary checkout with the adoption target")
+    base = git(repo, "merge-base", primary_head, target_commit, check=False)
+    if base.returncode:
+        raise Error("Primary checkout and adoption target have no verifiable merge base")
+    return sorted(nul_paths(git(repo, "diff", "--name-only", "-z", "--no-renames",
+                                "--ignore-submodules=none", text(base), target_commit)))
+
+
+def ignored_collisions(path, target_paths):
+    """Inspect only target paths, avoiding an expensive scan of every ignored build artifact."""
+    candidates = [item for item in target_paths if (Path(path) / item).exists()
+                  or (Path(path) / item).is_symlink()]
+    if not candidates:
+        return []
+    tracked = set()
+    for offset in range(0, len(candidates), 512):
+        tracked.update(nul_paths(git(path, "ls-files", "-z", "--", *candidates[offset:offset + 512])))
+    untracked = [item for item in candidates if item not in tracked]
+    if not untracked:
+        return []
+    payload = b"\0".join(os.fsencode(item) for item in untracked) + b"\0"
+    result = git(path, "check-ignore", "--no-index", "-z", "--stdin",
+                 check=False, input_bytes=payload)
+    if result.returncode not in (0, 1):
+        raise Error(os.fsdecode(result.stderr).strip() or "Unable to inspect ignored target paths")
+    return sorted(nul_paths(result))
+
+
+def primary_handback(repo, primary, target_commit):
+    target_paths = target_delta_paths(repo["common_dir"], primary["head"], target_commit)
+    dirty_paths = primary_dirty_paths(primary["path"])
+    ignored_paths = ignored_collisions(primary["path"], target_paths)
+    overlap = path_sets_overlap(target_paths, [*dirty_paths, *ignored_paths])
+    return {"target_paths": target_paths, "dirty_paths": dirty_paths,
+            "ignored_collision_paths": ignored_paths, "overlap_paths": overlap,
+            "safe_with_local_changes": not overlap}
+
+
+def commit_relation(repo, left, right):
+    if left == right:
+        return "same"
+    if git(repo, "merge-base", "--is-ancestor", left, right, check=False).returncode == 0:
+        return "left-behind-right"
+    if git(repo, "merge-base", "--is-ancestor", right, left, check=False).returncode == 0:
+        return "left-ahead-of-right"
+    base = git(repo, "merge-base", left, right, check=False)
+    return "diverged" if base.returncode == 0 else "unrelated"
+
+
+def creation_handback_preflight(repo, rows, base, target_ref, target_commit):
+    primary = next((item for item in rows if item.get("primary") and not item.get("bare")), None)
+    if not primary:
+        raise Error("Creation requires a primary checkout so its eventual handback can be planned")
+    branch_relation = primary_branch_relation(primary["path"], target_ref)
+    primary_target = commit_relation(repo["common_dir"], primary["head"], target_commit)
+    if branch_relation == "matching" and primary_target in ("same", "left-behind-right"):
+        route = "adopt-task-then-fast-forward-primary"
+    elif branch_relation == "matching":
+        route = "adopt-task-then-reconcile-primary"
+    else:
+        route = "verify-primary-branch-before-handback"
+    return {"primary_checkout": primary["path"], "primary_head": primary["head"],
+            "primary_branch": primary.get("branch"), "primary_branch_relation": branch_relation,
+            "primary_operations": operation_names(primary["path"]),
+            "primary_dirty_paths": primary_dirty_paths(primary["path"]),
+            "base_target_relation": commit_relation(repo["common_dir"], base, target_commit),
+            "primary_target_relation": primary_target, "expected_route": route}
+
+
 def primary_branch_relation(path, target_ref):
     branch = git(path, "symbolic-ref", "--quiet", "HEAD", check=False)
     if branch.returncode == 1:
@@ -234,8 +333,6 @@ def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption
     if operations:
         raise Error("Primary checkout has an in-progress Git operation (" + ", ".join(operations)
                     + "); preserve it and keep state merge")
-    if primary_changes(primary["path"]):
-        raise Error("Primary checkout has uncommitted or untracked changes; preserve it and keep state merge")
     if primary_branch_relation(primary["path"], target_ref) == "mismatch":
         raise Error("Verify the primary checkout branch for the adoption target; keep state merge")
     synced = git(repo["common_dir"], "merge-base", "--is-ancestor", target, primary["head"], check=False)
@@ -259,6 +356,8 @@ def remember(data, repo, row, args, created=False):
                              or getattr(args, "worktree_disposition", None))
     in_place_alternatives = (old.get("in_place_alternatives")
                              or getattr(args, "in_place_alternative", None))
+    handback_preflight = (old.get("handback_preflight")
+                          or getattr(args, "handback_preflight", None))
     delivery_links = update_delivery_links(
         old.get("delivery_links", []), getattr(args, "delivery_link", []))
     entry = {**old, "id": old.get("id", str(uuid.uuid4())), "repository_id": repo["id"],
@@ -282,6 +381,8 @@ def remember(data, repo, row, args, created=False):
         entry["inventory_snapshot"] = inventory_snapshot
         entry["worktree_dispositions"] = worktree_dispositions or []
         entry["in_place_alternatives"] = in_place_alternatives or []
+    if handback_preflight is not None:
+        entry["handback_preflight"] = handback_preflight
     if created:
         entry["human_confirmed"] = True
         entry["confirmation_evidence"] = args.confirmation_evidence
@@ -401,6 +502,9 @@ def creation_inventory(rows):
         for field in ("locked", "prunable"):
             if field in row:
                 item[field] = row[field]
+        if not row.get("bare") and Path(row["path"]).is_dir():
+            item["operations"] = operation_names(row["path"])
+            item["dirty_paths"] = primary_dirty_paths(row["path"])
         snapshot.append(item)
     return sorted(snapshot, key=lambda item: item["path"])
 
@@ -444,8 +548,10 @@ def validate_create_admission(args, inventory_snapshot):
         if any(item["kind"] == alternative["kind"] for item in alternatives):
             raise Error("--in-place-alternative kinds must be distinct")
         alternatives.append(alternative)
-    if not alternatives:
-        raise Error("Agent- or project-derived admission requires at least one structured --in-place-alternative")
+    missing_kinds = sorted(set(IN_PLACE_KINDS) - {item["kind"] for item in alternatives})
+    if missing_kinds:
+        raise Error("Agent- or project-derived admission requires a structured --in-place-alternative for "
+                    "every reuse path; missing: " + ", ".join(missing_kinds))
     args.in_place_alternative = alternatives
 
     dispositions = []
@@ -508,6 +614,8 @@ def create(args, index):
     validate_create_admission(args, args.inventory_snapshot)
     base = revision(repo["common_dir"], args.base or args.target)
     target_commit = revision(repo["common_dir"], args.target)
+    args.handback_preflight = creation_handback_preflight(
+        repo, observed_worktrees, base, args.target, target_commit)
     # Git expands checkout shorthand such as @{-1}; check/write the same ref.
     args.branch = text(git(repo["common_dir"], "check-ref-format", "--branch", args.branch))
     root = checked_path(args.root, "worktree root")
@@ -536,7 +644,8 @@ def create(args, index):
             "worktree_dispositions": args.worktree_disposition,
             "in_place_alternatives": args.in_place_alternative,
             "conflict_paths": args.conflict_path or [], "cleanup_when": args.cleanup_when,
-            "delivery_links": args.delivery_link}
+            "delivery_links": args.delivery_link,
+            "handback_preflight": args.handback_preflight}
     plan["plan_id"] = creation_plan_id(plan)
     plan.update({"human_confirmation_required": True,
             "human_confirmed": args.human_confirmed,
@@ -732,13 +841,19 @@ def snapshot(repo, row, entry, review_days):
                     result["primary_operations"] = operation_names(primary["path"])
                     if result["primary_operations"]:
                         blockers.append("primary-checkout-git-operation-in-progress")
-                    result["primary_dirty"] = bool(primary_changes(primary["path"]))
-                    if result["primary_dirty"]:
-                        blockers.append("primary-checkout-dirty")
+                    handback = primary_handback(repo, primary, target)
+                    result["primary_dirty_paths"] = handback["dirty_paths"]
+                    result["primary_dirty"] = bool(handback["dirty_paths"])
+                    result["primary_handback_paths"] = handback["target_paths"]
+                    result["primary_ignored_collision_paths"] = handback["ignored_collision_paths"]
+                    result["primary_handback_overlap_paths"] = handback["overlap_paths"]
+                    result["primary_handback_safe_with_local_changes"] = handback["safe_with_local_changes"]
                     synced = git(repo["common_dir"], "merge-base", "--is-ancestor",
                                  target, primary["head"], check=False)
                     if synced.returncode == 1:
                         blockers.append("primary-checkout-missing-target")
+                        if handback["overlap_paths"]:
+                            blockers.append("primary-checkout-handback-overlap")
                     elif synced.returncode:
                         raise Error("Unable to check primary checkout handback")
                 else:
