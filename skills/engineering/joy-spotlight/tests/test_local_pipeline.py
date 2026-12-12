@@ -1,0 +1,310 @@
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "local_pipeline.py"
+SCANNER = Path(__file__).resolve().parents[1] / "scripts" / "scan_macos.swift"
+spec = importlib.util.spec_from_file_location("local_pipeline", SCRIPT)
+pipeline = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pipeline)
+
+
+class LocalPipelineTest(unittest.TestCase):
+    def run_real_scanner(self, image: Path):
+        result = subprocess.run(
+            ["swift", str(SCANNER), str(image)], capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result, json.loads(result.stdout)
+
+    def args(self, root: Path, source: Path) -> argparse.Namespace:
+        return argparse.Namespace(
+            input=source,
+            capture_screen=False,
+            consume_input=True,
+            project="sample-app",
+            task="checkout flow",
+            step="visible result",
+            environment="local",
+            outcome="success",
+            url="",
+            note="",
+            captured_at="2026-12-12",
+            repository="owner/sample-app",
+            branch="main",
+            commit_sha="abc123",
+            page_title="Checkout",
+            viewport="1280x720",
+            capture_group_id="checkout-flow",
+            state="result",
+            sequence_index=2,
+            what_visible="The completed checkout screen",
+            what_proves="The checkout result is visible",
+            why_captured="Keep evidence for a checkout article",
+            known_gaps="Payment processing was simulated",
+            suggested_caption="The verified checkout result",
+            article_topic=["checkout reliability"],
+            root=root / "archive",
+            staging_root=root / "staging",
+        )
+
+    def test_masks_rescans_and_archives_without_visual_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            image = Image.new("RGB", (80, 40), "white")
+            for x in range(10, 30):
+                for y in range(5, 17):
+                    image.putpixel((x, y), (5, 10, 20))
+            image.save(source)
+            scans = iter([
+                {"width": 80, "height": 40, "regions": [
+                    {"x": 10, "y": 5, "width": 20, "height": 12, "mode": "solid"}
+                ], "warnings": []},
+                {"width": 80, "height": 40, "regions": [], "warnings": []},
+            ])
+
+            result = pipeline.process(self.args(root, source), scan=lambda _: next(scans))
+
+            self.assertEqual(result["status"], "archived")
+            self.assertFalse(source.exists())
+            self.assertEqual(result["visual_review"], "not_required")
+            self.assertEqual(result["masked_regions"], 1)
+            archived = Path(result["record"]["image"])
+            self.assertEqual(result["record"]["what_proves"], "The checkout result is visible")
+            self.assertTrue((root / "archive" / "spotlight.sqlite3").is_file())
+            with Image.open(archived) as output:
+                self.assertEqual(output.getpixel((10, 5)), (233, 237, 241))
+                self.assertEqual(output.info, {})
+            self.assertFalse((root / "staging").exists())
+
+    def test_clean_capture_is_reencoded_before_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            metadata = PngImagePlugin.PngInfo()
+            metadata.add_text("private", "should not survive")
+            Image.new("RGB", (32, 16), "white").save(source, pnginfo=metadata)
+            scan_results = iter([
+                {"width": 32, "height": 16, "regions": [], "warnings": []},
+                {"width": 32, "height": 16, "regions": [], "warnings": []},
+            ])
+
+            result = pipeline.process(self.args(root, source), scan=lambda _: next(scan_results))
+
+            self.assertEqual(result["status"], "archived")
+            with Image.open(result["record"]["image"]) as output:
+                self.assertEqual(output.info, {})
+
+    def test_scanner_warning_keeps_private_review_packet_and_does_not_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+
+            result = pipeline.process(
+                self.args(root, source),
+                scan=lambda _: {"width": 32, "height": 16, "regions": [],
+                                "warnings": ["ocr_incomplete"]},
+            )
+
+            self.assertEqual(result["status"], "review_required")
+            self.assertEqual(result["reason_codes"], ["ocr_incomplete"])
+            packet = Path(result["review_packet"])
+            self.assertTrue((packet / "capture.png").is_file())
+            self.assertEqual(os.stat(packet).st_mode & 0o777, 0o700)
+            self.assertEqual(os.stat(packet / "capture.png").st_mode & 0o777, 0o600)
+            self.assertFalse((root / "archive").exists())
+            self.assertNotIn("recognized_text", json.dumps(result))
+
+    def test_residual_sensitive_region_requires_review(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+            scans = iter([
+                {"width": 32, "height": 16, "regions": [
+                    {"x": 1, "y": 1, "width": 8, "height": 8, "mode": "solid"}
+                ], "warnings": []},
+                {"width": 32, "height": 16, "regions": [
+                    {"x": 20, "y": 1, "width": 8, "height": 8, "mode": "solid"}
+                ], "warnings": []},
+            ])
+
+            result = pipeline.process(self.args(root, source), scan=lambda _: next(scans))
+
+            self.assertEqual(result["status"], "review_required")
+            self.assertEqual(result["reason_codes"], ["sensitive_regions_remain"])
+            packet = Path(result["review_packet"])
+            self.assertTrue((packet / "redacted.png").is_file())
+            self.assertFalse((root / "archive").exists())
+
+    def test_input_requires_explicit_consumption(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+            args = self.args(root, source)
+            args.consume_input = False
+
+            result = pipeline.process(args, scan=lambda _: self.fail("scanner must not run"))
+
+            self.assertEqual(result["status"], "review_required")
+            self.assertEqual(result["reason_codes"], ["local_pipeline_failed"])
+            self.assertTrue(source.is_file())
+            self.assertFalse((root / "archive").exists())
+
+    def test_symlink_staging_root_returns_review_required(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+            target = root / "elsewhere"
+            target.mkdir()
+            (root / "staging").symlink_to(target, target_is_directory=True)
+
+            result = pipeline.process(self.args(root, source), scan=lambda _: self.fail("scanner must not run"))
+
+            self.assertEqual(result["status"], "review_required")
+            self.assertEqual(result["reason_codes"], ["private_staging_unavailable"])
+            self.assertEqual(result["review_packet"], "")
+            self.assertTrue(source.is_file())
+
+    def test_cleanup_failure_keeps_archived_terminal_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+            scans = iter([
+                {"width": 32, "height": 16, "regions": [], "warnings": []},
+                {"width": 32, "height": 16, "regions": [], "warnings": []},
+            ])
+
+            def fail_cleanup(_):
+                raise OSError("injected cleanup failure")
+
+            result = pipeline.process(
+                self.args(root, source), scan=lambda _: next(scans), cleanup=fail_cleanup,
+            )
+
+            self.assertEqual(result["status"], "archived")
+            self.assertEqual(result["warnings"], ["staging_cleanup_failed"])
+            self.assertTrue(Path(result["record"]["image"]).is_file())
+            self.assertTrue(Path(result["review_packet"]).is_dir())
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_cli_runs_local_vision_and_archives_clean_capture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.png"
+            Image.new("RGB", (32, 16), "white").save(source)
+            result = subprocess.run([
+                sys.executable, str(SCRIPT), "--input", str(source),
+                "--consume-input",
+                "--project", "sample-app", "--task", "local scan",
+                "--step", "clean result", "--environment", "test",
+                "--outcome", "success", "--root", str(root / "archive"),
+                "--staging-root", str(root / "staging"),
+            ], capture_output=True, text=True)
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["status"], "archived")
+            self.assertTrue(Path(payload["record"]["image"]).is_file())
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_detects_secret_text_without_emitting_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "secret.png"
+            image = Image.new("RGB", (900, 140), "white")
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 42)
+            ImageDraw.Draw(image).text((20, 35), "Email: secret@example.com", fill="black", font=font)
+            image.save(source)
+
+            completed, payload = self.run_real_scanner(source)
+
+            self.assertNotIn("secret@example.com", completed.stdout)
+            self.assertNotIn("secret@example.com", completed.stderr)
+            self.assertTrue(any(region.get("kind") == "sensitive_text" for region in payload["regions"]))
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_detects_generated_qr_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            generator = root / "make_qr.swift"
+            source = root / "qr.png"
+            generator.write_text(r'''
+import AppKit
+import CoreImage
+import Foundation
+let filter = CIFilter(name: "CIQRCodeGenerator")!
+filter.setValue("private-payload".data(using: .utf8)!, forKey: "inputMessage")
+let image = filter.outputImage!.transformed(by: CGAffineTransform(scaleX: 12, y: 12))
+let rep = NSCIImageRep(ciImage: image)
+let output = NSImage(size: rep.size)
+output.addRepresentation(rep)
+let bitmap = NSBitmapImageRep(data: output.tiffRepresentation!)!
+let png = bitmap.representation(using: .png, properties: [:])!
+try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+''')
+            subprocess.run(["swift", str(generator), str(source)], check=True,
+                           capture_output=True, text=True)
+
+            _, payload = self.run_real_scanner(source)
+
+            self.assertTrue(any(region.get("kind") == "barcode" for region in payload["regions"]))
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_masks_value_next_to_sensitive_label(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "label-value.png"
+            image = Image.new("RGB", (900, 140), "white")
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 42)
+            draw = ImageDraw.Draw(image)
+            draw.text((20, 35), "Account", fill="black", font=font)
+            draw.text((300, 35), "12345", fill="black", font=font)
+            image.save(source)
+
+            _, payload = self.run_real_scanner(source)
+
+            kinds = {region.get("kind") for region in payload["regions"]}
+            self.assertIn("sensitive_label", kinds)
+            self.assertIn("sensitive_label_value", kinds)
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_warns_on_unclassified_long_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "long-text.png"
+            image = Image.new("RGB", (2400, 120), "white")
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 28)
+            text = ("This ordinary paragraph contains enough unclassified words that local privacy "
+                    "rules must request review instead of silently archiving the screenshot.")
+            ImageDraw.Draw(image).text((20, 30), text, fill="black", font=font)
+            image.save(source)
+
+            completed, payload = self.run_real_scanner(source)
+
+            self.assertNotIn(text, completed.stdout)
+            self.assertIn("unclassified_text_block", payload["warnings"])
+            self.assertGreaterEqual(payload["max_text_length"], 64)
+
+    def test_face_detection_request_remains_wired_into_scanner(self):
+        source = SCANNER.read_text()
+        self.assertIn("VNDetectFaceRectanglesRequest", source)
+        self.assertIn("perform([request, faceRequest, barcodeRequest])", source)
+        self.assertIn("for observation in faceRequest.results", source)
+        self.assertIn('kind: "face"', source)
+
+
+if __name__ == "__main__":
+    unittest.main()

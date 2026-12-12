@@ -50,6 +50,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted UI evidence and private review status |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
@@ -63,6 +64,8 @@ Modules are discovered and loaded by Skill name from the current host, without r
 `joy-arch` was promoted from `joyally-arch` in the public `youngjunning/joyally-skills` repository, retaining its MIT license and source attribution. It owns consequential architecture decisions; `joy-shape` turns the chosen direction into an implementation contract. The internal platform adapter `joy-ali` remains privately maintained and is not distributed in this public suite.
 
 ### Testing work
+
+Joyally Skills is a source of candidates. Govern [evaluates candidates](skills/engineering/joy-govern/references/skill-promotion.md) during reuse and maintenance. Spotlight retains its existing private archive and SQLite ledger.
 
 joy-test owns testing strategy, test-first development, safe affected test selection, unit/integration/contract tests and critical E2E journeys, Web/API/accessibility environments, property/fuzz/mutation tests, AI/Agent evals and test quality. Select only the branches justified by current risk. joy-build owns product implementation, joy-verify aggregates delivery evidence, and joy-loop retains the same review loop. If joy-test is missing, use available tools only for claims they can prove, report uncovered required test gates, and never auto-install it or treat a passing build as passing tests.
 

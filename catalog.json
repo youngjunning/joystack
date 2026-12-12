@@ -42,6 +42,12 @@
     "summary": "承接测试策略、TDD、受影响测试选测与执行、Web/API 目标环境、AI/Agent evals、失败分类与质量治理"
   },
   {
+    "name": "joy-spotlight",
+    "category": "engineering",
+    "path": "skills/engineering/joy-spotlight",
+    "summary": "本地采集、脱敏和检索界面证据，异常转私有复核"
+  },
+  {
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",

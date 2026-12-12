@@ -1,0 +1,70 @@
+---
+name: joy-spotlight
+description: During every UI automation task with page operations, use local scripts to capture or import, OCR, redact, rescan, and privately archive screenshots; inspect images with Codex only when the script reports review_required.
+metadata:
+  author: 杨俊宁
+  email: luozhu2021@gmail.com
+---
+
+# JoyStack Spotlight
+
+Turn an actual product flow into a screenshot or recording that lets a viewer understand what the product does. The result can stand alone or be used in any presentation, document, page, or message. Interface implementation belongs to the product's design and engineering workflow; prose belongs to the writing workflow.
+
+## Choose the deliverable
+
+- **Product screenshot:** show the product state or detail the viewer needs to understand. Capture the whole relevant UI first, then crop to keep context and text readable.
+- **Interaction recording:** show a task from input through visible result. Capture the real UI and preserve the sequence of actions.
+- **Edited demo video:** choose one representative task and the steps needed to show its result. Set the aspect ratio, duration, and playback format for the intended viewing surface; add captions, a loop, or a final CTA when useful. A useful sequence is starting state → user action → visible system response → result. Keep controls legible at the displayed size. Trim waiting time without changing the order or inventing an outcome; label simulated data and accelerated playback.
+
+Record the product version or environment, capture date, demonstrated task, and the observed result. Mark simulated data and edited demonstrations. A polished reconstruction must be labeled as such; do not present generated UI as a live screenshot.
+
+## Archive screenshots from every UI automation task
+
+Whenever browser or app automation performs a page operation, use this skill and archive at least one actual observed screenshot that makes the task understandable. Save the initial state needed to explain the task, a consequential choice or approval screen, the result after the action, and any failure that explains a change of course when those states occur. Capture each distinct state once; ordinary clicks, loading spinners, and repeated unchanged pages do not need copies. Use the automation tool's supported screenshot export and save the actual observed pixels. If the tool cannot export a local image, report that gap rather than describing a screenshot as archived.
+
+On a restricted host, verify the resolved archive and raw staging directories are both authorized private locations before capture. Supply `--root` and `--staging-root` when overriding the legacy defaults. If either location is unavailable, report the gap before capturing. `JOYSTACK_HOME` does not redirect this archive.
+
+Before capturing, frame the relevant UI and avoid credential entry, access keys, tokens, personal messages, or unrelated desktop content. Run the local pipeline for the normal path; do not open the image in Codex merely to complete routine capture, OCR, redaction, verification, or archival.
+
+```bash
+python3 scripts/local_pipeline.py --input /path/to/capture.png --consume-input --project "project" --task "task" --step "visible result" --environment pre --outcome success --capture-group-id "task-flow" --state result --sequence-index 3 --what-visible "The completed settings screen" --what-proves "The selected option persisted after reload" --why-captured "Keep evidence for the implementation article" --known-gaps "Production was not tested" --suggested-caption "The verified local result" --article-topic "Agent reliability"
+python3 scripts/local_pipeline.py --capture-screen --project "project" --task "task" --step "visible result" --environment pre --outcome success
+python3 scripts/archive.py find --project "project" --query "result" --verify
+```
+
+Prefer `--input --consume-input` when the automation tool can export the relevant page pixels into a disposable local file. This explicit flag moves that file into the owner-only staging packet so the caller path does not retain a second raw copy; do not use it for a user-owned source that must be preserved. Use `--capture-screen` only when the intended page is visibly foregrounded and unrelated desktop content is absent. The pipeline runs macOS Vision locally for sensitive text, label-adjacent values, personal names, faces, and barcodes, applies opaque masks, strips metadata, rescans the result, and archives it under `~/.joyally/spotlight` with searchable metadata.
+
+- Exit `0` with `status: archived`: continue without showing the image to Codex. The private archive is reusable source material, not automatically publication-ready.
+- Exit `3` with `status: review_required`: the script retained an owner-only packet under `~/.joyally/spotlight-staging`. Only then may Codex inspect the packet, starting with `redacted.png` when present and opening the raw `capture.png` only if the warning cannot otherwise be resolved. Resolve or withhold the capture; never treat this status as archived.
+- Other failures are converted to `review_required` without printing recognized text. Do not bypass the local pipeline with model OCR or visual review on the ordinary path.
+
+Every successful archive writes the image and portable JSON sidecar, then indexes the same record in the private SQLite ledger at `~/.joyally/spotlight/spotlight.sqlite3`. Populate the writing context when it is known: what is visible, what the pixels prove, why the screenshot was kept, remaining gaps, a possible caption, and article topics. Use `capture_group_id`, `state`, and `sequence_index` to keep a UI flow together. SQLite is the search and relationship source; sidecars remain the recovery source. Read [SQLite screenshot ledger](references/sqlite-ledger.md) when migrating legacy records, linking captures, recording article use, or querying the schema.
+
+Use `--outcome before|success|failure|pending` to describe only what the screenshot proves. Add `--url` only when the URL has no credential or sensitive query string. When writing later, search the archive by project, task, keyword, or `--since YYYY-MM-DD`; `--json` returns metadata for scripts. Open the retrieved image and apply the privacy gate below before placing it in an article. Do not treat an earlier screenshot as proof of the current live state.
+
+When importing an older screenshot, pass its known original date with `--captured-at YYYY-MM-DD`; otherwise the helper uses the current time as both capture and archive time. The metadata keeps `captured_at` and `archived_at` separate.
+
+## Capture and privacy gate
+
+1. Prefer a demo account or fixture data that contains no real customer, employee, account, or credential values. Inspect the entire capture surface, including browser chrome, tabs, notifications, menus, hover states, autocomplete, URLs, cursor tooltips, and the surrounding desktop.
+2. Capture locally through `local_pipeline.py`, or explicitly consume a disposable automation export with `--input --consume-input`. The normal pipeline keeps raw pixels only in an owner-only staging packet and never uploads or commits them; it never silently deletes an input without the consume flag.
+3. Let the local macOS Vision scanner detect sensitive text, URLs, faces, and barcodes without printing recognized text. For recordings, extract every frame and run an equivalent local pipeline; sampling alone does not pass the privacy gate.
+4. Let the local renderer apply constant, fully opaque RGB covers and strip source metadata. The default is quiet gray `#E9EDF1`; blur, mosaic, transparency, and generated repairs are not allowed because they do not guarantee removal.
+5. Let the pipeline rescan the exported pixels. A clean rescan archives without Codex visual inspection. Scanner warnings, invalid output, residual regions, or local tool failures must return `review_required`; inspect only that private packet and widen masks, replace the source with safe demo data, or withhold the capture.
+6. Before publishing or sharing an archived item, separately validate current relevance, dimensions, legibility, captions, and source-specific restrictions. The private automatic archive is writing source material, not proof that an image is ready for external distribution.
+
+Image generation may create decorative illustrations or clearly labeled mockups. For evidence screenshots, use pixel-preserving crop and opaque masks: generative edits can silently change visible text, URLs, counts, or controls. Keep raw captures and manifests out of published artifacts. The exported file contains newly encoded pixels and no source metadata; verify the actual output rather than relying on the rendering command alone.
+
+## Manual helper mode
+
+Use these lower-level helpers only after `review_required`, for recordings not yet supported by the automatic still-image pipeline, or during a separate publication review. They are not part of the ordinary `archived` path. The helpers use pixel coordinates in the source image or video. `scan_macos.swift` emits candidate regions without recognized text; no deterministic scanner can classify every identity or visual secret, so ambiguous text blocks return `review_required` instead of being silently treated as safe.
+
+```bash
+swift scripts/scan_macos.swift capture.png > masks.json
+python3 scripts/redact_media.py --input capture.png --output capture-redacted.png --masks masks.json
+python3 scripts/redact_media.py --input demo.mp4 --output demo-redacted.mp4 --masks video-masks.json
+```
+
+The Python renderer requires Pillow for still images and FFmpeg/FFprobe for recordings. A region has `x`, `y`, `width`, `height`, `mode: "solid"`, and optional opaque `color: "#RRGGBB"`; video regions can also set `start` and `end` in seconds. Omit times to cover the full clip. The renderer rejects invalid bounds, mosaic, and alpha colors, and writes output without source metadata. Its completed run proves only that specified regions were overwritten; manual visual review applies only to this helper mode or later publication work, not to a clean automatic `archived` result.
+
+For example, `{"regions":[{"x":120,"y":44,"width":180,"height":36,"mode":"solid","color":"#E9EDF1"}]}` irreversibly covers a sensitive value at that location. A full-duration video mask uses the same region without `start` or `end`. Candidate OCR output is a starting manifest; merge overlapping regions and widen them before rendering. For high-risk exports, verify with two synthetic inputs that differ only inside the covered area: their exported pixels must be identical.
