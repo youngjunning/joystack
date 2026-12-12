@@ -1,5 +1,11 @@
 # Plannotator 审阅方法融合
 
+## 2026-12-12 增量核对
+
+从 `8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f` 到 `c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5`。[完整比较](https://github.com/backnotprop/plannotator/compare/8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f...c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5) [本批验证](integration-sources.md#2026-12-12-批次)
+
+用完整 Git 历史列出 2,450 个提交和端点间 3,186 个变更路径。按本来源的既定用途核对定点批注、反馈归属、异步交接和人工决定，结合核心 Skill 差异、审阅指南、协议及对应测试；移动端、Inbox 运行时、托管服务、安装器与界面实现归上游产品。MIT 与 Apache-2.0 许可文件无变化。Review 吸收两条可复核的约定：作者给出的背景说明保留来源，不能转述成 reviewer 的 finding；人工决策门关闭时保留未决定状态及恢复入口，普通可选反馈仍异步。原会话不可恢复的宿主只说明现状。上游依据见[定点说明的角色](https://github.com/backnotprop/plannotator/blob/c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5/apps/marketing/src/content/docs/integrations/external-annotations-api.md)和[关闭标签页的协议测试](https://github.com/backnotprop/plannotator/commit/01f9fba4f9d61d9baa0c55c04e5962cb74a8f788)。
+
 2026-12-01 核对 [backnotprop/plannotator](https://github.com/backnotprop/plannotator/tree/8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f)，固定 HEAD 为 `8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f`。上游仓库同时提供 Apache-2.0 与 MIT 许可文件；本次仅吸收审阅方法，用 JoyStack 原有文字表达，不复制源码、界面或运行时。上游 Inbox 允许 Agent 留下问题与产物继续工作，人的回复稍后返回原会话；这不构成所有宿主都有相同回传能力的保证。
 
 ## 能力卡

@@ -5,20 +5,20 @@
   },
   "pstack": {
     "repository": "cursor/plugins",
-    "base_commit": "7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9",
+    "base_commit": "c6a1d764ee9eb0308ee099e17c04e566c76128b9",
     "path": "pstack"
   },
   "tstack": {
     "repository": "t3dotgg/tstack",
-    "base_commit": "11e37a74d0a6868c121cd0910ab2b3bd9873b92a"
+    "base_commit": "1b7c50ecfdd85154180fa0282a75a7f635ea451e"
   },
   "oil-dev-skills": {
     "repository": "oil-oil/oil-dev-skills",
-    "base_commit": "9bcd9000cfd08ef40546420f403e04a4df1c31f2"
+    "base_commit": "d911ea9ef26bf53b7c16e12786bd5704a6fa58c6"
   },
   "plannotator": {
     "repository": "backnotprop/plannotator",
-    "base_commit": "8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f"
+    "base_commit": "c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5"
   },
   "codex-token-skills": {
     "repository": "lokikill123/codex-token-skills",

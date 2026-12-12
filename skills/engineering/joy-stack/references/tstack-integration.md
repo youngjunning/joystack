@@ -1,5 +1,11 @@
 # tstack 融合记录与验收边界
 
+## 2026-12-12 增量核对
+
+从 `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` 到 `1b7c50ecfdd85154180fa0282a75a7f635ea451e`。[完整比较](https://github.com/t3dotgg/tstack/compare/11e37a74d0a6868c121cd0910ab2b3bd9873b92a...1b7c50ecfdd85154180fa0282a75a7f635ea451e) [本批验证](integration-sources.md#2026-12-12-批次)
+
+逐项核对全部 4 个提交。`catch-up` 的替代 PR 检查进入 Continue：待合入的修复保留关联和恢复条件，已合入后仍需核对原问题。Test 分开记录本轮修复的复现证据与永久 CI 保护价值；已有测试覆盖同一失败机制时可直接引用。模型署名仅在宿主提供可核对身份且项目需要时采用。`full-stop` 的自动改草稿、改标题、退出合并队列，以及接手时自动关闭本任务创建的 PR 或过时 issue，均涉及外部状态，继续遵循 JoyStack 的逐项授权。MIT 原始改编归属仍见 joy-loop 的 NOTICE。
+
 来源：[t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a)，固定 commit `11e37a74d0a6868c121cd0910ab2b3bd9873b92a`，MIT / Theo Browne。2026-11-23 在完整评估后选择局部吸收；不整体安装、复制 watcher 或绑定模型/运行时。本记录描述 Skill 契约融合，不宣称真实 PR 成功率、多模型质量或成本已经验收。
 
 ## 逐项落点

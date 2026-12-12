@@ -1,5 +1,11 @@
 # pstack 融合记录
 
+## 2026-12-12 增量核对
+
+从 `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9` 到 `c6a1d764ee9eb0308ee099e17c04e566c76128b9`。[完整比较](https://github.com/cursor/plugins/compare/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9...c6a1d764ee9eb0308ee099e17c04e566c76128b9) [本批验证](integration-sources.md#2026-12-12-批次)
+
+182 个仓库提交中，5 个直接修改 `pstack/`。核对该目录、宿主镜像、共享清单与校验变动，目录内 MIT 许可未变。`reframe` 用可观察信号区分模糊描述，进入 Shape 的决策发现；eval 更新中的相邻负例、实际加载情况与交换展示顺序进入 Test 的 Agent 评测。验收例：候选只在重构任务中触发，普通问答也进入重构流程即为误触发。`no-prose` 的确定性检查已有 Govern 承接；Lean 证明渲染、宿主命令与固定评审模型属于专门工具，此次不引入。
+
 后续核对见[2026-11-23 当前能力对比](https://github.com/youngjunning/joystack/blob/main/docs/research/2026-11-23-matt-pstack-current-comparison.md)：以 JoyStack `950183f1fd3af4a45e112c3c608994f382535a7f` 和下述上游快照分析当前差异，保留最初参考版本未知的事实；建议与实际采用分别记录。链接用于报告导航，不作为漂移版本的能力证据。
 
 ## 来源与核对范围

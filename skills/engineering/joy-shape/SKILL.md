@@ -9,7 +9,7 @@ metadata:
 
 # JoyStack · Shape
 
-按问题只读所需分支：多个开放决定需要逐轮收敛或异步问卷时读[决策发现](references/decision-discovery.md)；反复发生的工作需要定义触发、步骤与交接时读[重复工作流设计](references/recurring-workflows.md)；术语、状态和 glossary/ADR 的主动校准读[领域建模](references/domain-modeling.md)；接口负担、深模块、依赖和局部方案比较读[模块设计](references/module-design.md)；需要形成规格、纵向 build tickets 或 decision map 时读[tracker 规划](references/tracker-planning.md)；维护供 Agent 使用的入口、规则或 Skill 时读[Agent 文档](references/agent-documents.md)；有后果的业务、产品、技术或 AI 架构取舍交 `joy-arch` 主导，再把选定方向收敛为实施契约；需要实际按按钮或比较页面才能决定时读[原型](references/prototypes.md)。已明确的小改不展开这些参考，原产品/设计主导权不变。
+按问题只读所需分支：一句描述可能指向不同实现、多个决定需要逐轮收敛或需要异步问卷时读[决策发现](references/decision-discovery.md)；反复发生的工作需要定义触发、步骤与交接时读[重复工作流设计](references/recurring-workflows.md)；术语、状态和 glossary/ADR 的主动校准读[领域建模](references/domain-modeling.md)；接口负担、深模块、依赖和局部方案比较读[模块设计](references/module-design.md)；需要形成规格、纵向 build tickets 或 decision map 时读[tracker 规划](references/tracker-planning.md)；维护供 Agent 使用的入口、规则或 Skill 时读[Agent 文档](references/agent-documents.md)；有后果的业务、产品、技术或 AI 架构取舍交 `joy-arch` 主导，再把选定方向收敛为实施契约；需要实际按按钮或比较页面才能决定时读[原型](references/prototypes.md)。已明确的小改不展开这些参考，原产品/设计主导权不变。
 
 跨技能交接按名称使用当前宿主已发现的 Skill，不要求相邻安装目录；缺少所需能力时报告缺项，不猜路径或擅自安装。
 

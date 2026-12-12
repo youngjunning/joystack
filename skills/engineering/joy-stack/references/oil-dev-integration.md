@@ -1,5 +1,11 @@
 # oil dev skills 融合记录
 
+## 2026-12-12 增量核对
+
+从 `9bcd9000cfd08ef40546420f403e04a4df1c31f2` 到 `d911ea9ef26bf53b7c16e12786bd5704a6fa58c6`。[完整比较](https://github.com/oil-oil/oil-dev-skills/compare/9bcd9000cfd08ef40546420f403e04a4df1c31f2...d911ea9ef26bf53b7c16e12786bd5704a6fa58c6) [本批验证](integration-sources.md#2026-12-12-批次)
+
+核对全部 6 个提交及其技能、脚本和测试变动，MIT 许可未变。Debug 吸收测试批量失败的分组、代表样例与整批复跑；Build 吸收重构前后用同一入口验证等价的方法，例如读写包含未知字段的旧记录。其余变化中，一手资料研究已由 Understand 承接，风险升高时重新定范围、交付前评审、按成本分层验证均已有入口。固定行数、固定并行数、偏好存储、强制落盘和外部审查脚本没有进入套件。
+
 来源为 [oil-oil/oil-dev-skills](https://github.com/oil-oil/oil-dev-skills) 的 `9bcd9000cfd08ef40546420f403e04a4df1c31f2`，核对日期为 2026-11-22，上游许可为 MIT。JoyStack 保留来源与方法归属，以自己的能力边界和文字实现，不复制上游脚本、资产、个人配置或运行时。
 
 | 上游能力 | JoyStack 落点 | 吸收的决策增量 | 不引入的依赖 |

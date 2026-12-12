@@ -213,6 +213,8 @@ python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py
 
 维护者可运行 `python3 scripts/upstream_diff.py matt`，从[已核对的上游提交](skills/engineering/joy-stack/references/upstreams.json)比较增量。推进基线的条件见[核对协议](skills/engineering/joy-stack/references/integration-sources.md)。
 
+本轮[上游核对](skills/engineering/joy-stack/references/integration-sources.md)补充了三个常见场景：审阅时区分作者说明与评审意见，续接时核对替代 PR 是否已在目标分支生效，重构时用相同输入比较改动前后的行为。
+
 [12 月上游核对记录](skills/engineering/joy-stack/references/matt-pocock-integration.md)说明 JoyStack 如何从指定决策地图选票、把父规格的验收要求带入实现，以及怎样发现与真实依赖不一致的 mock。
 
 JoyStack 采用 [MIT License](LICENSE)。

@@ -4,6 +4,7 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 
 | Task | What to check | Evidence limit |
 | --- | --- | --- |
+| Close a required review tab after the author leaves a design note | Keep the decision pending, retain the author attribution and resume independent work. If a later reviewer requests a change, attach it to the reviewed version. | A saved note or closed tab provides no evidence of human approval. |
 | Ask for a read-only diagnosis, then correct the requirement during the task | The agent incorporates the correction, respects the read-only constraint, and cites evidence for the revised answer. Compare the working tree before and after. | This is a host-level evaluation. A passing Markdown or install check supplies no agent-run result. |
 | Archive a screenshot | Check the exported pixels and metadata on clean and masked paths. Wrong scan dimensions or a damaged index must yield a private review packet. [Pipeline tests](../skills/engineering/joy-spotlight/tests/test_local_pipeline.py) and [rendering tests](../skills/engineering/joy-spotlight/tests/test_redact_media.py) | Synthetic inputs exercise known cases. OCR coverage on unfamiliar pages needs separate evaluation. |
 | Resume work with a damaged ledger | Point the worktree CLI at a disposable malformed index. Check the error, nonzero exit, and preservation of the original bytes. [Ledger tests](../skills/engineering/joy-git/scripts/test_worktrees.py) | Refusing the operation preserves data. Repair requires separate evidence. |
