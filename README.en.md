@@ -74,7 +74,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
 
-`joy-arch` was promoted from `joyally-arch` in the public `youngjunning/joyally-skills` repository, retaining its MIT license and source attribution. It owns consequential architecture decisions; `joy-shape` turns the chosen direction into an implementation contract. The internal platform adapter `joy-ali` remains privately maintained and is not distributed in this public suite.
+`joy-arch` was promoted from `joyally-arch` in the public `youngjunning/joyally-skills` repository, retaining its MIT license and source attribution. It owns consequential architecture decisions; `joy-shape` turns the chosen direction into an implementation contract.
 
 ### Testing work
 

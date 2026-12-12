@@ -79,7 +79,7 @@ Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄�
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
 
-`joy-arch` 从公开的 `youngjunning/joyally-skills` 中原 `joyally-arch` 晋升，保留原 MIT 许可证与来源说明。它负责有后果的架构决策，`joy-shape` 负责实施契约；集团内部平台适配 `joy-ali` 仍在内网维护，不随本公开套件分发。
+`joy-arch` 从公开的 `youngjunning/joyally-skills` 中原 `joyally-arch` 晋升，保留原 MIT 许可证与来源说明。它负责有后果的架构决策，`joy-shape` 负责实施契约。
 
 ### 测试工作
 
