@@ -1,7 +1,7 @@
 ---
 name: joy-build
 license: MIT
-description: 将已澄清的工程目标实现为最小、可反馈的纵向切片；用于功能、重构或已定位修复的实施阶段。
+description: 将已澄清的工程目标实现为最小、可反馈的纵向切片；用于功能、重构或已定位修复的实施阶段。 Implement a scoped feature, refactor, or diagnosed fix in a small, testable change.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com

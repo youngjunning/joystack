@@ -17,7 +17,15 @@ gh skill preview youngjunning/joystack joy-stack
 gh skill install youngjunning/joystack --all --agent codex --scope project
 ```
 
-在该目录打开新的 Codex 会话，问它「如果上一版是 v1.2.3，这次只有一条 `feat: add example`，下一版是什么？请找出决定版本的代码和测试，只读」。你可以自己核对它给出的 v1.3.0、[版本算法](scripts/release_version.py)和[对应测试](scripts/test_release_version.py)。
+在该目录打开新的 Codex 会话，贴入下面这个真实的回归问题：
+
+> 两个人打开同一条任务记录。一个人删除了交付链接，另一个人用旧页面修改任务名称。旧链接会被重新写回吗？找出决定前端提交哪些链接的代码，运行最小的相关测试，告诉我结果和这项测试还没覆盖什么。保持文件只读。
+
+你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
+
+```bash
+node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
+```
 
 GitHub CLI 默认选取最新 Release。团队复现特定版本时，可在安装命令末尾追加 `--pin v0.8.0`（示例）。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
 

@@ -27,6 +27,20 @@ class IndependentMountTests(unittest.TestCase):
         skill.mkdir(parents=True)
         return skill
 
+    def test_english_readme_needs_real_module_links_and_reachable_example(self):
+        document = self.root / 'README.en.md'
+        path = 'skills/engineering/joy-test'
+        module = self.root / path / 'SKILL.md'
+        module.parent.mkdir(parents=True)
+        module.touch()
+        document.write_text(f'`{path}/SKILL.md`\n[example](missing.mjs)\n')
+        self.assertEqual(validator.validate_readme(document, {path}), [
+            f'README.en.md missing module link: {path}',
+            'README.en.md invalid local link: missing.mjs',
+        ])
+        document.write_text(f'[module]({path}/SKILL.md#usage)\n')
+        self.assertEqual(validator.validate_readme(document, {path}), [])
+
     def test_every_skill_retains_local_resources_without_sibling_mounts(self):
         originals = sorted((ROOT / 'skills/engineering').glob('*/SKILL.md'))
         self.assertTrue(originals)

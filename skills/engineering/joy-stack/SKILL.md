@@ -1,7 +1,7 @@
 ---
 name: joy-stack
 license: MIT
-description: 默认工程工作流与显式长期学习底座：工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付；用户明确要求系统学习一个概念或技能时，维护有使命、来源、课件、练习和学习记录的教学工作区。
+description: 默认工程工作流与显式长期学习底座：工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付；用户明确要求系统学习一个概念或技能时，维护有使命、来源、课件、练习和学习记录的教学工作区。 Route engineering tasks across skills, resume work after interruptions, or start a teaching workspace on request.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com

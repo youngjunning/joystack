@@ -1,7 +1,7 @@
 ---
 name: joy-arch
 license: MIT
-description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Use for product bets, build-versus-buy, progressive architecture from a vague idea, Skill and Agent systems, digital employees, system evolution, and runtime performance when a consequential decision needs evidence and reliable delivery. Excludes routine implementation, copywriting, and generic career advice.
+description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Use for product bets, build-versus-buy, progressive architecture from a vague idea, Skill and Agent systems, digital employees, system evolution, and runtime performance when a consequential decision needs evidence and reliable delivery. Excludes routine implementation, copywriting, and generic career advice. 用于业务、产品或技术架构取舍、AI 系统设计及性能演进。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com

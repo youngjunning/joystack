@@ -37,6 +37,23 @@ def validate_skill_bundle(skill_dir):
     return errors
 
 
+def validate_readme(document, module_paths):
+    root = document.parent.resolve()
+    if not document.resolve().is_relative_to(root):
+        return [f'outside README boundary: {document.name}']
+    if not document.is_file():
+        return [f'missing README: {document.name}']
+    targets = {unquote(target.split('#', 1)[0]) for target in markdown_targets(document.read_text())}
+    local = {target for target in targets if target and '://' not in target and not target.startswith('mailto:')}
+    errors = [f'{document.name} missing module link: {path}' for path in sorted(module_paths)
+              if path + '/SKILL.md' not in local]
+    for target in sorted(local):
+        destination = (document.parent / target).resolve()
+        if not destination.is_relative_to(root) or not destination.exists():
+            errors.append(f'{document.name} invalid local link: {target}')
+    return errors
+
+
 def validate():
     errors = []
     catalog = json.loads((ROOT / 'catalog.json').read_text())
@@ -71,10 +88,8 @@ def validate():
     found = {str(path.parent.relative_to(ROOT)) for path in (ROOT / 'skills').glob('*/*/SKILL.md')}
     if found != paths:
         errors.append(f'catalog mismatch: {sorted(found ^ paths)}')
-    readme = (ROOT / 'README.md').read_text()
-    for path in paths:
-        if path + '/SKILL.md' not in readme:
-            errors.append(f'README missing: {path}')
+    for name in ('README.md', 'README.en.md'):
+        errors.extend(validate_readme(ROOT / name, paths))
     for path in ROOT.rglob('*'):
         if any(part in SKIP for part in path.relative_to(ROOT).parts) or not path.is_file():
             continue

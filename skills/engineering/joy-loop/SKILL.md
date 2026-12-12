@@ -1,7 +1,7 @@
 ---
 name: joy-loop
 license: MIT
-description: 对代码行为改动或公网接入、权限等安全敏感平台配置变更，在实施前后协调独立 joy-review、修正与 joy-verify；以有限轮次给出当前变更的 APPROVE 或 BLOCKED。纯文案和机械改名不触发。
+description: 对代码行为改动或公网接入、权限等安全敏感平台配置变更，在实施前后协调独立 joy-review、修正与 joy-verify；以有限轮次给出当前变更的 APPROVE 或 BLOCKED。纯文案和机械改名不触发。 Run independent review, fixes, and verification for behavior changes or sensitive configuration.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com

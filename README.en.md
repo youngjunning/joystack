@@ -17,7 +17,15 @@ gh skill preview youngjunning/joystack joy-stack
 gh skill install youngjunning/joystack --all --agent codex --scope project
 ```
 
-Start a new Codex session in that directory and ask, “The last release was v1.2.3. The only new commit is `feat: add example`. Which version ships next? Show me the code and test that decide it. Leave the files untouched.” Check its answer, v1.3.0, against the [version planner](scripts/release_version.py) and its [tests](scripts/test_release_version.py).
+Start a new Codex session in that directory and give it this regression to investigate:
+
+> Two people open the same task. One removes its delivery link. The other edits the task name in a stale tab. Will saving that name send the deleted link back? Find the code that decides which links the frontend submits, run the smallest relevant test, and tell me what the result covers. Leave the files untouched.
+
+Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
+
+```bash
+node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
+```
 
 GitHub CLI defaults to the latest release. To reproduce a specific version, append a tag such as `--pin v0.8.0` to the install command. [Browse releases](https://github.com/youngjunning/joystack/releases).
 
