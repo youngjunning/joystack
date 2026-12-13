@@ -84,4 +84,21 @@ On 2026-12-14, the agent scanned 162 local session files in the 2026-12-08 throu
 
 This supports offering bounded requirement ambiguity and acceptance-boundary lists as another candidate duty. It also shows why a successful generation cannot approve a policy change. The three calls total 867 prompt and 450 output tokens with 23,753 ms of reported server time. Comparable full-host Codex usage and a direct-processing control were unavailable, so quota savings remain unknown. These trials were not entered into the metadata ledger because the complete adapter JSON was not retained; the table reports only observed counters.
 
+### Which recent tasks contain delegable work?
+
+The session scan found the following recurring task shapes. The middle column names a *slice* that could be passed after source selection and data review; it does not claim the complete user task was replayed or completed by Ollama. “Backtested” refers only to the three calls above. Other rows are routing candidates based on input and verification cost, pending a real slice trial.
+
+| Recent task shape | Candidate Ollama slice | What stays with the host | Evidence |
+| --- | --- | --- | --- |
+| Work board and other feature requests | List ambiguities, acceptance boundaries and test ideas from a short requirement | Choose product behavior, inspect the repository, implement and test | Backtested question list, accepted. |
+| Skill rules, memory summary and technical documentation | Extract constraints from selected source passages; draft a short source-bound summary or rewrite | Check every source claim, preserve attribution and privacy, approve the final rule | Constraint extraction accepted; a policy rewrite was rejected for an added restriction. |
+| Local code or configuration fixes | Propose a small function, patch or allowed-key change when the exact code, warning and contract fit in one input | Inspect callers and full configuration, apply the edit, run tests and review | Earlier synthetic code and configuration trials only; no recent repository fix replay. |
+| Architecture and multi-project integration | Extract named systems, responsibilities and open boundary questions from reviewed excerpts | Decide architecture, resolve cross-repository facts, draw the final system diagram and verify integration | Candidate only; recent whole-task replay absent. |
+| Debugging and incident follow-up | Group numbered log lines and propose hypotheses explicitly marked unverified | Read live state, establish the cause, make and verify the fix | Earlier synthetic log trial only; recent incident replay absent. |
+| Design, image and video work | Draft a bounded text shot list, copy variant or source-based critique after visual evidence is available | Inspect media, make assets, edit the timeline and verify the rendered result | Candidate only; no visual or audio Ollama trial. |
+| Current change, deployment, access and release status | Summarize a selected, timestamped readback if semantic synthesis is useful | Fetch current evidence and decide or perform external actions | No whole-task delegation: the model has no live platform state. |
+| Exact search, counts, builds, tests, Git and cleanup commands | None when a deterministic tool gives the answer directly | Run the tool and inspect its effects | Excluded by the routing rule; no model call needed. |
+
+The practical default is to route a bounded, source-selected semantic slice before the host writes its own full draft. Treat untested rows as candidates for the next real task, and reject any candidate whose verification costs as much as doing the slice directly. This audit does not establish a success rate for the 162 files or a Codex quota reduction.
+
 Validation must distinguish compact handoff from omitted verification: check original IDs and requirements, run relevant code checks, and compare allowed configuration-tree changes. Reject candidates requiring full repeated analysis or unsupported side effects. No new adapter or runtime is introduced. Real cross-host routing and quality-matched paired host usage remain unverified; local counters alone do not establish savings.
