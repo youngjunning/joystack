@@ -3,13 +3,13 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调工程工作流，统一管理 SQLite 工程、本地模型与截图索引台账，最终回执附实时台账页面链接，并按明确学习请求维护教学工作区"
+    "summary": "协调工程工作流，提供人和 Agent 共用的任务阶段看板，统一管理 SQLite 工程、本地模型与截图台账，并附实时页面链接"
   },
   {
     "name": "joy-token",
     "category": "engineering",
     "path": "skills/engineering/joy-token",
-    "summary": "全程 Token 节约；各工程阶段优先将独立可验收的语义切片交给本地 Ollama，记入台账并单列本轮用量，配对计量后估算净节省"
+    "summary": "全程 Token 节约；优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；紧凑交接、定向验收，单列用量，配对计量后估算净节省"
   },
   {
     "name": "joy-understand",
@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的任务与交付台账；本地工作台展示 Ollama 调用和界面证据，提供 macOS 保活服务，文件可分时原地提交，自建目录严谨准入、合回与安全关闭"
+    "summary": "增强宿主 worktree 的任务与交付台账；本地工作台展示任务阶段、Ollama 调用和界面证据，提供 macOS 保活服务与安全关闭"
   },
   {
     "name": "joy-continue",

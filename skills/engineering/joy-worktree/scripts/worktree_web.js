@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const stateNames = {active:'进行中',review:'待评审',merge:'待合回',verify:'待验证',paused:'暂缓',done:'已结束',unknown:'用途未知'};
 const sourceNames = {'joy-git':'JoyStack 自建','adopted':'来源未知或其他','codex-managed':'Codex 托管'};
 const deliveryKindNames = {'change-request':'变更单','merge-request':'合并请求'};
+const boardStages = {backlog:'待开始',active:'进行中',review:'待评审',merge:'待合回',verify:'待验证',paused:'暂停/阻塞',done:'已完成'};
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -90,19 +91,72 @@ async function refreshLocalModel() {
 }
 
 function selectView(view) {
+  const board = view === 'board';
   const evidence = view === 'evidence';
   const localModel = view === 'local-model';
+  $('board-view').hidden = !board;
   $('evidence-view').hidden = !evidence;
   $('local-model-view').hidden = !localModel;
-  $('worktree-view').hidden = evidence || localModel;
-  for (const [id, active] of [['tab-worktrees', !evidence && !localModel], ['tab-local-model', localModel], ['tab-evidence', evidence]]) {
+  $('worktree-view').hidden = board || evidence || localModel;
+  for (const [id, active] of [['tab-board', board], ['tab-worktrees', !board && !evidence && !localModel], ['tab-local-model', localModel], ['tab-evidence', evidence]]) {
     $(id).classList.toggle('quiet', !active);
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   if (evidence) refreshEvidence();
   if (localModel) refreshLocalModel();
-  history.replaceState(null, '', view === 'worktrees' ? location.pathname : `#${view}`);
+  if (board) refreshBoard();
+  if (view === 'worktrees') refresh();
+  history.replaceState(null, '', view === 'board' ? location.pathname : `#${view}`);
+}
+
+let boardRefreshId = 0;
+async function refreshBoard() {
+  const id = ++boardRefreshId;
+  $('board-message').textContent = '正在读取任务阶段…';
+  try {
+    const search = $('board-query').value.trim();
+    const data = await request(`/api/board?${new URLSearchParams({search})}`);
+    if (id !== boardRefreshId) return;
+    const columns = Object.entries(boardStages).map(([stage, name]) => {
+      const column = element('section', 'board-column');
+      const head = element('div', 'board-column-head');
+      head.append(element('h3', '', name), element('span', 'count', data.counts[stage] || 0));
+      column.append(head);
+      for (const row of data.tasks.filter(task => task.stage === stage)) {
+        const card = element('article', 'board-card');
+        card.append(element('h4', '', row.title), element('p', 'meta', row.project));
+        if (row.owner) card.append(element('p', 'meta', `负责人：${row.owner}`));
+        if (row.next_action) card.append(element('p', 'board-next', `下一步：${row.next_action}`));
+        if (row.note) card.append(element('p', 'board-next', `保留原因：${row.note}`));
+        card.append(element('p', 'meta', row.source === 'worktree' ? '工作树台账阶段' : '独立任务'));
+        const button = element('button', 'quiet', row.source === 'board' ? '维护任务' : '查看工作树');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          if (row.source === 'board') editBoardTask(row);
+          else { $('query').value = row.title; selectView('worktrees'); }
+        });
+        card.append(button);
+        column.append(card);
+      }
+      return column;
+    });
+    $('board-columns').replaceChildren(...columns);
+    $('board-message').textContent = `显示 ${data.tasks.length} 项任务；阶段数量来自台账记录。`;
+  } catch (error) { if (id === boardRefreshId) $('board-message').textContent = error.message; }
+}
+
+function editBoardTask(row = null) {
+  const form = $('board-form');
+  form.reset();
+  form.dataset.mode = row ? 'update' : 'create';
+  form.dataset.id = row?.id || '';
+  form.dataset.updatedAt = row?.updated_at || '';
+  $('board-dialog-title').textContent = row ? '维护任务' : '登记任务';
+  $('board-error').textContent = '';
+  for (const key of ['project', 'owner', 'title', 'stage', 'next_action'])
+    if (row) form.elements.namedItem(key).value = row[key] || '';
+  $('board-editor').showModal();
 }
 
 function deliveryLinks(links) {
@@ -230,11 +284,31 @@ $('record-form').addEventListener('submit', async event => {
   finally { $('save').disabled = false; }
 });
 $('cancel').addEventListener('click',() => $('editor').close());
+$('board-cancel').addEventListener('click', () => $('board-editor').close());
+$('board-add').addEventListener('click', () => editBoardTask());
+$('board-search').addEventListener('submit', event => { event.preventDefault(); refreshBoard(); });
+$('board-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const payload = {...Object.fromEntries(new FormData(form)), mode: form.dataset.mode};
+  if (form.dataset.mode === 'update') {
+    payload.id = form.dataset.id;
+    payload.expected_updated_at = form.dataset.updatedAt;
+  }
+  $('board-save').disabled = true;
+  try {
+    await request('/api/board', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    $('board-editor').close();
+    await refreshBoard();
+  } catch (error) { $('board-error').textContent = error.message; }
+  finally { $('board-save').disabled = false; }
+});
 $('add-link').addEventListener('click', () => addLink());
 for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
 $('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
 $('filters').addEventListener('reset', () => queueMicrotask(refresh));
-$('refresh').addEventListener('click', () => $('evidence-view').hidden ? ($('local-model-view').hidden ? refresh() : refreshLocalModel()) : refreshEvidence());
+$('refresh').addEventListener('click', () => $('board-view').hidden ? ($('evidence-view').hidden ? ($('local-model-view').hidden ? refresh() : refreshLocalModel()) : refreshEvidence()) : refreshBoard());
+$('tab-board').addEventListener('click', () => selectView('board'));
 $('tab-worktrees').addEventListener('click', () => selectView('worktrees'));
 $('tab-local-model').addEventListener('click', () => selectView('local-model'));
 $('tab-evidence').addEventListener('click', () => selectView('evidence'));
@@ -243,7 +317,6 @@ $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); 
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});
 fetch('/api/session').then(response => response.json()).then(data => {
   sessionToken = data.token;
-  selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : 'worktrees');
-  if (!$('worktree-view').hidden) refresh();
+  selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board');
 }).catch(error => {$('message').textContent = error.message;});
-window.addEventListener('hashchange', () => selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : 'worktrees'));
+window.addEventListener('hashchange', () => selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board'));

@@ -77,7 +77,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出；各工程阶段优先把独立可验收的语义切片交给本地 Ollama 并记入台账，本轮用量紧接宿主 Token 展示 |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；紧凑交接、定向验收，本轮用量紧接宿主 Token 展示 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
@@ -124,7 +124,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 `joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。按模块安装时，领域模块同时需要 `joy-stack` 核心。运行 `python3 skills/engineering/joy-stack/scripts/ledger.py status` 查看统一台账摘要，Agent 可追加 `--json`。
 
-网页和 CLI 共用本机 SQLite 台账。升级旧目录时先停止台账客户端，用 `ledger.py migrate-state` 预览，再加 `--apply` 执行。旧 JSON 记录随后通过 `worktrees.py init` 导入。桌面客户端改读 `exports/worktrees.json`。网页可按任务、分支、会话或交付单号查询并维护关联；“本地模型”页展示 Ollama 委派、用量及配对测得的 Codex 净差。Agent 可用 `list --search <关键词> --state review --json` 读取同一批匹配记录与扫描错误。
+网页和 CLI 共用本机 SQLite 台账。工作看板汇总独立任务与已登记的工作树任务，按待开始、进行中、待评审、待合回、待验证、暂停/阻塞和已完成展示。人可在页面登记、推进独立任务；Agent 用 `ledger.py board list/create/update` 读写同一批任务。工作树阶段是台账记录，不代表实时 Git 或平台验收。升级旧目录时先停止台账客户端，用 `ledger.py migrate-state` 预览，再加 `--apply` 执行。旧 JSON 记录随后通过 `worktrees.py init` 导入。桌面客户端改读 `exports/worktrees.json`。网页可按任务、分支、会话或交付单号查询并维护关联；“本地模型”页展示 Ollama 委派、用量及配对测得的 Codex 净差。
 
 默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件、分支分叉、任务规模或准备提 PR 都不要求新目录。人当前明确要求新建，或当前 checkout 确实无法安全承载且没有可复用目录时，才可提出创建计划。Agent 提议新建前必须完整盘点现有 worktree，并记录至少一个已核对但不能成立的原地方案；项目协议只证明需要隔离，不自动证明需要新建。计划还要向人展示仓库、路径、分支、基线和原因，取得明确确认后才创建。新建并核验后立即在对话中说明结果，不等到最终汇报。
 
@@ -152,7 +152,7 @@ $CODEX_HOME/worktrees/
 - 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
-- 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
+- 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：工作看板显示任务阶段，工作树页按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
 - 本地工作台还读取同一 SQLite 台账中的 Spotlight 脱敏归档文字索引。macOS 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py --install-service` 安装登录后启动且退出后自动重启的服务，固定地址为 `http://127.0.0.1:8765/`（可用 `--port` 改端口）；`--remove-service` 卸载。服务仅监听本机，证据页不提供图片文件。
 - 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。仅对 JoyStack 自建或确认不受宿主管理的目录，在核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场；来源为 `adopted` 时另加 `--external-ownership-confirmed`。
 

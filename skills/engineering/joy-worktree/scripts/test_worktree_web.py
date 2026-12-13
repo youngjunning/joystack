@@ -144,6 +144,21 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.fetch("/api/close")[0], 404)
         self.assertEqual(self.fetch("/api/close", "POST", {})[0], 404)
 
+    def test_board_read_and_edit_requires_session_and_fresh_version(self):
+        self.assertEqual(self.fetch("/api/board", token=False)[0], 403)
+        self.assertEqual(self.fetch("/api/board")[1]["tasks"], [])
+        payload = {"mode": "create", "title": "Review board", "project": "JoyStack",
+                   "stage": "active", "next_action": "Run checks", "owner": "Agent"}
+        self.assertEqual(self.fetch("/api/board", "POST", payload, origin=False)[0], 403)
+        self.assertEqual(self.fetch("/api/board", "POST", payload)[0], 200)
+        task = self.fetch("/api/board")[1]["tasks"][0]
+        self.assertEqual(task["title"], "Review board")
+        update = {"mode": "update", "id": task["id"], "expected_updated_at": task["updated_at"],
+                  "stage": "verify"}
+        self.assertEqual(self.fetch("/api/board", "POST", update)[0], 200)
+        self.assertEqual(self.fetch("/api/board", "POST", update)[0], 400)
+        self.assertEqual(self.fetch("/api/board?stage=verify")[1]["counts"]["verify"], 1)
+
     def test_workbench_reads_shared_evidence_index_without_writing(self):
         self.fetch("/api/inventory?repo=" + str(self.repo))
         self.assertEqual(self.fetch("/api/overview", token=False)[0], 403)

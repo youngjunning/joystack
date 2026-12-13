@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 import webbrowser
 
 import worktrees
+import work_board
 
 
 SCRIPT = Path(__file__).with_name("worktrees.py")
@@ -227,6 +228,16 @@ def handler_for(index=None, workspace=None, token=None):
                     self._json(200, local_model_overview(index))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
+            elif request.path == "/api/board":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    values = parse_qs(request.query)
+                    self._json(200, work_board.list_board(ledger_path(index),
+                        search=values.get("search", [""])[0], stage=values.get("stage", [""])[0]))
+                except (ValueError, sqlite3.Error, OSError) as exc:
+                    self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":
                 self._json(200, {"token": token})
             elif request.path == "/api/health":
@@ -251,6 +262,26 @@ def handler_for(index=None, workspace=None, token=None):
                 self._discard_small_body()
                 self._json(200, {"stopping": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return
+            if command == "board":
+                try:
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < size <= 16384:
+                        raise ValueError("Invalid request size")
+                    payload = json.loads(self.rfile.read(size))
+                    if not isinstance(payload, dict) or set(payload) - ({"mode", "id", "expected_updated_at"} | set(work_board.FIELDS) | {"stage"}):
+                        raise ValueError("Invalid task fields")
+                    mode = payload.pop("mode", None)
+                    if mode not in ("create", "update"):
+                        raise ValueError("Invalid task mode")
+                    task_id = payload.pop("id", None)
+                    expected = payload.pop("expected_updated_at", None)
+                    if mode == "create" and (task_id is not None or expected is not None):
+                        raise ValueError("Create cannot update an existing task")
+                    self._json(200, work_board.save_task(payload, task_id=task_id,
+                        expected_updated_at=expected, path=ledger_path(index)))
+                except (ValueError, sqlite3.Error, OSError, json.JSONDecodeError, worktrees.Error) as exc:
+                    self._json(400, {"error": str(exc)})
                 return
             if command not in ("register", "update"):
                 self._discard_small_body()
