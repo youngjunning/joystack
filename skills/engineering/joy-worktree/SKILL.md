@@ -30,7 +30,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 ## 生命周期
 
 1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。
-2. **创建准入门。** 优先当前 checkout 或可复用 worktree。任务文件可分时，即使分支有其他未推送提交，也先原地提交本任务文件；推送历史受阻单独报告，不据此新建目录。Agent 确需自建时，逐项核对原地方案和已有 worktree，展示计划并取得本次人工确认，才可执行 `create --apply`。宿主创建则使用宿主入口，JoyStack 只在创建后回读与登记。
+2. **创建准入门。** 优先当前 checkout 或可复用 worktree。任务文件可分时，即使分支有其他未推送提交，也先原地提交本任务文件；推送历史含其他任务时交给 `joy-git` 从最新目标基线只交付本任务，不据此新建目录。Agent 确需自建时，逐项核对原地方案和已有 worktree，展示计划并取得本次人工确认，才可执行 `create --apply`。宿主创建则使用宿主入口，JoyStack 只在创建后回读与登记。
 3. **任务验收与成果采用。** `show --path "$WORKTREE" --json` 给出目标采用情况。JoyStack 自建目录按[合回步骤](references/worktrees.md#任务验收后的合回)核验主 checkout；Codex 托管目录可在 worktree 内完成分支与 PR，目标已采用即可记录 `done`，需要进入 Local 时由宿主 Handoff。
 4. **关闭。** JoyStack 自建目录核验主目录后按授权关闭。已认领但来源不明的目录，删除前还须确认不受宿主管理。Codex 托管目录由 Codex 关闭与恢复；JoyStack `close` 拒绝删除。`cleanup-plan` 与 `close --path` 默认仅预览。
 

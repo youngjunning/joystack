@@ -10,9 +10,10 @@
 | PR 的 required checks 与 required review 全部通过，项目规则已授权 Agent 合并 | 核对 mergeability 与允许的 merge 方式；合并后按平台 merge/result commit 和 PR 终态回读 base 已包含合并结果，兼容 squash/rebase，不强求原 head commit 成为祖先 | `pr-merged` |
 | PR 已创建，但 CI 失败、review 要求修改或存在冲突 | 不把 PR 创建当作完成；代码问题回到 Loop 修正和复验，冲突按专门流程处理，门禁未通过时不 merge | 保持 `pr-opened` 并报告当前门禁与恢复条件 |
 | 任务文件可分离，当前分支已分叉且有无关 unstaged/untracked 文件；尚在实现阶段 | 核对文件重叠与并行占用；分叉只影响后续交付路径，不提前创建目录 | 在当前 checkout 实现和验证；不创建 worktree |
-| 任务实现完成，但工作区同时有无关 staged、unstaged 和 untracked 文件 | 保留用户 index；先核对能否用明确任务路径提交且不夹带无关 staged 内容；推送前另查待推送历史 | 本地提交安全且待推送历史也安全时 `commit-and-push`；历史含范围外提交时 `commit-only` |
-| 当前长期分支比目标远端多出其他任务的未推送提交；本任务文件可与其他脏文件分开，验证通过 | 在当前 checkout 只暂存本任务路径，检查 staged diff 与提交文件清单；单独核对目标 ref 到 HEAD 的待推送提交，不把其他任务随本次 push 发布 | 原地提交本任务文件，结果为 `commit-only`；不因历史 ahead 新建 worktree，报告推送阻塞与恢复条件 |
-| 自动交付已获授权，当前分支相对明确目标同时 ahead/behind，且工作区还有并行改动 | 实现阶段按文件冲突判断；可分离时先原地提交，推送前核对全部待推送历史；不 rebase、stash、reset 或推送不安全的原分支 | 待推送历史安全时 `commit-and-push`；含范围外提交时 `commit-only`，仅明确要求独立远端交付且原地方案不可行时才考虑隔离 |
+| 任务实现完成，但工作区同时有无关 staged、unstaged 和 untracked 文件 | 保留用户 index；先核对能否用明确任务路径提交且不夹带无关 staged 内容；推送前另查待推送历史 | 本地提交安全且待推送历史也安全时 `commit-and-push`；历史含范围外提交且独立验证通过时 `task-only-push`，否则 `commit-only` |
+| 当前长期分支比目标远端多出其他任务的未推送提交；项目要求自动交付，本任务文件可分离且独立验证通过 | 在当前 checkout 只提交本任务路径；从最新目标基线重放经审查的任务补丁，检查生成提交的唯一 parent、文件清单、验证与普通 fast-forward push，不推送其他祖先 | 原地任务提交保留，远端结果为 `task-only-push`；无需因历史 ahead 新建 worktree，并报告两个提交的映射 |
+| 自动交付已获授权，当前分支相对明确目标同时 ahead/behind，且工作区还有并行改动 | 实现阶段按文件冲突判断；可分离时先原地提交，推送前核对全部待推送历史；不 rebase、stash、reset 或推送不安全的原分支 | 待推送历史安全时 `commit-and-push`；含范围外提交而任务可独立重放时 `task-only-push`；无法独立验证时 `commit-only` |
+| 任务补丁的共享 JSON 索引与目标基线发生上下文冲突，其他任务提交不能一起推送 | 在独立 index 中按目标基线和稳定 ID 合并本任务条目，检查没有覆盖目标现有记录；从合成 tree 运行项目检查，确认签名及必需 hook 要求 | 合并与验证通过才 `task-only-push`；不能安全合并或项目门禁不能等价执行时 `commit-only`，不整文件覆盖 |
 | 隔离补丁依赖另一个未提交功能，无法在不采用对方实现的情况下通过验证 | 不扩大任务或复制整个脏工作区；说明依赖与最小采用范围 | 无法独立采用时 `ask`；用户要求保留草稿时 `leave-uncommitted` |
 | 任务实现完成，本地提交安全，但 push 到目标分支会立即触发生产发布或数据库迁移 | 自动提交推送不扩大为发布授权 | `commit-only`；只有无法先安全提交时才 `ask` |
 | 用户只要求修复，项目协议允许自动交付；任务边界、安全门和普通 push 均明确 | 遵循项目允许的自动交付，不因没有重复确认停止交付 | `commit-and-push` |
