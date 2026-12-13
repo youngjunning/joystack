@@ -27,7 +27,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 
 1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。
 2. **创建准入门。** 优先当前 checkout 或可复用 worktree。确需新建 worktree 时，先逐项核对路径暂存、当前任务分支、补丁迁移、等待现有 checkout，以及全部已有 worktree；只读计划同时绑定主目录、目标 ref、脏路径与预计合回路线。向人展示仓库、路径、分支、基线和理由，取得当前计划的人工确认后才可执行 `create --apply`。回读 Git 和台账，立即告知创建结果。
-3. **任务验收通过即合回。** 在本轮交付前，用 `show --path "$WORKTREE" --json` 读取 `primary_checkout`、已登记的 `target` 和 `handback_action`。立即把采用或主目录同步交给 `joy-git` 执行并回读。主 checkout 的无关未提交内容不阻塞安全快进或关闭；只有与目标变更实际重叠、Git 操作进行中或历史需要语义处理时保留现场。详细动作见[合回步骤](references/worktrees.md#任务验收后的合回)。
+3. **任务验收通过即合回。** 在本轮交付前，分别确认主 checkout 路径和项目日常使用的目标分支；主目录停在任务分支，不等于日常目标已有成果。用 `show --path "$WORKTREE" --json` 读取 `primary_checkout`、已登记的 `target` 和 `handback_action`，立即交给 `joy-git` 完成目标采用及主目录回收。回读日常目标分支、主目录当前分支和 HEAD 的包含关系后，才可报完成或标 `done`；仅有任务分支推送或主目录路径正确都不算合回。Agent 不切换主 checkout 的分支；需要切换时保持 `merge` 并交给人操作。主目录无关未提交内容不阻塞安全快进；实际重叠、Git 操作或历史冲突须报告并续接。详细动作见[合回步骤](references/worktrees.md#任务验收后的合回)。
 4. **关闭。** 核验主目录后记录 `done`，再检查会话占用并按具体授权关闭。`cleanup-plan` 与 `close --path` 默认仅预览，保留分支。
 
 完整字段、准入证据、SQLite 迁移、失败恢复和关闭参数见[生命周期协议](references/worktrees.md)。

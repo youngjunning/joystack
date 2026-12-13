@@ -136,20 +136,22 @@ register 只登记真实、完整的 linked worktree 根路径，不登记主 ch
 
 任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 已包含当前采用目标且没有进行中的 Git 操作；主 checkout 可以保留与目标无关的未提交内容，CLI 会展示精确路径但不把它们误判为 worktree 回收阻塞。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已推送但主目录仍缺少目标、存在实际路径重叠、历史冲突或正在 merge/rebase 时保持 `merge`。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
 
+`done` 的目标必须是项目日常使用的分支，不由主 checkout 所在路径或当前任务分支推断。分别核对日常目标分支的采用结果与主目录当前 HEAD；主目录虽已包含任务提交，但仍停在另一分支时，保留 `merge`。Agent 不切换主 checkout 分支；需要切换才能回收成果时，明确交给人完成切换，之后继续回读与合回。
+
 ## 任务验收后的合回
 
-在验证通过的同一轮进入合回流程。确认任务、会话、目标与交付授权后，用 `update --path "$WORKTREE" --state merge` 记录待合回（续接时核对当前状态）。涉及远端时先由 `joy-git` 刷新目标 ref，再读 `show --path "$WORKTREE" --json`。Git 主目录取自 `primary_checkout`，可以与调用 CLI 的目录不同。 JSON 输出位于 `worktree` 对象内，例如 `worktree.handback_action`。
+在验证通过的同一轮进入合回流程，不把可执行的合回留作最终回复中的建议。先按项目约定或用户指明的接收方确定日常目标分支，再确认任务、会话、主 checkout 路径与交付授权；不得从主目录当前分支倒推目标。用 `update --path "$WORKTREE" --state merge` 记录待合回（续接时核对当前状态）。涉及远端时先由 `joy-git` 刷新目标 ref，再读 `show --path "$WORKTREE" --json`。Git 主目录取自 `primary_checkout`，可以与调用 CLI 的目录不同。JSON 输出位于 `worktree` 对象内，例如 `worktree.handback_action`。主目录当前不在日常目标分支时，先核实接收方，不能把任务分支 HEAD 当作目标验收。
 
 | `handback_action` | Agent 接下来做什么 |
 | --- | --- |
 | `adopt-into-target` | 让 `joy-git` 在授权的目标分支合入任务提交，或完成既定 PR 流程；成功后立刻再读现场。对 squash / rebase，先回读平台结果并登记已有的采用映射。 |
 | `fast-forward-primary` | 主目录分支已对应目标并且只落后，且本地未提交、未跟踪或忽略内容与目标变更路径不重叠。重新核对分支、HEAD 和占用，在主目录运行 `git merge --ff-only --no-overwrite-ignore "$TARGET_COMMIT"`；无关本地改动原样保留。 |
 | `reconcile-primary` | 主目录有独有提交。让 `joy-git` 保留双方历史，按项目规则合并并复验；有语义冲突时保留现场。 |
-| `verify-primary-branch` | 核实日常分支。配置了 upstream 时核对该关系；未配置时，已登记的远端及同名本地分支也可核实。其他命名目标从确认为接收方的对应分支续接，再回读；不要自动切换他人正在使用的分支。固定 SHA 或标签无法推断分支，确认当前分支确为接收方后，由 `joy-git` 核实祖先关系并执行快进或非破坏性合并，再回读。 |
+| `verify-primary-branch` | 核实日常目标分支。配置了 upstream 时核对该关系；未配置时，已登记的远端及同名本地分支也可核实。Agent 不得切换主 checkout 的分支，即使目录干净或用户已授权合回；需要切换时由人执行，保持 `merge`。固定 SHA 或标签无法推断分支；人切换到确认为接收方的分支后，由 `joy-git` 核实祖先关系并执行快进或非破坏性合并，再回读。 |
 | `blocked` | 回读 `cleanup_blockers`、`primary_handback_overlap_paths` 和读取错误，处理实际重叠路径、正在进行的 Git 操作或归属问题。保持 `merge`，写明路径、阻塞和继续条件。 |
-| `already-in-primary` | 重新读取主目录 HEAD 与采用目标，确认包含关系，并检查任务与主目录状态后写 `done`。是否清理按独立的占用与授权检查决定。 |
+| `already-in-primary` | 重新读取主目录 `symbolic-ref HEAD`，确认实际分支就是已确定的日常本地目标；再核对其 HEAD 包含采用结果、任务与主目录状态，才写 `done`。分支不符时即使 CLI 曾报告此动作也保持 `merge`。是否清理按独立的占用与授权检查决定。 |
 
-每次 Git 写操作之后重读精确路径，直到成果回到主目录或出现真实阻塞。`show` 仅读取本地引用，不自动合并、推送或改写台账。 对 squash / rebase，记录采用结果时绑定当时的任务 HEAD。任务有新提交、或旧台账缺少此绑定时，先按原生祖先关系核验；需要采用映射时重新回读平台依据。
+每次 Git 写操作之后重读精确路径和日常目标分支，直到目标采用结果进入主目录当前 HEAD，或出现真实阻塞。收尾时同时记录目标分支 commit、主目录路径/分支/HEAD 与包含关系；不满足时保持 `merge`，给出具体阻塞和续接条件，不报 `done`。`show` 仅读取本地引用，不自动合并、推送或改写台账。对 squash / rebase，记录采用结果时绑定当时的任务 HEAD。任务有新提交、或旧台账缺少此绑定时，先按原生祖先关系核验；需要采用映射时重新回读平台依据。
 
 ## 清理：候选不是授权
 
@@ -162,7 +164,7 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 执行删除前，由 Agent 再核对：
 
 1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
-2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 已包含当前采用目标。推送任务分支或只更新远端目标都不等于主目录已接回。目标变更与本地未提交、未跟踪或忽略内容没有路径重叠时，无关脏改动不阻塞快进，直接回收并回读；存在本地提交时按项目规则做非破坏性合并。只有实际路径重叠、Git 操作进行中或语义冲突时保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
+2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 当前分支已包含日常目标的采用结果。推送任务分支或只更新远端目标都不等于主目录已接回。主目录当前分支不是日常目标时，只有人能切换，任务保持 `merge`。目标变更与本地未提交、未跟踪或忽略内容没有路径重叠时，无关脏改动不阻塞快进，直接回收并回读；存在本地提交时按项目规则做非破坏性合并。实际路径重叠、Git 操作进行中或语义冲突时也保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
 4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 

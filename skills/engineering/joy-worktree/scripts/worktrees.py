@@ -292,15 +292,15 @@ def primary_branch_relation(path, target_ref):
         return "revision"
     if name == text(branch):
         return "matching"
-    upstream = text(git(path, "for-each-ref", "--format=%(upstream)", "--", text(branch))).splitlines()
-    if upstream:
-        return "matching" if upstream == [name] else "mismatch"
-    # An explicitly named remote target also identifies its same-name local branch.
+    # Tracking a remote target does not make a differently named task branch the daily branch.
+    if not name.startswith("refs/remotes/"):
+        return "mismatch"
     local_name = text(branch)[len("refs/heads/"):]
     remotes = text(git(path, "remote")).splitlines()
-    if any(name == f"refs/remotes/{remote}/{local_name}" for remote in remotes):
-        return "matching"
-    return "mismatch"
+    if not any(name == f"refs/remotes/{remote}/{local_name}" for remote in remotes):
+        return "mismatch"
+    upstream = text(git(path, "for-each-ref", "--format=%(upstream)", "--", text(branch))).splitlines()
+    return "matching" if not upstream or upstream == [name] else "mismatch"
 
 
 def current_mapping(entry, row):

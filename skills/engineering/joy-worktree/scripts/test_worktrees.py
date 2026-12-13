@@ -660,6 +660,7 @@ class WorktreeTests(unittest.TestCase):
         adopted = self.run_git(path, "rev-parse", "HEAD")
         self.run_git(self.repo, "update-ref", target, adopted)
         self.run_git(self.repo, "checkout", "-b", "unrelated")
+        self.run_git(self.repo, "branch", "--set-upstream-to=origin/main", "unrelated")
         self.assertEqual(show()["handback_action"], "verify-primary-branch")
         self.run_git(self.repo, "merge", "--ff-only", adopted)
         self.assertEqual(show()["handback_action"], "verify-primary-branch")
