@@ -164,6 +164,45 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.fetch("/api/overview?search=Missing")[1]["recent_captures"], [])
         self.assertEqual(self.fetch("/api/overview?search=" + "a" * 121)[0], 400)
 
+    def test_local_model_page_reads_usage_and_keeps_raw_content_private(self):
+        self.assertEqual(self.fetch("/api/local-model", token=False)[0], 403)
+        self.assertEqual(self.fetch("/api/local-model")[1]["decisions"], 0)
+        shared = self.index.parent
+        shared.mkdir(parents=True)
+        with sqlite3.connect(shared / "worktrees.sqlite3") as db:
+            db.execute("CREATE TABLE ledger (version INTEGER)")
+            db.execute("""CREATE TABLE local_model_decisions (
+                observed_at TEXT, task_kind TEXT, status TEXT, model TEXT, attempted INTEGER,
+                review TEXT, prompt_eval_count INTEGER, eval_count INTEGER, total_duration_ms INTEGER,
+                baseline_codex_tokens INTEGER, routed_codex_tokens INTEGER,
+                cohort TEXT, final_quality_matched INTEGER)""")
+            db.execute("""INSERT INTO local_model_decisions VALUES
+                ('2026-12-13T10:00:00+08:00','bounded-draft','ok','qwen3.8:27b',1,
+                 'accepted',149,17,7904,NULL,NULL,NULL,0)""")
+        status, data = self.fetch("/api/local-model")
+        self.assertEqual(status, 200)
+        self.assertEqual((data["decisions"], data["attempts"], data["accepted"]), (1, 1, 1))
+        self.assertEqual((data["prompt_eval_count"], data["eval_count"]), (149, 17))
+        self.assertIsNone(data["codex_measured_net_tokens"])
+        self.assertEqual(data["recent_decisions"][0]["model"], "qwen3.8:27b")
+        self.assertNotIn("prompt", data["recent_decisions"][0])
+        self.assertIn(b"local-model-view", self.fetch("/")[1])
+        with sqlite3.connect(shared / "worktrees.sqlite3") as db:
+            db.execute("""INSERT INTO local_model_decisions VALUES
+                ('2026-12-13T11:00:00+08:00','bounded-draft','ok','qwen3.8:27b',1,
+                 'not-reviewed',NULL,9,1000,NULL,NULL,NULL,0)""")
+        data = self.fetch("/api/local-model")[1]
+        self.assertIsNone(data["prompt_eval_count"])
+        self.assertEqual(data["eval_count"], 26)
+        with sqlite3.connect(shared / "worktrees.sqlite3") as db:
+            db.executemany("""INSERT INTO local_model_decisions VALUES
+                (?, 'bounded-draft', 'ok', 'qwen3.8:27b', 1, 'accepted', 10, 5, 1000,
+                 100, 80, 'sample:one', 1)""", [(f"2026-12-13T12:0{i}:00+08:00",) for i in range(3)])
+        data = self.fetch("/api/local-model")[1]
+        self.assertEqual(data["codex_paired_samples"], 3)
+        self.assertEqual(data["codex_measured_net_tokens"], 60)
+        self.assertEqual(data["calibrated_estimates"][0]["net_tokens_per_decision"], 20)
+
     def test_shared_legacy_index_alias_reads_current_database(self):
         shared = self.home / "state"
         shared.mkdir(parents=True)

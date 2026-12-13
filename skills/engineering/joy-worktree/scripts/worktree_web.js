@@ -56,16 +56,53 @@ async function refreshEvidence() {
   } catch (error) { if (id === evidenceRefreshId) $('evidence-message').textContent = error.message; }
 }
 
+let localModelRefreshId = 0;
+async function refreshLocalModel() {
+  const id = ++localModelRefreshId;
+  $('local-model-message').textContent = '正在读取本地模型台账…';
+  try {
+    const data = await request('/api/local-model');
+    if (id !== localModelRefreshId) return;
+    $('local-model-count').textContent = `${data.decisions} 条决定`;
+    const usage = `${data.prompt_eval_count?.toLocaleString() ?? '未知'} / ${data.eval_count?.toLocaleString() ?? '未知'}`;
+    const savings = data.codex_paired_samples ? `${data.codex_measured_net_tokens.toLocaleString()} Token` : '待校准';
+    $('local-model-summary').replaceChildren(metric(data.attempts, '生成调用'),
+      metric(data.accepted, '已采纳'), metric(usage, 'Ollama 输入 / 输出 Token'),
+      metric(savings, `Codex 配对净差 · ${data.codex_paired_samples} 组`));
+    const estimates = data.calibrated_estimates || [];
+    $('local-model-estimates').replaceChildren(...(estimates.length ? estimates.map(item =>
+      element('p', 'meta', `${item.task_kind} · ${item.cohort}：预计每次净差 ${item.net_tokens_per_decision.toLocaleString()} Codex Token（${item.samples} 组同质量配对）`)) :
+      [element('p', 'meta', 'Codex 节省预估：待校准（需要至少 3 组同类、同模型、同质量配对样本）。')]));
+    const cards = data.recent_decisions.map(row => {
+      const card = element('article', 'row evidence-row');
+      const head = element('div', 'row-top');
+      head.append(element('h3', '', row.model || '模型未记录'),
+        element('span', 'badge', row.attempted ? (row.status === 'ok' ? '已调用' : '调用失败') : '未调用'));
+      card.append(head, element('p', 'meta', `${row.task_kind} · ${row.observed_at}`),
+        element('p', 'meta', `输入 ${row.prompt_eval_count ?? '未知'} · 输出 ${row.eval_count ?? '未知'} Token · 耗时 ${row.total_duration_ms ?? '未知'} ms · 验收 ${row.review}`));
+      if (row.baseline_codex_tokens != null && row.routed_codex_tokens != null)
+        card.append(element('p', 'meta', `同质量配对 Codex 净差：${row.baseline_codex_tokens - row.routed_codex_tokens} Token`));
+      return card;
+    });
+    $('local-model-content').replaceChildren(...cards);
+    $('local-model-message').textContent = cards.length ? `显示最近 ${cards.length} 条决定` : '尚无本地模型委派记录。';
+  } catch (error) { if (id === localModelRefreshId) $('local-model-message').textContent = error.message; }
+}
+
 function selectView(view) {
   const evidence = view === 'evidence';
+  const localModel = view === 'local-model';
   $('evidence-view').hidden = !evidence;
-  $('worktree-view').hidden = evidence;
-  for (const [id, active] of [['tab-worktrees', !evidence], ['tab-evidence', evidence]]) {
+  $('local-model-view').hidden = !localModel;
+  $('worktree-view').hidden = evidence || localModel;
+  for (const [id, active] of [['tab-worktrees', !evidence && !localModel], ['tab-local-model', localModel], ['tab-evidence', evidence]]) {
     $(id).classList.toggle('quiet', !active);
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
   if (evidence) refreshEvidence();
+  if (localModel) refreshLocalModel();
+  history.replaceState(null, '', view === 'worktrees' ? location.pathname : `#${view}`);
 }
 
 function deliveryLinks(links) {
@@ -197,10 +234,16 @@ $('add-link').addEventListener('click', () => addLink());
 for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
 $('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
 $('filters').addEventListener('reset', () => queueMicrotask(refresh));
-$('refresh').addEventListener('click', () => $('evidence-view').hidden ? refresh() : refreshEvidence());
+$('refresh').addEventListener('click', () => $('evidence-view').hidden ? ($('local-model-view').hidden ? refresh() : refreshLocalModel()) : refreshEvidence());
 $('tab-worktrees').addEventListener('click', () => selectView('worktrees'));
+$('tab-local-model').addEventListener('click', () => selectView('local-model'));
 $('tab-evidence').addEventListener('click', () => selectView('evidence'));
 $('evidence-search').addEventListener('submit', event => { event.preventDefault(); refreshEvidence(); });
 $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); refresh();});
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});
-fetch('/api/session').then(response => response.json()).then(data => {sessionToken = data.token; refresh();}).catch(error => {$('message').textContent = error.message;});
+fetch('/api/session').then(response => response.json()).then(data => {
+  sessionToken = data.token;
+  selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : 'worktrees');
+  if (!$('worktree-view').hidden) refresh();
+}).catch(error => {$('message').textContent = error.message;});
+window.addEventListener('hashchange', () => selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : 'worktrees'));

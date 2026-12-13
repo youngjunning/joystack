@@ -6,4 +6,7 @@
 .evidence-row { display: block; }
 .evidence-text { margin: 10px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 #evidence-message { min-height: 20px; color: #597077; font-size: 13px; }
+#local-model-summary { margin-top: 24px; flex-wrap: wrap; }
+#local-model-summary .metric { flex: 1; }
+#local-model-message { min-height: 20px; color: #597077; font-size: 13px; }
 @media (max-width: 680px) { .tabs { flex-wrap: wrap; } .section-head { flex-direction: column; } }

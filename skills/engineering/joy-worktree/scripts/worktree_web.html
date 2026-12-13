@@ -11,8 +11,9 @@
 <body>
   <header><div class="brand">JOY<span>STACK</span></div><div class="local">本地工作台 <span class="dot"></span> 仅在此电脑运行</div></header>
   <main>
-    <div class="hero"><div><p class="eyebrow">LOCAL WORKBENCH</p><h1>JoyStack 工作台</h1><p class="sub">在一处查看任务目录、交付关联与已归档的界面证据。</p></div><button id="refresh" type="button">刷新状态 ↗</button></div>
-    <nav class="tabs" aria-label="工作台视图"><button id="tab-worktrees" type="button" aria-current="page">工作树与交付</button><button id="tab-evidence" type="button" class="quiet">界面证据</button></nav>
+    <div class="hero"><div><p class="eyebrow">LOCAL WORKBENCH</p><h1>JoyStack 工作台</h1><p class="sub">在一处查看任务目录、交付关联、本地模型调用与已归档的界面证据。</p></div><button id="refresh" type="button">刷新状态 ↗</button></div>
+    <nav class="tabs" aria-label="工作台视图"><button id="tab-worktrees" type="button" aria-current="page">工作树与交付</button><button id="tab-local-model" type="button" class="quiet">本地模型</button><button id="tab-evidence" type="button" class="quiet">界面证据</button></nav>
+    <section id="local-model-view" hidden aria-label="本地模型"><div class="section-head"><div><h2>Ollama 调用台账</h2><p class="sub">展示已登记的本地模型路由与用量。Codex 节省量仅按同质量配对样本计算。</p></div><span id="local-model-count" class="count"></span></div><section id="local-model-summary" class="summary" aria-label="Ollama 用量摘要"></section><div id="local-model-estimates" aria-label="Codex 节省预估"></div><div id="local-model-message" role="status" aria-live="polite"></div><div id="local-model-content" class="rows"></div></section>
     <section id="evidence-view" hidden aria-label="界面证据"><div class="section-head"><div><h2>Spotlight 归档索引</h2><p class="sub">只显示脱敏归档的文字索引，图片仍留在本机私有归档。</p></div><span id="capture-count" class="count"></span></div><form id="evidence-search" class="toolbar" role="search"><label for="evidence-query">查证据</label><input type="search" id="evidence-query" placeholder="项目、任务、步骤或证明内容"><button type="submit">查询</button></form><div id="evidence-message" role="status" aria-live="polite"></div><div id="evidence-content" class="rows"></div></section>
     <div id="worktree-view">
     <section class="toolbar" aria-label="扫描范围"><label for="repo">扫描指定仓库</label><input id="repo" placeholder="输入本机仓库的绝对路径" autocomplete="off"><button id="scan" type="button">扫描</button><button id="all" type="button" class="quiet">查看全部已知仓库</button></section>

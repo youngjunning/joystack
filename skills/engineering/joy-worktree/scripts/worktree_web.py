@@ -29,8 +29,7 @@ STATES = {"active", "review", "merge", "verify", "paused", "done"}
 SERVICE_LABEL = "com.joystack.workbench"
 
 
-def ledger_overview(index=None, query=""):
-    """Read the shared ledger without creating or changing it."""
+def ledger_path(index=None):
     database = worktrees.checked_path(Path(index).expanduser() if index else
         worktrees.state_layout.state_dir() / worktrees.state_layout.DATABASE, "JoyStack ledger")
     shared = worktrees.checked_path(worktrees.state_layout.state_dir(), "JoyStack state")
@@ -39,6 +38,12 @@ def ledger_overview(index=None, query=""):
         database = shared / worktrees.state_layout.DATABASE
     elif database.name.casefold() == "worktrees.json":
         database = database.with_name("worktrees.sqlite3")
+    return database
+
+
+def ledger_overview(index=None, query=""):
+    """Read the shared ledger without creating or changing it."""
+    database = ledger_path(index)
     if not database.is_file():
         return {"captures": 0, "recent_captures": [], "storage": "empty"}
     if len(query) > 120:
@@ -59,6 +64,61 @@ def ledger_overview(index=None, query=""):
                                OR step LIKE ? ESCAPE '\\' OR what_proves LIKE ? ESCAPE '\\')
                              ORDER BY archived_at DESC LIMIT 30""", (query, pattern, pattern, pattern, pattern))
         return {"captures": count, "recent_captures": [dict(row) for row in rows], "storage": "sqlite"}
+
+
+def local_model_overview(index=None):
+    """Expose only recorded local-model metadata, never prompts or responses."""
+    database = ledger_path(index)
+    empty = {"decisions": 0, "attempts": 0, "completed": 0, "accepted": 0,
+             "prompt_eval_count": None, "eval_count": None,
+             "codex_paired_samples": 0, "codex_measured_net_tokens": None,
+             "calibrated_estimates": [], "recent_decisions": []}
+    if not database.is_file():
+        return empty
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3) as db:
+        db.row_factory = sqlite3.Row
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "ledger" not in tables:
+            raise ValueError("Unrecognized JoyStack ledger")
+        if "local_model_decisions" not in tables:
+            return empty
+        rows = db.execute("""SELECT observed_at, task_kind, status, model, attempted, review,
+                                   prompt_eval_count, eval_count, total_duration_ms,
+                                   baseline_codex_tokens, routed_codex_tokens
+                            FROM local_model_decisions ORDER BY observed_at DESC LIMIT 30""").fetchall()
+        totals = db.execute("""SELECT COUNT(*) decisions, SUM(attempted) attempts,
+                 SUM(CASE WHEN status='ok' AND attempted=1 THEN 1 ELSE 0 END) completed,
+                 SUM(CASE WHEN review='accepted' AND attempted=1 THEN 1 ELSE 0 END) accepted,
+                 SUM(CASE WHEN attempted=1 THEN prompt_eval_count END) prompt_eval_count,
+                 SUM(CASE WHEN attempted=1 THEN eval_count END) eval_count,
+                 SUM(CASE WHEN baseline_codex_tokens IS NOT NULL THEN 1 ELSE 0 END) codex_paired_samples,
+                 SUM(CASE WHEN baseline_codex_tokens IS NOT NULL
+                     THEN baseline_codex_tokens-routed_codex_tokens END) codex_measured_net_tokens
+                 FROM local_model_decisions""").fetchone()
+        result = {**empty, **dict(totals), "recent_decisions": [dict(row) for row in rows]}
+        for key in ("attempts", "completed", "accepted", "codex_paired_samples"):
+            result[key] = result[key] or 0
+        # A partial aggregate must not look like complete measured usage.
+        missing = db.execute("""SELECT
+                     SUM(CASE WHEN prompt_eval_count IS NULL THEN 1 ELSE 0 END),
+                     SUM(CASE WHEN eval_count IS NULL THEN 1 ELSE 0 END)
+                     FROM local_model_decisions WHERE attempted=1""").fetchone()
+        for key, count in zip(("prompt_eval_count", "eval_count"), missing):
+            if count:
+                result[key] = None
+        groups = db.execute("""SELECT task_kind, cohort, COUNT(*) samples,
+                            COUNT(DISTINCT model) models,
+                            SUM(baseline_codex_tokens-routed_codex_tokens) net_tokens
+                     FROM local_model_decisions
+                     WHERE baseline_codex_tokens IS NOT NULL AND cohort IS NOT NULL
+                       AND final_quality_matched=1
+                     GROUP BY task_kind, cohort HAVING COUNT(*) >= 3 AND COUNT(DISTINCT model) <= 1
+                     ORDER BY task_kind, cohort""").fetchall()
+        result["calibrated_estimates"] = [
+            {"task_kind": row["task_kind"], "cohort": row["cohort"],
+             "samples": row["samples"], "net_tokens_per_decision": round(row["net_tokens"] / row["samples"])}
+            for row in groups]
+        return result
 
 
 def run_cli(index, workspace, command, options=()):
@@ -157,6 +217,14 @@ def handler_for(index=None, workspace=None, token=None):
                 try:
                     query = parse_qs(request.query).get("search", [""])[0].strip()
                     self._json(200, ledger_overview(index, query))
+                except (ValueError, sqlite3.Error, OSError) as exc:
+                    self._json(400, {"error": str(exc)})
+            elif request.path == "/api/local-model":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    self._json(200, local_model_overview(index))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":
