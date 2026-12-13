@@ -12,6 +12,7 @@ from spotlight_store import SCHEMA_VERSION as SPOTLIGHT_SCHEMA_VERSION, checked_
 import worktree_store
 import state_layout
 import spotlight_archive_migration
+import local_model_ledger
 
 
 def status(as_json):
@@ -39,22 +40,24 @@ def status(as_json):
             counts = {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
                       for table in ("repositories", "worktrees", "delivery_links")}
             counts["captures"] = db.execute("SELECT count(*) FROM captures").fetchone()[0] if spotlight_tables else 0
+            counts["local_model_decisions"] = db.execute("SELECT count(*) FROM local_model_decisions").fetchone()[0] if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_model_decisions'").fetchone() else 0
         storage = "sqlite"
     else:
         data = ledger.load_index(path)
         storage = "legacy-json" if ledger.legacy_path(path).exists() else "uninitialized"
         counts = {"repositories": len(data["repositories"]), "worktrees": len(data["worktrees"]),
                   "delivery_links": sum(len(row.get("delivery_links", [])) for row in data["worktrees"].values()),
-                  "captures": 0}
+                  "captures": 0, "local_model_decisions": 0}
     result = {"index": str(path), "storage": storage, **counts}
     print(json.dumps(result) if as_json else
           "{index} ({storage})\n{repositories} repositories, {worktrees} worktrees, "
-          "{delivery_links} delivery links, {captures} captures".format(**result))
+          "{delivery_links} delivery links, {captures} captures, "
+          "{local_model_decisions} local model decisions".format(**result))
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("domain", choices=["status", "worktrees", "spotlight", "migrate-state", "migrate-spotlight"])
+    cli.add_argument("domain", choices=["status", "worktrees", "spotlight", "local-model", "migrate-state", "migrate-spotlight"])
     cli.add_argument("arguments", nargs=argparse.REMAINDER)
     args = cli.parse_args()
     if args.domain == "migrate-spotlight":
@@ -87,6 +90,9 @@ def main():
             status(options.parse_args(args.arguments).json)
         except (worktree_store.Error, OSError, ValueError, sqlite3.Error) as exc:
             cli.error(str(exc))
+        return
+    if args.domain == "local-model":
+        local_model_ledger.main(args.arguments)
         return
     core = Path(__file__).resolve().parents[1]
     name, entry = ("worktree", "worktrees.py") if args.domain == "worktrees" else ("spotlight", "archive.py")

@@ -34,3 +34,9 @@ printf '%s\n' 'A: missing fallback; B: output unverified' | python3 scripts/loca
 `run` 尝试调用后返回 `attempted: true`、模型名和可用的 Ollama 计量：`prompt_eval_count`、`eval_count`、`prompt_eval_cached_count`、`total_duration_ms`、`load_duration_ms`。耗时由接口纳秒换算为毫秒，缓存输入计数不与输入总数相加；缺失字段为 `null`。失败后若接口已有用量也会保留，连接失败则用量未知。这些均不是宿主额度。不要把 `ok` 当作正确性、成本改善或宿主独立评审通过。
 
 演练边界：模拟本地服务测试覆盖云模型过滤、模型缺失不拉取、离线跳过、thinking 控制和本机请求。一次使用公开质量案例的本地试验中，模型默认推理耗尽输出上限；关闭 thinking 后生成完成但归纳有事实失真；对六条合成公开 issue 标题的语义归组则可逐项核对。这些仅说明当前模型与样本的结果，不能证明所有宿主会自动正确路由，也不能证明 Codex 额度下降。仓库的 `docs/quality.md` 记录质量边界。
+
+## 台账与额度估算
+
+主栈可用时，每个切片只登记一次最终路由结果：`probe` 跳过就记该结果；`probe` 就绪且接着 `run`，只记 `run`。把本次适配器 JSON 在宿主私有变量中保留，经主 Agent 对原文验收后通过 stdin 交给 `joy-stack/scripts/ledger.py local-model record --kind semantic-grouping --review accepted`；避免把含完整模型回答的 JSON 写进普通工作目录。不要猜主栈安装路径。类别可用 `semantic-grouping`、`bounded-draft`、`test-boundaries`、`other`。失败和未调用记录 `--review not-reviewed`。只存结构化元数据，JSON 中的 `response`、原文和任务说明均不入库；不需为了登记重跑模型。`ledger.py local-model summary --kind semantic-grouping` 查看本地总用量、采纳数与估算状态；`ledger.py status` 显示记录数。
+
+有同任务、同质量门槛的配对实验，且宿主提供完整可比 Token 用量时，`record` 可带 `--baseline-codex-tokens N --routed-codex-tokens M --final-quality-matched --cohort EXPERIMENT_ID`。`cohort` 是不含敏感信息的实验标识，固定任务定义、本地模型、宿主模型/设置和宿主计量口径；任一项变化须换标识。二者均是**整段切片的宿主总量**，包括输入、输出和按接口定义计入的推理量，也要覆盖委派准备、读回、核验和失败回退。即使本地候选被拒绝，只要两条路径最终都完成同等质量的任务，也可作为样本。台账按 `N - M` 记录净差，负值表示委派反而消耗更多。同一 `kind` 与 `cohort` 至少三组配对样本，且本地模型名一致后，`summary --kind semantic-grouping --cohort EXPERIMENT_ID --planned-slices 5` 才给出每次路由决定的样本均值与五次同类决定的净节省预估；它是 Token 情景预估，不是账户配额、费用或全局比例。没有可比基线时状态为 `insufficient-paired-samples`，实际节省保持未知。
