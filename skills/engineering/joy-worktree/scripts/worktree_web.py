@@ -6,8 +6,10 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import secrets
 import sqlite3
+import socket
 import subprocess
 import sys
 import threading
@@ -273,7 +275,12 @@ def service_action(args, state):
         path.unlink()
         print("JoyStack workbench keepalive removed")
         return
-    command = [sys.executable, str(Path(__file__).resolve()), "--foreground", "--no-open"]
+    port = args.port or 8765
+    instance = live_instance(state)
+    if not path.exists() and (not instance or instance[1]["port"] != port):
+        check_available_port(port)
+    command = [sys.executable, str(Path(__file__).resolve()), "--foreground", "--no-open",
+               "--port", str(port)]
     for name in ("index", "workspace"):
         value = getattr(args, name)
         if value:
@@ -287,11 +294,11 @@ def service_action(args, state):
     if os.environ.get("JOYSTACK_HOME"):
         config["EnvironmentVariables"] = {"JOYSTACK_HOME": os.environ["JOYSTACK_HOME"]}
     data = plistlib.dumps(config)
-    if path.exists():
+    created = not path.exists()
+    if not created:
         if path.is_symlink() or path.read_bytes() != data:
             raise SystemExit(f"Service config differs; remove the existing service first: {path}")
     else:
-        instance = live_instance(state)
         if instance:
             url, details = instance
             request = Request(url + "api/stop", data=b"{}", method="POST",
@@ -305,20 +312,50 @@ def service_action(args, state):
                 time.sleep(0.05)
             else:
                 raise SystemExit("Existing web server did not stop")
+            check_available_port(port)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     loaded = subprocess.run(["launchctl", "print", target], capture_output=True)
     if loaded.returncode:
         result = subprocess.run(["launchctl", "bootstrap", domain, str(path)], capture_output=True, text=True)
         if result.returncode:
+            undo_failed_service(path, target, created)
             raise SystemExit(result.stderr.strip() or "launchd bootstrap failed")
     for _ in range(100):
         instance = live_instance(state)
-        if instance:
+        if service_owns_instance(target, instance, port):
             print(f"JoyStack workbench keepalive: {instance[0]}")
             return
         time.sleep(0.05)
-    raise SystemExit(f"Service installed but did not become healthy; see {log}")
+    undo_failed_service(path, target, created)
+    raise SystemExit(f"Service did not become healthy; check port {port} and {log}")
+
+
+def check_available_port(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError as exc:
+            raise SystemExit(f"Loopback port {port} is unavailable; retry with --port NUMBER") from exc
+
+
+def service_owns_instance(target, instance, port):
+    if not instance or instance[1].get("port") != port:
+        return False
+    result = subprocess.run(["launchctl", "print", target], capture_output=True, text=True)
+    match = re.search(r"(?m)^\s*pid = (\d+)\s*$", result.stdout) if result.returncode == 0 else None
+    return bool(match and int(match.group(1)) == instance[1].get("pid"))
+
+
+def undo_failed_service(path, target, created):
+    if not created:
+        return
+    if subprocess.run(["launchctl", "print", target], capture_output=True).returncode == 0:
+        result = subprocess.run(["launchctl", "bootout", target], capture_output=True, text=True)
+        if result.returncode or subprocess.run(["launchctl", "print", target], capture_output=True).returncode == 0:
+            raise SystemExit(f"Service startup failed and launchd is still loaded; remove it with --remove-service: {path}")
+    path.unlink()
 
 
 live_instance = worktrees.state_layout.live_web_instance
@@ -326,7 +363,7 @@ live_instance = worktrees.state_layout.live_web_instance
 
 def serve(args, state):
     token = secrets.token_urlsafe(32)
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler_for(args.index, args.workspace, token)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port or 0), handler_for(args.index, args.workspace, token)) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         worktrees.save_json(state, {"skill": "joy-worktree", "pid": os.getpid(), "port": server.server_port,
@@ -350,6 +387,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", help="Override the default JoyStack ledger path")
     parser.add_argument("--workspace", help="Platform-approved path boundary")
+    parser.add_argument("--port", type=int, help="Loopback port; keepalive defaults to 8765")
     parser.add_argument("--no-open", action="store_true", help="Do not open the browser")
     parser.add_argument("--foreground", action="store_true", help="Keep the server in this terminal")
     parser.add_argument("--stop", action="store_true", help="Stop this local web server")
@@ -357,6 +395,8 @@ def main():
     parser.add_argument("--remove-service", action="store_true", help="Remove macOS login keepalive service")
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.port is not None and not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
     if sum((args.stop, args.install_service, args.remove_service, args.foreground)) > 1:
         parser.error("Choose only one service control option")
     state = state_path(args.workspace)
@@ -377,7 +417,8 @@ def main():
         return
     existing = live_instance(state)
     if existing and not args.stop and (existing[1].get("index") != args.index or
-                                       existing[1].get("workspace") != args.workspace):
+                                       existing[1].get("workspace") != args.workspace or
+                                       (args.port is not None and existing[1].get("port") != args.port)):
         raise SystemExit("A JoyStack web server is already running with different options; stop it first")
     # The previous server reads static assets from the retired joy-git directory.
     if args.stop or (existing and existing[1].get("skill") != "joy-worktree"):
@@ -415,6 +456,8 @@ def main():
             value = getattr(args, name)
             if value:
                 command += ["--" + name, value]
+        if args.port is not None:
+            command += ["--port", str(args.port)]
         log = worktrees.checked_path(worktrees.state_layout.state_dir() / worktrees.state_layout.WEB_LOG, "web server log")
         log.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

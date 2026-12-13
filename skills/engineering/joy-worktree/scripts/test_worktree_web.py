@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import socket
 import subprocess
 import tempfile
 import threading
@@ -193,6 +194,43 @@ class WebTests(unittest.TestCase):
             with self.assertRaisesRegex(worktree_web.worktrees.Error, "Workspace boundary"):
                 worktree_web.service_action(args, self.root / "state.json")
         self.assertTrue(service.exists())
+
+    def test_service_install_rejects_occupied_port_before_writing_config(self):
+        service = self.root / "Library" / "LaunchAgents" / "com.joystack.workbench.plist"
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as occupied:
+            occupied.bind(("127.0.0.1", 0))
+            port = occupied.getsockname()[1]
+            args = SimpleNamespace(remove_service=False, index=None, workspace=None, port=port)
+            with patch.object(worktree_web, "service_path", return_value=service), \
+                    patch.object(worktree_web, "live_instance", return_value=None):
+                with self.assertRaisesRegex(SystemExit, "retry with --port"):
+                    worktree_web.service_action(args, self.root / "state.json")
+        self.assertFalse(service.exists())
+
+    def test_failed_new_service_is_removed_only_after_launchd_stops(self):
+        service = self.root / "com.joystack.workbench.plist"
+        service.write_text("new")
+        target = "gui/502/com.joystack.workbench"
+        with patch.object(worktree_web.subprocess, "run", side_effect=[
+                SimpleNamespace(returncode=0), SimpleNamespace(returncode=1, stderr="busy")]):
+            with self.assertRaisesRegex(SystemExit, "still loaded"):
+                worktree_web.undo_failed_service(service, target, True)
+        self.assertTrue(service.exists())
+        with patch.object(worktree_web.subprocess, "run", side_effect=[
+                SimpleNamespace(returncode=0), SimpleNamespace(returncode=0),
+                SimpleNamespace(returncode=1)]):
+            worktree_web.undo_failed_service(service, target, True)
+        self.assertFalse(service.exists())
+
+    def test_service_health_requires_launchd_owned_pid_and_port(self):
+        instance = ("http://127.0.0.1:8765/", {"pid": 42, "port": 8765})
+        with patch.object(worktree_web.subprocess, "run", return_value=SimpleNamespace(
+                returncode=0, stdout="state = running\n\tpid = 42\n")):
+            self.assertTrue(worktree_web.service_owns_instance("gui/502/com.joystack.workbench", instance, 8765))
+            self.assertFalse(worktree_web.service_owns_instance("gui/502/com.joystack.workbench", instance, 8766))
+        with patch.object(worktree_web.subprocess, "run", return_value=SimpleNamespace(
+                returncode=0, stdout="state = running\n\tpid = 99\n")):
+            self.assertFalse(worktree_web.service_owns_instance("gui/502/com.joystack.workbench", instance, 8765))
 
     def test_default_launcher_survives_parent_and_reuses_server(self):
         command = [os.sys.executable, str(Path(worktree_web.__file__)), "--no-open"]
