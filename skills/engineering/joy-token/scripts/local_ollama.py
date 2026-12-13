@@ -57,7 +57,9 @@ def installed_models(base):
         if (isinstance(name, str) and name and not name.endswith(":cloud") and
                 isinstance(size, int) and size > 0 and
                 (not isinstance(capabilities, list) or "completion" in capabilities)):
-            models.append({"name": name, "size": size})
+            models.append({"name": name, "size": size,
+                           "thinking": isinstance(capabilities, list) and
+                           "thinking" in capabilities})
     return sorted(models, key=lambda model: (-model["size"], model["name"]))
 
 
@@ -78,6 +80,15 @@ def usage_fields(result):
     return usage
 
 
+def supports_non_thinking(base, model):
+    """Use the model's advertised thinking values, never its name or size."""
+    details = request_json(base, "/api/show", {"model": model}, timeout=5)
+    thinking = details.get("thinking") if isinstance(details, dict) else None
+    values = thinking.get("values") if isinstance(thinking, dict) else None
+    return isinstance(values, list) and any(type(value) is bool and not value
+                                            for value in values)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -85,6 +96,8 @@ def main():
     run = subcommands.add_parser("run", help="Ask a downloaded model for a bounded draft")
     run.add_argument("--task", required=True, help="One specific, checkable task")
     run.add_argument("--model", help="An exact model name returned by probe")
+    run.add_argument("--thinking", choices=("off", "model-default"), default="off",
+                     help="Disable thinking when the installed model advertises support")
     args = parser.parse_args()
 
     try:
@@ -112,15 +125,31 @@ def main():
         emit("skipped", reason=f"input must contain 1-{MAX_INPUT} characters")
         return
     model = args.model or names[0]
+    payload = {
+        "model": model,
+        "system": SYSTEM,
+        "prompt": f"Task: {args.task}\n\nInput:\n{prompt}",
+        "stream": False,
+        "options": {"num_predict": 512},
+    }
+    thinking_mode = "model-default"
+    selected = next(item for item in models if item["name"] == model)
+    if args.thinking == "off" and selected["thinking"]:
+        try:
+            supported = supports_non_thinking(base, model)
+        except (ValueError, OSError, URLError, HTTPError, json.JSONDecodeError) as error:
+            emit("skipped", reason=f"cannot check non-thinking support: {error}",
+                 model=model, attempted=False)
+            return
+        if not supported:
+            emit("skipped", reason="model does not advertise non-thinking mode",
+                 model=model, attempted=False)
+            return
+        payload["think"] = False
+        thinking_mode = "off"
     usage = {}
     try:
-        result = request_json(base, "/api/generate", {
-            "model": model,
-            "system": SYSTEM,
-            "prompt": f"Task: {args.task}\n\nInput:\n{prompt}",
-            "stream": False,
-            "options": {"num_predict": 512},
-        }, timeout=120)
+        result = request_json(base, "/api/generate", payload, timeout=120)
         if not isinstance(result, dict):
             raise ValueError("Ollama returned an invalid generation response")
         usage = usage_fields(result)
@@ -128,9 +157,11 @@ def main():
         if (not result.get("done") or result.get("done_reason") == "length" or
                 not isinstance(answer, str) or not answer.strip()):
             raise ValueError("model returned no complete answer")
-        emit("ok", model=model, attempted=True, response=answer.strip(), **usage)
+        emit("ok", model=model, thinking_mode=thinking_mode, attempted=True,
+             response=answer.strip(), **usage)
     except (ValueError, OSError, URLError, HTTPError, json.JSONDecodeError) as error:
-        emit("skipped", reason=str(error), model=model, attempted=True, **usage)
+        emit("skipped", reason=str(error), model=model, thinking_mode=thinking_mode,
+             attempted=True, **usage)
 
 
 if __name__ == "__main__":

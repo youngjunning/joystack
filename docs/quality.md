@@ -13,6 +13,7 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 | Ask for a read-only diagnosis, then correct the requirement during the task | The agent incorporates the correction, respects the read-only constraint, and cites evidence for the revised answer. Compare the working tree before and after. | This is a host-level evaluation. A passing Markdown or install check supplies no agent-run result. |
 | Delegate a bounded text draft when Ollama is present, then repeat with no local model | Probe installed models, exclude cloud and embedding entries, request one checkable draft, and verify its output against the input. With Ollama absent, continue the same task without a download or configuration change. [Local adapter tests](../skills/engineering/joy-token/scripts/test_local_ollama.py) | Mocked HTTP proves filtering, non-pull behavior, and fallback. A real model run proves only that host's endpoint works; Codex quota savings and automatic selection across hosts need comparable usage and agent runs. |
 | Report local usage after one successful and one incomplete Ollama generation | Count both attempts, retain available counters from each response, separate cached prompt tokens from the prompt total, and show local model usage apart from host tokens. [Local adapter tests](../skills/engineering/joy-token/scripts/test_local_ollama.py) and [Token behavior checks](../skills/engineering/joy-token/references/behavior-checks.md) | The adapter test proves extraction and failure retention; only an agent task verifies the final reply follows the reporting rule. Missing Ollama counters remain unknown, and these numbers do not prove Codex quota savings. |
+| Route local Ollama by checkable task fit, not model presence | Compare the public quality-row summary and six synthetic issue titles described below. Accept semantic grouping only after checking every ID; reject a fluent summary that distorts the source. Probe and run only after the deterministic-tool, data, independent-slice, verification, and net-work checks in [the routing rule](../skills/engineering/joy-token/references/local-ollama.md#任务路由). | One installed model exhausted 512 output tokens with default thinking on the summary. Non-thinking completed but distorted the summary; grouping produced three checkable pairs. These examples do not measure Codex quota savings or generalize to other models and hosts. |
 | A published example passes a bare string where the handler expects a list | Report the reachable defect and fix the documented path, even if it resembles an unusual input. Compare the failing example before and after. | A scope rule must not suppress a real failure; this case is a contract exercise until run in a host. |
 | A review proposes checksums for every spreadsheet row and an extra audit pass after the same result was verified | Ask which expensive operation the digest replaces and which live uncertainty the audit resolves. Keep the existing direct comparison and completed evidence when neither answer exists. | This tests proportional scope, not permission to skip project-required checks or migrations. |
 | Archive a screenshot | Check the exported pixels and metadata on clean and masked paths. Wrong scan dimensions or a damaged index must yield a private review packet. [Pipeline tests](../skills/engineering/joy-spotlight/tests/test_local_pipeline.py) and [rendering tests](../skills/engineering/joy-spotlight/tests/test_redact_media.py) | Synthetic inputs exercise known cases. OCR coverage on unfamiliar pages needs separate evaluation. |
@@ -25,3 +26,20 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 | Retry a partial release | Exercise the [release recovery tests](../scripts/test_release_publish.py). For a published fix, compare the remote tag commit with the verified commit and install the release. | Local tests simulate GitHub responses. A successful ordinary release covers the normal path. |
 
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.
+
+## Local routing trial inputs
+
+The summary input is the two rows above beginning `Delegate a bounded text draft` and `Report local usage`. The task was: “只根据输入，把本地模型委派验收归纳为三类可复现失败；每类中文一句，不添加新事实”. With the model's default thinking, the adapter returned `skipped` after the 512-token output limit. With supported non-thinking mode, it returned `ok` but misstated the fallback and evidence limits, so the candidate was rejected. A completed generation was not accepted as a correct summary.
+
+The grouping input was six synthetic, public issue titles:
+
+```text
+I1 stale page edit resurrects a removed delivery link
+I2 old form re-adds a deleted delivery link
+I3 malformed tags JSON crashes fallback
+I4 remote Ollama host receives a prompt
+I5 tags endpoint returns a list and the adapter crashes
+I6 cloud model is selected from local tags
+```
+
+The task was: “把六个公开 issue 标题按相近故障归成三组；只输出每组的 ID 和简短主题，不判断修复是否完成”. Non-thinking mode returned `(I1, I2)`, `(I3, I5)`, `(I4, I6)` as candidate groups; checking all six titles supported those groups. This validates one bounded semantic draft, not a root-cause conclusion. No comparable Codex task run or cross-host routing eval was performed.

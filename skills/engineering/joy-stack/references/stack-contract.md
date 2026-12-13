@@ -62,7 +62,7 @@ Codex 等宿主托管的 worktree 由宿主负责创建、会话 Handoff、快�
 
 Understand 拥有一手资料研究与沟通失配后的上下文重建；Architecture（`joy-arch`）主导有后果的业务、产品、技术和 AI 架构取舍，必要时把事实缺口交 Understand、选定方向交 Shape；Shape 拥有决策发现/问卷、重复工作流规格、领域概念/glossary/ADR、模块接口/seam、规格/tickets/decision map、Agent 文档与原型问题；Govern 拥有 tracker 配置/triage 和源码架构摩擦体检；Git 拥有 merge/rebase 冲突的语义解决；Continue 回读 tracker 后恢复稳定身份与 frontier。显式长期学习由 `joy-stack` 的[教学工作区](teaching-workspace.md)维护使命、来源、课件、练习和学习证据；真实工程练习仍交相应模块执行和验收。跨模块 tracker 语义统一使用[Tracker 中立契约](tracker-contract.md)。缺少 Architecture 时使用现有模块能覆盖的事实和契约工作，明确报告未完成的架构判断，不伪装成已完成专业评审。Review 分别核对 Spec/Standards，Debug 保存可运行反馈与原场景/清理证据。新增方法只补现有所有者，来源与差异见[方法补强](matt-method-completion.md)。UI 原型交设计专项，不以接口或原型简化删减用户视觉、交互、状态或动效；只读建议不授权实现、写入、删除或后台 Agent。
 
-`Token Efficiency` 是跨阶段约束，而非独立优化流水线。`joy-token` 拥有按需加载、工具输出裁剪、重复调用、可选本地 Ollama 切片及按实际接口能力选择的缓存/计量细则；Understand/Build/Verify/Review 继续负责专业结论，Loop 保留评审预算，Continue 保留工程续接。Ollama 未安装、没有已下载文本模型或本地生成失败时直接跳过，不新增运行依赖；实际调用时单独回报模型、次数与可用用量，缺项记未知，不与宿主 Token 混算。本地候选必须回读证据，不能替代独立 reviewer。未知供应商或缺少缓存/推理控制/usage 时仍执行通用节流；模型/API/宿主配置改动仍需对应授权。没有模块时继续最小事实读取与相称验证，不伪造节省量。
+`Token Efficiency` 是跨阶段约束，而非独立优化流水线。`joy-token` 拥有按需加载、工具输出裁剪、重复调用、可选本地 Ollama 切片及按实际接口能力选择的缓存/计量细则；Understand/Build/Verify/Review 继续负责专业结论，Loop 保留评审预算，Continue 保留工程续接。委派须先排除确定性工具已可完成的工作，确认输入获准、切片独立、产出可低成本验收且有望降低总工作；模型存在或体积大不等于胜任。Ollama 未安装、没有已下载文本模型或本地生成失败时直接跳过，不新增运行依赖；实际调用时单独回报模型、次数与可用用量，缺项记未知，不与宿主 Token 混算。本地候选必须回读证据，不能替代独立 reviewer。未知供应商或缺少缓存/推理控制/usage 时仍执行通用节流；模型/API/宿主配置改动仍需对应授权。没有模块时继续最小事实读取与相称验证，不伪造节省量。
 
 ### 测试职责
 

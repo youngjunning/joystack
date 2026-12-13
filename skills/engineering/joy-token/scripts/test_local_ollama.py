@@ -14,7 +14,7 @@ MODELS = {"models": [
     {"name": "remote:cloud", "size": 100000, "capabilities": ["completion"]},
     {"name": "embed:latest", "size": 50, "capabilities": ["embedding"]},
     {"name": "local:small", "size": 10, "capabilities": ["completion"]},
-    {"name": "local:large", "size": 20, "capabilities": ["completion"]},
+    {"name": "local:large", "size": 20, "capabilities": ["completion", "thinking"]},
 ]}
 GENERATION = {"done": True, "response": "candidate",
               "prompt_eval_count": 12, "eval_count": 2,
@@ -26,14 +26,20 @@ class OllamaHandler(BaseHTTPRequestHandler):
     requests = []
     tags_payload = MODELS
     generation_payload = GENERATION
+    thinking_payload = {"thinking": {"values": [False, "low", "medium"],
+                                      "default": "medium"}}
 
     def do_GET(self):
         self.send_json(self.tags_payload)
 
     def do_POST(self):
         length = int(self.headers["Content-Length"])
-        self.requests.append(json.loads(self.rfile.read(length)))
-        self.send_json(self.generation_payload)
+        payload = json.loads(self.rfile.read(length))
+        if self.path == "/api/show":
+            self.send_json(self.thinking_payload)
+        else:
+            self.requests.append(payload)
+            self.send_json(self.generation_payload)
 
     def send_json(self, payload):
         body = json.dumps(payload).encode()
@@ -72,6 +78,8 @@ class LocalOllamaTests(unittest.TestCase):
     def setUp(self):
         OllamaHandler.tags_payload = MODELS
         OllamaHandler.generation_payload = GENERATION
+        OllamaHandler.thinking_payload = {"thinking": {"values": [False, "low", "medium"],
+                                                       "default": "medium"}}
         OllamaHandler.requests.clear()
 
     def test_probe_only_reports_downloaded_text_models(self):
@@ -93,7 +101,29 @@ class LocalOllamaTests(unittest.TestCase):
         self.assertEqual(answer["prompt_eval_cached_count"], 3)
         self.assertEqual(answer["total_duration_ms"], 125)
         self.assertEqual(answer["load_duration_ms"], 25)
+        self.assertEqual(answer["thinking_mode"], "off")
         self.assertEqual(OllamaHandler.requests[0]["model"], "local:large")
+        self.assertIs(OllamaHandler.requests[0]["think"], False)
+
+    def test_model_default_does_not_override_thinking(self):
+        answer = self.call("run", "--task", "summarize", "--thinking", "model-default",
+                           input_text="data")
+        self.assertEqual(answer["thinking_mode"], "model-default")
+        self.assertNotIn("think", OllamaHandler.requests[0])
+
+    def test_unsupported_non_thinking_skips_without_generation(self):
+        OllamaHandler.thinking_payload = {"thinking": {"values": ["low", "medium"]}}
+        answer = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(answer["status"], "skipped")
+        self.assertFalse(answer["attempted"])
+        self.assertFalse(OllamaHandler.requests)
+
+    def test_unavailable_thinking_metadata_skips_without_generation(self):
+        OllamaHandler.thinking_payload = None
+        answer = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(answer["status"], "skipped")
+        self.assertFalse(answer["attempted"])
+        self.assertFalse(OllamaHandler.requests)
 
     def test_remote_host_is_rejected_without_request(self):
         self.assertEqual(self.call("probe", host="https://ollama.com")["status"], "skipped")

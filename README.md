@@ -73,7 +73,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | Module | When to use it | Main result |
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; optional bounded drafts with an installed local Ollama model; report local usage separately from host tokens |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution, oversized context, repeated calls, or an explicit savings request | Delegate only separable, authorized work with a cheap acceptance check and likely net savings to a local Ollama model; report its usage separately |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
@@ -85,7 +85,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Task-only commits in the current checkout, separate outgoing-history checks before push, and Git delivery evidence |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Task-only commits and, when local history includes other work, a separately verified task-only fast-forward push from the target base; Git delivery evidence |
 | [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Worktrees only for actual isolation needs, evidence-complete creation plans, verified handback, and guarded closeout |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 

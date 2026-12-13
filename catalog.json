@@ -9,7 +9,7 @@
     "name": "joy-token",
     "category": "engineering",
     "path": "skills/engineering/joy-token",
-    "summary": "全程 Token 节约；可选委派有界文本切片给已安装的本地 Ollama 模型，单独回报本地用量并保留宿主验收"
+    "summary": "全程 Token 节约；按任务独立性、数据许可、验收成本和总工作量选择本地 Ollama 委派，单独回报本地用量"
   },
   {
     "name": "joy-understand",
