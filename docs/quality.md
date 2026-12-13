@@ -72,4 +72,16 @@ A reproducible configuration fixture uses two STDIO sections named `computer-use
 
 One `qwen3.8:27b` non-thinking trial returned exactly those paths and the required preservation checks: 301 prompt tokens, 128 generated tokens, 14,714 ms server duration. This proves one prepared suggestion, not independent diagnosis, filesystem execution, all configuration changes or net Codex savings. A second bounded policy-draft trial returned three concise rules covering default candidates, compact handoffs and host verification (299 prompt tokens, 83 generated tokens, 27,630 ms). The host checked every supplied constraint and integrated the candidate into the routing guidance.
 
+## Recent-session backtest: bounded task slices
+
+On 2026-12-14, the agent scanned 162 local session files in the 2026-12-08 through 2026-12-14 folders, including 22 with a JoyStack working directory, and selected three checkable slices related to recent JoyStack discussions. This was a metadata and prompt-level sample, not a full replay of every session. It passed only short, reviewed inputs to the installed `qwen3.8:27b`, not raw session logs. These are individual backtests, not a representative acceptance rate across all sessions. The adapter returned `ok` for all three; the agent checked each answer against its input:
+
+| Slice | Check and result | Ollama usage |
+| --- | --- | --- |
+| `source-digest`: extract three constraints from four public quality rows | The three reported constraints were present in the supplied rows and made no quota-savings claim. Accepted as a source-bound candidate. | 610 prompt, 209 output tokens; 13,702 ms. |
+| `test-boundaries`: list up to four open acceptance boundaries for a work board visible to people and agents | The answer identified undefined stages, view contract, visibility and update triggers. Its example stages were framed as questions, not established requirements. Accepted as a question list; no product decision or test execution. | 113 prompt, 128 output tokens; 5,929 ms. |
+| `bounded-rewrite`: turn a general delegation request into a rule while preserving review, privacy and execution limits | The answer preserved those limits but added a restriction against instance-specific instructions absent from the input. Rejected as a policy draft. | 144 prompt, 113 output tokens; 4,122 ms. |
+
+This supports offering bounded requirement ambiguity and acceptance-boundary lists as another candidate duty. It also shows why a successful generation cannot approve a policy change. The three calls total 867 prompt and 450 output tokens with 23,753 ms of reported server time. Comparable full-host Codex usage and a direct-processing control were unavailable, so quota savings remain unknown. These trials were not entered into the metadata ledger because the complete adapter JSON was not retained; the table reports only observed counters.
+
 Validation must distinguish compact handoff from omitted verification: check original IDs and requirements, run relevant code checks, and compare allowed configuration-tree changes. Reject candidates requiring full repeated analysis or unsupported side effects. No new adapter or runtime is introduced. Real cross-host routing and quality-matched paired host usage remain unverified; local counters alone do not establish savings.
