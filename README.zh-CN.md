@@ -124,7 +124,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 `joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。按模块安装时，领域模块同时需要 `joy-stack` 核心。运行 `python3 skills/engineering/joy-stack/scripts/ledger.py status` 查看统一台账摘要，Agent 可追加 `--json`。
 
-网页和 CLI 共用本机 SQLite 台账。工作看板汇总独立任务与已登记的工作树任务，按待开始、进行中、待评审、待合回、待验证、暂停/阻塞和已完成展示。人可在页面登记、推进独立任务；Agent 用 `ledger.py board list/create/update` 读写同一批任务。工作树阶段是台账记录，不代表实时 Git 或平台验收。升级旧目录时先停止台账客户端，用 `ledger.py migrate-state` 预览，再加 `--apply` 执行。旧 JSON 记录随后通过 `worktrees.py init` 导入。桌面客户端改读 `exports/worktrees.json`。网页可按任务、分支、会话或交付单号查询并维护关联；“本地模型”页展示 Ollama 委派、用量及配对测得的 Codex 净差。
+网页和 CLI 共用本机 SQLite 台账。工作看板只统计明确登记的任务，按待开始、进行中、待评审、待合回、待验证、暂停/阻塞和已完成展示。看板支持项目、负责人和关键词筛选、在列内新建、拖动卡片改阶段，也可在编辑表单中改阶段。任务不依赖工作树：人可在页面登记、推进任务；Agent 用 `ledger.py board list/create/update` 读写同一批任务，不论其工作发生在主目录还是工作树。工作树用途与交付单独在“工作树与交付”页维护，创建或登记工作树不会自动产生任务。升级旧目录时先停止台账客户端，用 `ledger.py migrate-state` 预览，再加 `--apply` 执行。旧 JSON 记录随后通过 `worktrees.py init` 导入。桌面客户端改读 `exports/worktrees.json`。网页可按任务、分支、会话或交付单号查询并维护关联；“本地模型”页展示 Ollama 委派、用量及配对测得的 Codex 净差。
 
 默认在当前 checkout 工作。编辑前检查任务文件是否与并行工作实际冲突，交付前再核对 index、历史和目标 ref；无关脏文件、分支分叉、任务规模或准备提 PR 都不要求新目录。人当前明确要求新建，或当前 checkout 确实无法安全承载且没有可复用目录时，才可提出创建计划。Agent 提议新建前必须完整盘点现有 worktree，并记录至少一个已核对但不能成立的原地方案；项目协议只证明需要隔离，不自动证明需要新建。计划还要向人展示仓库、路径、分支、基线和原因，取得明确确认后才创建。新建并核验后立即在对话中说明结果，不等到最终汇报。
 

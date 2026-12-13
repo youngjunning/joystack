@@ -235,7 +235,8 @@ def handler_for(index=None, workspace=None, token=None):
                 try:
                     values = parse_qs(request.query)
                     self._json(200, work_board.list_board(ledger_path(index),
-                        search=values.get("search", [""])[0], stage=values.get("stage", [""])[0]))
+                        search=values.get("search", [""])[0], stage=values.get("stage", [""])[0],
+                        project=values.get("project", [""])[0], owner=values.get("owner", [""])[0]))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":

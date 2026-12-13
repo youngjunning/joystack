@@ -111,42 +111,80 @@ function selectView(view) {
 }
 
 let boardRefreshId = 0;
+let boardRows = [];
+function boardFilterOptions(id, values, emptyLabel) {
+  const select = $(id);
+  const selected = select.value;
+  select.replaceChildren(new Option(emptyLabel, ''), ...values.map(value => new Option(value, value)));
+  if (values.includes(selected)) select.value = selected;
+}
+
+async function moveBoardTask(row, stage) {
+  if (row.stage === stage) return;
+  try {
+    await request('/api/board', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'update', id:row.id, expected_updated_at:row.updated_at, stage})});
+    await refreshBoard();
+  } catch (error) {
+    await refreshBoard();
+    $('board-message').textContent = `阶段更新失败：${error.message}`;
+  }
+}
+
 async function refreshBoard() {
   const id = ++boardRefreshId;
   $('board-message').textContent = '正在读取任务阶段…';
   try {
     const search = $('board-query').value.trim();
-    const data = await request(`/api/board?${new URLSearchParams({search})}`);
+    const project = $('board-project').value;
+    const owner = $('board-owner').value;
+    const data = await request(`/api/board?${new URLSearchParams({search, project, owner})}`);
     if (id !== boardRefreshId) return;
+    boardRows = data.tasks;
+    boardFilterOptions('board-project', data.projects, '全部项目');
+    boardFilterOptions('board-owner', data.owners, '全部负责人');
     const columns = Object.entries(boardStages).map(([stage, name]) => {
       const column = element('section', 'board-column');
+      column.setAttribute('aria-label', name);
       const head = element('div', 'board-column-head');
       head.append(element('h3', '', name), element('span', 'count', data.counts[stage] || 0));
       column.append(head);
+      column.addEventListener('dragover', event => {
+        if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
+      });
+      column.addEventListener('drop', event => {
+        event.preventDefault();
+        const row = boardRows.find(task => task.id === event.dataTransfer.getData('text/plain'));
+        if (row) moveBoardTask(row, stage);
+      });
       for (const row of data.tasks.filter(task => task.stage === stage)) {
         const card = element('article', 'board-card');
+        card.draggable = true;
+        card.addEventListener('dragstart', event => {
+          event.dataTransfer.setData('text/plain', row.id);
+          event.dataTransfer.effectAllowed = 'move';
+        });
         card.append(element('h4', '', row.title), element('p', 'meta', row.project));
         if (row.owner) card.append(element('p', 'meta', `负责人：${row.owner}`));
         if (row.next_action) card.append(element('p', 'board-next', `下一步：${row.next_action}`));
-        if (row.note) card.append(element('p', 'board-next', `保留原因：${row.note}`));
-        card.append(element('p', 'meta', row.source === 'worktree' ? '工作树台账阶段' : '独立任务'));
-        const button = element('button', 'quiet', row.source === 'board' ? '维护任务' : '查看工作树');
+        const button = element('button', 'quiet', '维护任务');
         button.type = 'button';
-        button.addEventListener('click', () => {
-          if (row.source === 'board') editBoardTask(row);
-          else { $('query').value = row.title; selectView('worktrees'); }
-        });
+        button.addEventListener('click', () => editBoardTask(row));
         card.append(button);
         column.append(card);
       }
+      const add = element('button', 'quiet board-column-add', `＋ 在${name}中新建`);
+      add.type = 'button';
+      add.addEventListener('click', () => editBoardTask(null, stage));
+      column.append(add);
       return column;
     });
     $('board-columns').replaceChildren(...columns);
-    $('board-message').textContent = `显示 ${data.tasks.length} 项任务；阶段数量来自台账记录。`;
+    $('board-message').textContent = `显示 ${data.tasks.length} 项已登记任务；拖动卡片可更新阶段，工作树数量不计入任务。`;
   } catch (error) { if (id === boardRefreshId) $('board-message').textContent = error.message; }
 }
 
-function editBoardTask(row = null) {
+function editBoardTask(row = null, stage = 'backlog') {
   const form = $('board-form');
   form.reset();
   form.dataset.mode = row ? 'update' : 'create';
@@ -156,6 +194,11 @@ function editBoardTask(row = null) {
   $('board-error').textContent = '';
   for (const key of ['project', 'owner', 'title', 'stage', 'next_action'])
     if (row) form.elements.namedItem(key).value = row[key] || '';
+  if (!row) {
+    form.elements.namedItem('stage').value = stage;
+    form.elements.namedItem('project').value = $('board-project').value;
+    form.elements.namedItem('owner').value = $('board-owner').value;
+  }
   $('board-editor').showModal();
 }
 
@@ -287,6 +330,7 @@ $('cancel').addEventListener('click',() => $('editor').close());
 $('board-cancel').addEventListener('click', () => $('board-editor').close());
 $('board-add').addEventListener('click', () => editBoardTask());
 $('board-search').addEventListener('submit', event => { event.preventDefault(); refreshBoard(); });
+$('board-clear').addEventListener('click', () => { $('board-query').value = ''; $('board-project').value = ''; $('board-owner').value = ''; refreshBoard(); });
 $('board-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;

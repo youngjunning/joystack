@@ -158,6 +158,8 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.fetch("/api/board", "POST", update)[0], 200)
         self.assertEqual(self.fetch("/api/board", "POST", update)[0], 400)
         self.assertEqual(self.fetch("/api/board?stage=verify")[1]["counts"]["verify"], 1)
+        self.assertEqual(self.fetch("/api/board?project=Elsewhere")[1]["tasks"], [])
+        self.assertEqual(self.fetch("/api/board?owner=Agent")[1]["counts"]["verify"], 1)
 
     def test_workbench_reads_shared_evidence_index_without_writing(self):
         self.fetch("/api/inventory?repo=" + str(self.repo))

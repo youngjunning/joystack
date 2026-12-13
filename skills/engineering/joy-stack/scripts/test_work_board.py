@@ -1,4 +1,4 @@
-"""The board keeps standalone tasks and registered worktree stages in one read view."""
+"""The board counts tasks independently of worktree inventory."""
 import os
 from pathlib import Path
 import sqlite3
@@ -28,10 +28,19 @@ class BoardTests(unittest.TestCase):
                 work_board.save_task({"stage": "done"}, task_id=first["id"],
                                      expected_updated_at=first["updated_at"])
             self.assertEqual(work_board.list_board(stage="review", search="Ship")["tasks"][0]["id"], first["id"])
+            second = work_board.save_task({"title": "Other task", "project": "Elsewhere",
+                                           "owner": "Human", "stage": "review"})
+            filtered = work_board.list_board(project="JoyStack", owner="Human")
+            self.assertEqual(filtered["tasks"], [])
+            filtered = work_board.list_board(project="Elsewhere", owner="Human")
+            self.assertEqual(filtered["tasks"][0]["id"], second["id"])
+            self.assertEqual(filtered["counts"]["review"], 1)
+            self.assertEqual(filtered["projects"], ["Elsewhere", "JoyStack"])
+            self.assertEqual(filtered["owners"], ["Human"])
             with self.assertRaisesRegex(ValueError, "Invalid task stage"):
                 work_board.save_task({"title": "Bad", "project": "JoyStack", "stage": "unknown"})
 
-    def test_registered_worktree_is_projected_without_mutation(self):
+    def test_registered_worktree_does_not_become_a_task(self):
         with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"JOYSTACK_HOME": home}):
             work_board.save_task({"title": "Standalone", "project": "JoyStack", "stage": "backlog"})
             database = Path(home) / "state/joystack.sqlite3"
@@ -42,11 +51,11 @@ class BoardTests(unittest.TestCase):
                            ("/tmp/repo/task", "repo-1", "Review feature", "verify",
                             '{"registered_at":"2026-12-13T00:00:00Z", "updated_at":"2026-12-13T01:00:00Z", "keep_reason":"Check release"}'))
             result = work_board.list_board()
-            self.assertEqual(result["counts"]["verify"], 1)
-            row = next(task for task in result["tasks"] if task["source"] == "worktree")
-            self.assertEqual((row["project"], row["next_action"], row["note"]),
-                             ("Project", "", "Check release"))
-            self.assertEqual(work_board.list_board(search="Review")["tasks"][0]["stage"], "verify")
+            self.assertEqual(result["counts"]["backlog"], 1)
+            self.assertEqual(result["counts"]["verify"], 0)
+            self.assertEqual(len(result["tasks"]), 1)
+            self.assertEqual(result["tasks"][0]["title"], "Standalone")
+            self.assertEqual(work_board.list_board(search="Review")["tasks"], [])
 
 
 if __name__ == "__main__":

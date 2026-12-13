@@ -47,12 +47,15 @@ def validate_fields(values, *, creating):
     return {key: value.strip() if isinstance(value, str) else value for key, value in values.items()}
 
 
-def list_board(path=None, *, search="", stage=""):
-    if not isinstance(search, str) or len(search) > 120 or stage and stage not in STAGES:
+def list_board(path=None, *, search="", stage="", project="", owner=""):
+    if (not isinstance(search, str) or len(search) > 120 or stage and stage not in STAGES or
+            not isinstance(project, str) or len(project) > 120 or
+            not isinstance(owner, str) or len(owner) > 100):
         raise ValueError("Invalid board filter")
     database = board_path(path)
     if not database.is_file():
-        return {"tasks": [], "counts": {key: 0 for key in STAGES}, "source": "uninitialized"}
+        return {"tasks": [], "counts": {key: 0 for key in STAGES},
+                "projects": [], "owners": [], "source": "uninitialized"}
     with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3)) as db:
         db.row_factory = sqlite3.Row
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -60,29 +63,25 @@ def list_board(path=None, *, search="", stage=""):
             raise ValueError("Unrecognized JoyStack ledger")
         tasks = []
         if "board_tasks" in tables:
-            tasks += [{**dict(row), "source": "board"} for row in db.execute(
+            tasks = [{**dict(row), "source": "board"} for row in db.execute(
                 "SELECT id,title,project,owner,stage,next_action,created_at,updated_at FROM board_tasks")]
-        if {"worktrees", "repositories"}.issubset(tables):
-            for row in db.execute("""SELECT w.path,w.task,w.state,w.details,r.details repo_details
-                                     FROM worktrees w JOIN repositories r ON r.id=w.repository_id"""):
-                details, repo = json.loads(row["details"]), json.loads(row["repo_details"])
-                tasks.append({"id": "worktree:" + row["path"], "title": row["task"],
-                              "project": repo.get("name", ""), "owner": "",
-                              "stage": row["state"], "next_action": "",
-                              "note": details.get("keep_reason", ""),
-                              "created_at": details.get("registered_at", ""),
-                              "updated_at": details.get("updated_at", ""),
-                              "source": "worktree", "path": row["path"]})
     tasks = [task for task in tasks if task["stage"] in STAGES]
-    counts = {key: sum(task["stage"] == key for task in tasks) for key in STAGES}
-    if stage:
-        tasks = [task for task in tasks if task["stage"] == stage]
+    projects = sorted({task["project"] for task in tasks if task["project"]}, key=str.casefold)
+    owners = sorted({task["owner"] for task in tasks if task["owner"]}, key=str.casefold)
+    if project:
+        tasks = [task for task in tasks if task["project"] == project]
+    if owner:
+        tasks = [task for task in tasks if task["owner"] == owner]
     if search:
         needle = search.casefold()
         tasks = [task for task in tasks if any(needle in task[key].casefold()
                  for key in ("title", "project", "owner", "next_action"))]
+    counts = {key: sum(task["stage"] == key for task in tasks) for key in STAGES}
+    if stage:
+        tasks = [task for task in tasks if task["stage"] == stage]
     tasks.sort(key=lambda row: row["updated_at"], reverse=True)
-    return {"tasks": tasks, "counts": counts, "source": "ledger"}
+    return {"tasks": tasks, "counts": counts, "projects": projects,
+            "owners": owners, "source": "ledger"}
 
 
 def save_task(values, *, task_id=None, expected_updated_at=None, path=None):
@@ -130,8 +129,10 @@ def main(argv=None):
     listing = sub.add_parser("list", help="Read all task stages as JSON")
     listing.add_argument("--stage", choices=STAGES)
     listing.add_argument("--search", default="")
-    create = sub.add_parser("create", help="Register a task without a separate worktree")
-    update = sub.add_parser("update", help="Update a standalone task with a checked version")
+    listing.add_argument("--project", default="")
+    listing.add_argument("--owner", default="")
+    create = sub.add_parser("create", help="Register a task regardless of its worktree")
+    update = sub.add_parser("update", help="Update a task with a checked version")
     update.add_argument("--id", required=True)
     update.add_argument("--expected-updated-at", required=True)
     for command in (create, update):
@@ -141,7 +142,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == "list":
-            result = list_board(search=args.search, stage=args.stage or "")
+            result = list_board(search=args.search, stage=args.stage or "",
+                                project=args.project, owner=args.owner)
         else:
             values = {key: getattr(args, key) for key in (*FIELDS, "stage") if getattr(args, key) is not None}
             result = save_task(values, task_id=args.id if args.command == "update" else None,

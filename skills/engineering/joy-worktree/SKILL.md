@@ -25,7 +25,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 
 人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/joystack.sqlite3`。
 
-本地工作台的 `#board` 看板汇总独立任务与已登记工作树任务的阶段，人可维护独立任务；Agent 通过 `joy-stack` 的 `ledger.py board list/create/update` 读写相同记录。工作树卡片通过原工作树入口维护，阶段不代表实时 Git 验证。工作台还显示 Ollama 委派、调用用量与 Spotlight 文字索引；可打开 `#local-model` 查看本地模型记录。macOS 需要登录后持续可用时，使用 `worktree_web.py --install-service` 注册 `launchd` 保活；`--remove-service` 停用。页面只提供私有归档的元数据，不对外提供图片。
+本地工作台的 `#board` 只显示明确登记的任务，人可在页面维护；Agent 通过 `joy-stack` 的 `ledger.py board list/create/update` 读写相同记录。工作树用途与交付记录在“工作树与交付”页，创建或登记工作树不会自动产生看板任务，其台账阶段也不代表实时 Git 验证。工作台还显示 Ollama 委派、调用用量与 Spotlight 文字索引；可打开 `#local-model` 查看本地模型记录。macOS 需要登录后持续可用时，使用 `worktree_web.py --install-service` 注册 `launchd` 保活；`--remove-service` 停用。页面只提供私有归档的元数据，不对外提供图片。
 
 ## 生命周期
 

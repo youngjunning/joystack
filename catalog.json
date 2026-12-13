@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调工程工作流，提供人和 Agent 共用的任务阶段看板，统一管理 SQLite 工程、本地模型与截图台账，并附实时页面链接"
+    "summary": "协调工程工作流，提供独立于工作树的人与 Agent 共用任务看板，统一管理 SQLite 工程、本地模型与截图台账，并附实时页面链接"
   },
   {
     "name": "joy-token",
@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的任务与交付台账；本地工作台展示任务阶段、Ollama 调用和界面证据，提供 macOS 保活服务与安全关闭"
+    "summary": "增强宿主 worktree 的用途与交付台账；本地工作台另有独立任务看板、Ollama 调用和界面证据，提供 macOS 保活服务与安全关闭"
   },
   {
     "name": "joy-continue",
