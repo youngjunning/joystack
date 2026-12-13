@@ -1,0 +1,6 @@
+{
+  "buildCommand": "python3 site/build.py",
+  "outputDirectory": "site/_build",
+  "cleanUrls": true,
+  "trailingSlash": true
+}

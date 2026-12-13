@@ -1,5 +1,7 @@
 # JoyStack
 
+公开站点：[joystack.youngjunning.com](https://joystack.youngjunning.com)。站点源码在 [`site/`](site/)，模块列表从 [`catalog.json`](catalog.json) 生成。
+
 [English](README.md) | **简体中文**
 
 JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描述目标后，Agent 按任务需要调用理解、规划、实现、验证、排障、评审和 Git 交付等能力；用户明确要求系统学习时，也可在当前目录维护有使命、来源、课件、练习和学习记录的教学工作区。明确的小改或一次性答疑保持简短，复杂工作再增加必要的检查与交接。

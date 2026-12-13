@@ -1,5 +1,7 @@
 # JoyStack
 
+Public site: [joystack.youngjunning.com](https://joystack.youngjunning.com). Its source is in [`site/`](site/), and the module list is built from [`catalog.json`](catalog.json).
+
 **English** | [简体中文](README.zh-CN.md)
 
 JoyStack is a set of engineering and long-term learning Skills for coding agents. Describe a goal, and the agent selects the capabilities it needs: understanding, planning, implementation, verification, debugging, review, and Git delivery. When you explicitly ask to learn systematically, it can also maintain a mission-driven teaching workspace with sources, lessons, practice, and learning records. Straightforward changes and one-off explanations stay short.
