@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调工程工作流，统一管理 SQLite 工程与截图索引台账，并按明确学习请求维护教学工作区"
+    "summary": "协调工程工作流，统一管理 SQLite 工程与截图索引台账，最终回执附实时台账链接，并按明确学习请求维护教学工作区"
   },
   {
     "name": "joy-token",
