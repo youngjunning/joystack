@@ -17,7 +17,9 @@ MODELS = {"models": [
     {"name": "local:large", "size": 20, "capabilities": ["completion"]},
 ]}
 GENERATION = {"done": True, "response": "candidate",
-              "prompt_eval_count": 12, "eval_count": 2}
+              "prompt_eval_count": 12, "eval_count": 2,
+              "prompt_eval_cached_count": 3, "total_duration": 125_000_000,
+              "load_duration": 25_000_000}
 
 
 class OllamaHandler(BaseHTTPRequestHandler):
@@ -85,6 +87,12 @@ class LocalOllamaTests(unittest.TestCase):
         answer = self.call("run", "--task", "summarize", input_text="data")
         self.assertEqual(answer["status"], "ok")
         self.assertEqual(answer["model"], "local:large")
+        self.assertTrue(answer["attempted"])
+        self.assertEqual(answer["prompt_eval_count"], 12)
+        self.assertEqual(answer["eval_count"], 2)
+        self.assertEqual(answer["prompt_eval_cached_count"], 3)
+        self.assertEqual(answer["total_duration_ms"], 125)
+        self.assertEqual(answer["load_duration_ms"], 25)
         self.assertEqual(OllamaHandler.requests[0]["model"], "local:large")
 
     def test_remote_host_is_rejected_without_request(self):
@@ -104,8 +112,18 @@ class LocalOllamaTests(unittest.TestCase):
             {"name": "local:large", "size": 20, "capabilities": ["completion"]},
         ]}
         OllamaHandler.generation_payload = []
-        self.assertEqual(self.call("run", "--task", "summarize", input_text="data")["status"],
-                         "skipped")
+        invalid = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(invalid["status"], "skipped")
+        self.assertTrue(invalid["attempted"])
+        self.assertNotIn("prompt_eval_count", invalid)
+
+    def test_incomplete_answer_preserves_available_usage(self):
+        OllamaHandler.generation_payload = {**GENERATION, "done_reason": "length"}
+        incomplete = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(incomplete["status"], "skipped")
+        self.assertTrue(incomplete["attempted"])
+        self.assertEqual(incomplete["prompt_eval_count"], 12)
+        self.assertEqual(incomplete["eval_count"], 2)
 
 
 if __name__ == "__main__":

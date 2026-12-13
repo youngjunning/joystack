@@ -65,6 +65,19 @@ def emit(status, **fields):
     print(json.dumps({"status": status, **fields}, ensure_ascii=False))
 
 
+def usage_fields(result):
+    """Keep Ollama counters separate from the host's token accounting."""
+    usage = {}
+    for key in ("prompt_eval_count", "eval_count", "prompt_eval_cached_count"):
+        value = result.get(key)
+        usage[key] = value if type(value) is int and value >= 0 else None
+    for source, target in (("total_duration", "total_duration_ms"),
+                           ("load_duration", "load_duration_ms")):
+        value = result.get(source)
+        usage[target] = value // 1_000_000 if type(value) is int and value >= 0 else None
+    return usage
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -99,6 +112,7 @@ def main():
         emit("skipped", reason=f"input must contain 1-{MAX_INPUT} characters")
         return
     model = args.model or names[0]
+    usage = {}
     try:
         result = request_json(base, "/api/generate", {
             "model": model,
@@ -109,15 +123,14 @@ def main():
         }, timeout=120)
         if not isinstance(result, dict):
             raise ValueError("Ollama returned an invalid generation response")
+        usage = usage_fields(result)
         answer = result.get("response")
         if (not result.get("done") or result.get("done_reason") == "length" or
                 not isinstance(answer, str) or not answer.strip()):
             raise ValueError("model returned no complete answer")
-        emit("ok", model=model, response=answer.strip(),
-             prompt_eval_count=result.get("prompt_eval_count"),
-             eval_count=result.get("eval_count"))
+        emit("ok", model=model, attempted=True, response=answer.strip(), **usage)
     except (ValueError, OSError, URLError, HTTPError, json.JSONDecodeError) as error:
-        emit("skipped", reason=str(error), model=model)
+        emit("skipped", reason=str(error), model=model, attempted=True, **usage)
 
 
 if __name__ == "__main__":
