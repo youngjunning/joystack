@@ -6,6 +6,7 @@ let currentRows = [];
 let editingDeliveryLinks = [];
 const $ = id => document.getElementById(id);
 const stateNames = {active:'进行中',review:'待评审',merge:'待合回',verify:'待验证',paused:'暂缓',done:'已结束',unknown:'用途未知'};
+const sourceNames = {'joy-git':'JoyStack 自建','adopted':'来源未知或其他','codex-managed':'Codex 托管'};
 const deliveryKindNames = {'change-request':'变更单','merge-request':'合并请求'};
 
 function element(tag, className, value) {
@@ -71,7 +72,7 @@ function render(data) {
         : `分支 ${row.branch || 'detached'} · HEAD ${(row.head || '未知').slice(0,12)}${row.dirty ? ' · 有未提交改动' : ''}${row.ignored_files ? ' · 有忽略文件' : ''}`;
       details.append(top,element('p','path',row.path),element('p','meta',gitInfo));
       if (row.reason) details.append(element('p','meta',`用途原因：${row.reason}`));
-      if (row.record) details.append(element('p','meta',`会话：${row.record.session} · 目标：${row.record.target} · 清理条件：${row.record.cleanup_when}`));
+      if (row.record) details.append(element('p','meta',`来源：${sourceNames[row.record.source] || '未知'} · 会话：${row.record.session} · 目标：${row.record.target} · 清理条件：${row.record.cleanup_when}`));
       if (row.record?.keep_reason) details.append(element('p','meta',`保留原因：${row.record.keep_reason}`));
       if (row.record?.delivery_links?.length) details.append(deliveryLinks(row.record.delivery_links));
       if (row.cleanup_blockers?.length && !row.primary) details.append(element('p','meta',`清理阻塞：${row.cleanup_blockers.join('、')}`));
@@ -121,6 +122,8 @@ function edit(row) {
   editingDeliveryLinks = record.delivery_links || [];
   const form = $('record-form'); form.reset();
   form.dataset.mode = row.record ? 'update' : 'register';
+  form.elements.namedItem('source').disabled = Boolean(row.record);
+  form.elements.namedItem('source').value = record.source || 'adopted';
   $('dialog-title').textContent = row.record ? '维护任务台账' : '登记工作树用途';
   $('edit-path').textContent = row.path;
   for (const key of ['path','expected-head','task','reason','session','target','cleanup-when','keep-reason','state']) {

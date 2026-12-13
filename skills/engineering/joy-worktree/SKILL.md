@@ -11,6 +11,8 @@ metadata:
 
 有人问“这个目录在做什么”“这个 MR 对应哪棵工作树”“能不能收回目录”，或 Agent 需要隔离、续接或交接任务时使用本模块。输入可以是仓库、精确目录、任务、会话或交付单号。输出包含 Git 现场、SQLite 中登记的任务、观察到的交付状态、保留原因及清理阻塞。
 
+Codex 等宿主创建的 worktree 由宿主管理创建、会话 Handoff、快照恢复和删除。JoyStack 增强其任务与交付台账、Git 事实核对；登记 Codex 托管目录时标明 `--source codex-managed`，不调用 JoyStack 的 `create` 或 `close` 接管其生命周期。仅凭路径位于 `$CODEX_HOME/worktrees` 不能判断归属。
+
 ## 查找与交接
 
 从本 Skill 的实际目录运行 [工作树 CLI](scripts/worktrees.py)。需要同时安装 `joy-stack`。宿主分别挂载两者时，通过 `JOYSTACK_CORE_SKILL_DIR` 指向已发现的核心目录。已有目录时只查看指定目录；已知仓库时限定盘点范围。人也可以使用[本机网页](scripts/worktree_web.py)维护同一台账。
@@ -26,9 +28,9 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 ## 生命周期
 
 1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。
-2. **创建准入门。** 优先当前 checkout 或可复用 worktree。确需新建 worktree 时，先逐项核对路径暂存、当前任务分支、补丁迁移、等待现有 checkout，以及全部已有 worktree；只读计划同时绑定主目录、目标 ref、脏路径与预计合回路线。向人展示仓库、路径、分支、基线和理由，取得当前计划的人工确认后才可执行 `create --apply`。回读 Git 和台账，立即告知创建结果。
-3. **任务验收通过即合回。** 在本轮交付前，分别确认主 checkout 路径和项目日常使用的目标分支；主目录停在任务分支，不等于日常目标已有成果。用 `show --path "$WORKTREE" --json` 读取 `primary_checkout`、已登记的 `target` 和 `handback_action`，立即交给 `joy-git` 完成目标采用及主目录回收。回读日常目标分支、主目录当前分支和 HEAD 的包含关系后，才可报完成或标 `done`；仅有任务分支推送或主目录路径正确都不算合回。Agent 不切换主 checkout 的分支；需要切换时保持 `merge` 并交给人操作。主目录无关未提交内容不阻塞安全快进；实际重叠、Git 操作或历史冲突须报告并续接。详细动作见[合回步骤](references/worktrees.md#任务验收后的合回)。
-4. **关闭。** 核验主目录后记录 `done`，再检查会话占用并按具体授权关闭。`cleanup-plan` 与 `close --path` 默认仅预览，保留分支。
+2. **创建准入门。** 优先当前 checkout 或可复用 worktree。Agent 自建时，逐项核对原地方案和已有 worktree，展示计划并取得本次人工确认，才可执行 `create --apply`。宿主创建则使用宿主入口，JoyStack 只在创建后回读与登记。
+3. **任务验收与成果采用。** `show --path "$WORKTREE" --json` 给出目标采用情况。JoyStack 自建目录按[合回步骤](references/worktrees.md#任务验收后的合回)核验主 checkout；Codex 托管目录可在 worktree 内完成分支与 PR，目标已采用即可记录 `done`，需要进入 Local 时由宿主 Handoff。
+4. **关闭。** JoyStack 自建目录核验主目录后按授权关闭。已认领但来源不明的目录，删除前还须确认不受宿主管理。Codex 托管目录由 Codex 关闭与恢复；JoyStack `close` 拒绝删除。`cleanup-plan` 与 `close --path` 默认仅预览。
 
 完整字段、准入证据、SQLite 迁移、失败恢复和关闭参数见[生命周期协议](references/worktrees.md)。
 

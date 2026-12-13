@@ -310,8 +310,9 @@ def current_mapping(entry, row):
     return None
 
 
-def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption_evidence=None):
-    """Only allow done after the adopted target is present in the primary checkout."""
+def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption_evidence=None,
+                            host_managed=False):
+    """Verify adoption; require primary checkout only for JoyStack-managed handback."""
     if operation_names(row["path"]) or primary_changes(row["path"]):
         raise Error("Task worktree has unfinished changes or an in-progress Git operation; verify before handback")
     target = revision(repo["common_dir"], target_ref)
@@ -325,6 +326,8 @@ def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption
         raise Error(label + " is not adopted by the target; keep state merge until it is merged")
     if adopted.returncode:
         raise Error("Unable to check task adoption into the target")
+    if host_managed:
+        return {"target_commit": target, "adopted_commit": mapped}
     primary = next((item for item in worktrees(repo["common_dir"])
                     if item.get("primary") and not item.get("bare")), None)
     if not primary:
@@ -374,7 +377,8 @@ def remember(data, repo, row, args, created=False):
              "keep_reason": old.get("keep_reason", getattr(args, "keep_reason", "")), "updated_at": now(),
              "registered_at": old.get("registered_at", now()),
              "created_at": old.get("created_at", now() if created else None),
-             "source": old.get("source", "joy-git" if created else "adopted"),
+             "source": ("codex-managed" if not created and getattr(args, "source", None) == "codex-managed"
+                        else old.get("source", "joy-git" if created else "adopted")),
              "delivery_links": delivery_links}
     if any(value is not None for value in (inventory_snapshot, worktree_dispositions,
                                            in_place_alternatives)):
@@ -728,7 +732,8 @@ def mutate(args, index):
                 if result["state"] == "done":
                     require_primary_handoff(repo, row, result["target"],
                                             args.adopted_commit or current_mapping(result, row),
-                                            args.adoption_evidence or result.get("adoption_evidence"))
+                                            args.adoption_evidence or result.get("adoption_evidence"),
+                                            result.get("source") == "codex-managed")
                 if args.adopted_commit is not None:
                     result["adopted_commit"] = revision(repo["common_dir"], args.adopted_commit)
                     result["adoption_evidence"] = args.adoption_evidence
@@ -747,7 +752,8 @@ def mutate(args, index):
                     adopted_commit = args.adopted_commit or current_mapping(result, row)
                     adoption_evidence = (args.adoption_evidence if args.adoption_evidence is not None
                                          else result.get("adoption_evidence"))
-                    require_primary_handoff(repo, row, target, adopted_commit, adoption_evidence)
+                    require_primary_handoff(repo, row, target, adopted_commit, adoption_evidence,
+                                            result.get("source") == "codex-managed")
                 for key in ("state", "task", "reason", "session", "target", "cleanup_when", "keep_reason"):
                     value = getattr(args, key, None)
                     if value is not None:
@@ -786,6 +792,8 @@ def snapshot(repo, row, entry, review_days):
     if not entry:
         blockers.append("purpose-unknown")
     else:
+        if entry.get("source") == "codex-managed":
+            blockers.append("host-managed-lifecycle")
         if entry["state"] != "done":
             blockers.append("task-not-done")
         if entry.get("keep_reason"):
@@ -832,7 +840,7 @@ def snapshot(repo, row, entry, review_days):
                     raise Error("Unable to check target ancestry")
                 primary = next((item for item in worktrees(repo["common_dir"])
                                 if item.get("primary") and not item.get("bare")), None)
-                if primary:
+                if primary and entry.get("source") != "codex-managed":
                     result["primary_checkout"] = primary["path"]
                     result["primary_branch_relation"] = primary_branch_relation(primary["path"], entry["target"])
                     if result["primary_branch_relation"] == "mismatch":
@@ -856,7 +864,7 @@ def snapshot(repo, row, entry, review_days):
                             blockers.append("primary-checkout-handback-overlap")
                     elif synced.returncode:
                         raise Error("Unable to check primary checkout handback")
-                else:
+                elif entry.get("source") != "codex-managed":
                     blockers.append("primary-checkout-unavailable")
             upstream = git(row["path"], "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}", check=False)
             if upstream.returncode == 0:
@@ -878,6 +886,12 @@ def unregistered_row(repo, path, entry):
 
 def handback_action(view):
     """Next Git step once the task is verified. Reading a worktree never changes it."""
+    if (view.get("record") or {}).get("source") == "codex-managed":
+        blockers = set(view["cleanup_blockers"]) - {"host-managed-lifecycle", "task-not-done",
+                                                    "ignored-files-need-review", "explicit-retention"}
+        if blockers == {"head-not-in-target-history"}:
+            return "adopt-into-target"
+        return "host-managed" if not blockers else "blocked"
     pending = {"task-not-done", "explicit-retention", "ignored-files-need-review",
                "head-not-in-target-history", "primary-checkout-missing-target", "primary-checkout-branch-mismatch"}
     blockers = set(view["cleanup_blockers"])
@@ -1093,6 +1107,8 @@ def closeout(args, index):
         raise Error("--sessions-clear is required after checking caller sessions and other process use")
     with locked_index(index) as data:
         repo, entry, row, result = plan(data)
+        if entry.get("source") == "codex-managed":
+            raise Error("Codex-managed worktrees must be removed by Codex, not JoyStack close")
         if (args.expected_head and row["head"] != args.expected_head) or (
                 args.expected_target_commit and row.get("target_commit") != args.expected_target_commit) or (
                 args.expected_task and entry["task"] != args.expected_task) or (
@@ -1104,6 +1120,8 @@ def closeout(args, index):
                     args.expected_task, args.expected_session)):
             raise Error("Closeout requires --expected-head, --expected-target-commit, "
                         "--expected-task and --expected-session from a reviewed preview")
+        if entry.get("source") != "joy-git" and not args.external_ownership_confirmed:
+            raise Error("Adopted worktree ownership is unknown; confirm it is not host-managed before close")
         if Path.cwd().resolve().is_relative_to(Path(path)) or occupied_cwd(path):
             raise Error("A process is using this worktree as its working directory")
         # Re-read the target and worktree immediately before the native removal.
@@ -1152,6 +1170,8 @@ def parser():
     command.add_argument("--apply", action="store_true")
     command.add_argument("--sessions-clear", action="store_true",
                          help="Caller reviewed task sessions and non-cwd process use; required with --apply")
+    command.add_argument("--external-ownership-confirmed", action="store_true",
+                         help="Caller verified this adopted worktree is not managed by Codex or another host")
     command.add_argument("--expected-head", help="Reject if HEAD changed since the reviewed plan")
     command.add_argument("--expected-target-commit", help="Reject if target changed since the reviewed plan")
     command.add_argument("--expected-task", help="Reject if task ownership changed since the reviewed plan")
@@ -1195,6 +1215,8 @@ def parser():
             command.add_argument("--apply", action="store_true", help="Create and register; otherwise only print the plan")
         else:
             command.add_argument("--path", required=True)
+            command.add_argument("--source", choices=("adopted", "codex-managed"), default="adopted",
+                                 help="Lifecycle owner; Codex-managed worktrees are never removed by JoyStack")
             command.add_argument("--state", choices=STATES, default="active",
                                  help="Initial state when adopting a new worktree")
             command.add_argument("--keep-reason", default="", help="Current reason to retain the adopted worktree")

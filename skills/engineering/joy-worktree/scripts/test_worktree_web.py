@@ -115,6 +115,26 @@ class WebTests(unittest.TestCase):
                             "expected-head": "wrong", "state": "done"})[0], 400)
         self.assertTrue(self.linked.exists())
 
+    def test_register_codex_managed_source_and_complete_without_local_handoff(self):
+        subprocess.run(["git", "-C", str(self.linked), "commit", "--allow-empty", "-m", "result"],
+                       env=self.env, check=True, capture_output=True)
+        data = self.fetch("/api/inventory?repo=" + str(self.repo))[1]
+        row = next(row for row in data["worktrees"] if row["path"] == str(self.linked))
+        body = {"path": str(self.linked), "expected-head": row["head"], "task": "Codex task",
+                "reason": "Parallel chat", "session": "codex:chat", "target": "feature",
+                "cleanup-when": "Codex cleanup", "source": "codex-managed", "state": "active"}
+        self.assertEqual(self.fetch("/api/register", "POST", {**body, "source": "joy-git"})[0], 400)
+        self.assertEqual(self.fetch("/api/register", "POST", body)[0], 200)
+        self.assertEqual(self.fetch("/api/update", "POST", {"path": str(self.linked),
+                            "source": "adopted"})[0], 400)
+        self.assertEqual(self.fetch("/api/update", "POST", {"path": str(self.linked),
+                            "state": "done"})[0], 200)
+        data = self.fetch("/api/inventory?repo=" + str(self.repo))[1]
+        row = next(row for row in data["worktrees"] if row["path"] == str(self.linked))
+        self.assertEqual(row["record"]["source"], "codex-managed")
+        self.assertEqual(row["state"], "done")
+        self.assertIn("host-managed-lifecycle", row["cleanup_blockers"])
+
     def test_page_assets_and_no_mutating_get(self):
         for path in ("/", "/app.js", "/app.css", "/delivery-links.mjs"):
             self.assertEqual(self.fetch(path)[0], 200)

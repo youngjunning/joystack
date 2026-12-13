@@ -4,6 +4,12 @@
 
 ## 入口与位置
 
+### 与宿主工作树协作
+
+Codex 托管工作树可以在 detached HEAD 中开始、在原目录建分支提交并提出 PR，也可以通过 Handoff 转到 Local；会话绑定、自动清理和删除前快照属于 Codex。JoyStack 发现这些 Git 目录后可核对现场，确认宿主归属与任务后用 `register --source codex-managed` 记录用途和交付关联。目录位置或 detached HEAD 不能独立证明归属。Codex 托管目录完成目标分支采用后可标 `done`，不要求主 checkout 同步；需要 Local 的工作由 Codex Handoff 处理。JoyStack 不对它执行 `create`、`close`、`git worktree remove`、搬迁或重新绑定会话。
+
+JoyStack `create` 仅创建由 JoyStack 自管的目录；同在 `$CODEX_HOME/worktrees` 下不使它成为 Codex 托管目录。外部目录若来源不明，登记为 `adopted`；删除前需核验确实不受宿主管理，再传 `close --external-ownership-confirmed`。该参数不代替成果、占用与删除授权检查。
+
 默认在当前 checkout 工作。编辑前检查项目规则、任务文件、当前分支/基线、已有改动和并行任务是否会实际互相干扰；交付前再检查 index、历史和目标 ref，不把交付风险提前等同于新目录需求：
 
 - 只读查询、可安全完成的小改动，以及文件可可靠分离的任务：继续用当前 checkout。无关脏文件、分支分叉、任务分支或 PR 都不单独要求新目录；交付时再核对 index 和历史能否只包含本任务。
@@ -54,7 +60,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py"
 
 命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/runtime/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
 
-网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
+网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。首次登记时选择已核实的目录来源；已有记录只显示来源，修正来源用 CLI 重新登记同一任务。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 
 查找时输入任务、仓库、目录、分支、会话或交付单号，可叠加任务状态。Agent 使用同一查询，例如 `worktrees.py list --repo /path/to/repo --search MR-9 --state review --json`。关键词按不区分大小写的子串匹配，筛选结果的 `filter.total` / `filter.matched` 分别为盘点条数与命中条数。零命中时仍检查 `repository_errors` 和退出码以确认覆盖范围。
 
@@ -132,11 +138,13 @@ python3 "$SKILL_DIR/scripts/worktrees.py" update \
 
 register 只登记真实、完整的 linked worktree 根路径，不登记主 checkout、子目录或不存在的路径。采用已有目录时，创建时间与原始基线保持未知；确认了基线才传 `--base`，不从当前 HEAD 倒推历史。`--reason` 记录当前任务为什么使用独立目录，不推断旧目录最初的创建动机；旧台账缺此字段时显示“未记录”。重复登记同一任务/会话/分支保留状态、隔离理由和保留原因；不同任务或会话不能由 register 覆盖，须核对占用和交接权限后显式 update，并明确传入新 `--state`，不继承旧任务完成状态。分支改变后先检查，再重新登记同一任务。
 
+Codex 托管目录用 `register --source codex-managed` 登记；已存在的同一任务记录在核实宿主归属后也可重复登记为该来源。来源未知时保留默认 `adopted`，不根据路径或 detached HEAD 猜测。
+
 桌面管理界面可把用户确认的任务信息交给本脚本：未登记目录用 `register --state` 一次写入，已登记目录用 `update`；两者可传 `--expected-head` 防止界面观察后 HEAD 改变。界面应回读台账，不能自行改写 JSON 或把 Git 状态推断成创建原因。无法获得真实宿主会话 ID 时，使用明确标注为手工管理的本地任务标识，不冒充宿主会话。
 
-任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标、项目主 checkout 已包含当前采用目标且没有进行中的 Git 操作；主 checkout 可以保留与目标无关的未提交内容，CLI 会展示精确路径但不把它们误判为 worktree 回收阻塞。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`，CLI 校验该 result commit 属于采用目标并继续执行全部主目录门禁。远端已推送但主目录仍缺少目标、存在实际路径重叠、历史冲突或正在 merge/rebase 时保持 `merge`。更新后回读；续接或交付时给出主目录路径、阻塞事实、下一步和清理条件。
+任务状态由调用方维护：`active` 进行中、`review` 待评审、`merge` 待合回或待回收到主目录、`verify` 保留验证、`paused` 暂缓、`done` 任务已结束。没有固定过期删除状态。`done` 要求任务 HEAD 已进入采用目标且没有进行中的 Git 操作。JoyStack 自建及来源不明目录还要求项目主 checkout 已包含当前采用目标；Codex 托管目录由宿主决定是否 Handoff 到 Local，不强制主目录同步。squash/rebase 合入时同时传入平台回读的 `--adopted-commit` 与 `--adoption-evidence`。更新后回读，给出目标、阻塞事实和下一步。
 
-`done` 的目标必须是项目日常使用的分支，不由主 checkout 所在路径或当前任务分支推断。分别核对日常目标分支的采用结果与主目录当前 HEAD；主目录虽已包含任务提交，但仍停在另一分支时，保留 `merge`。Agent 不切换主 checkout 分支；需要切换才能回收成果时，明确交给人完成切换，之后继续回读与合回。
+`done` 的目标必须是项目日常使用的分支，不由主 checkout 所在路径或当前任务分支推断。JoyStack 自建及来源不明目录还要分别核对日常目标分支的采用结果与主目录当前 HEAD；主目录虽已包含任务提交，但仍停在另一分支时，保留 `merge`。Agent 不切换主 checkout 分支；需要切换才能回收成果时，明确交给人完成切换，之后继续回读与合回。
 
 ## 任务验收后的合回
 
@@ -161,12 +169,12 @@ python3 "$SKILL_DIR/scripts/worktrees.py" cleanup-plan --repo /path/to/repo --js
 
 脚本只列候选与阻塞原因，不删除目录、分支或进程。仅当已登记任务为 done、无保留原因、目录存在且未锁定、无改动/未跟踪/忽略文件、无进行中 Git 操作，且当前 HEAD 是明确目标的祖先时，标记 `needs-occupancy-review`。此标记仍缺会话/进程检查和动作权限，不叫“可安全自动删除”。
 
-执行删除前，由 Agent 再核对：
+执行删除前，由 Agent 再核对（仅用于非 Codex 托管目录；`close --apply` 会拒绝 Codex 托管来源）：
 
 1. **对象与权限。** 明确路径、分支、任务和目标。主 checkout、bare repo 与用途未知目录保留；已有他人/宿主资源按明确认领和清理授权处理。
 2. **成果采用与主目录回收。** 依据最新目标 ref 和已完成的 PR/merge 证据，确认成果进入实际目标，并确认项目主 checkout 当前分支已包含日常目标的采用结果。推送任务分支或只更新远端目标都不等于主目录已接回。主目录当前分支不是日常目标时，只有人能切换，任务保持 `merge`。目标变更与本地未提交、未跟踪或忽略内容没有路径重叠时，无关脏改动不阻塞快进，直接回收并回读；存在本地提交时按项目规则做非破坏性合并。实际路径重叠、Git 操作进行中或语义冲突时也保持 `merge` 并保留现场。squash/rebase 使任务 HEAD 的祖先检查不通过时，使用已回读的 result commit 和采用依据建立映射；映射 commit 必须属于目标，并继续接受主目录检查，不自动作内容等价判断或强删。
 3. **现场与占用。** 回读 staged、unstaged、untracked、ignored、子模块与 Git 操作。忽略文件可能是缓存，也可能是凭据或资料，需逐项确认可丢弃。用当前宿主可用的任务/会话接口及系统进程信息查占用；无接口或无法确定时保留，不能用不存在锁、目录干净或提交很旧替代。当前执行目录先切换到保留的 checkout，不自动终止进程。
-4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
+4. **执行与回读。** 在保留的 checkout 执行 `close --path /path/to/worktree` 预览；来源为 `adopted` 时先核实宿主不管理它，执行时加 `--external-ownership-confirmed`。结果返回所见 HEAD、目标 commit、任务和会话标识。完成上面的人工作业/会话核对后增加 `--apply --sessions-clear`，并必须传入预览对应的 `--expected-head`、`--expected-target-commit`、`--expected-task` 与 `--expected-session`；缺少任一项会拒绝清理。命令在台账锁内重新检查状态、Git 事实、目标包含关系、任务归属及进程 cwd，占用或事实变化即拒绝；使用不带 `--force` 的原生 `git worktree remove`，回读目录和 Git 登记均消失后才注销台账。`--sessions-clear` 是调用方已核对会话及非 cwd 进程的声明，不能用来跳过检查。失败时保留记录和分支，逐项排查，不升级删除力度。旧的手工移除流程仍可用 `forget --path ...` 单独注销已不存在的目录。
 
 本地分支是另一对象：开放 PR、尚未采用提交或唯一恢复入口仍需保留；只有已采用且不再被任何 worktree/任务使用时，按授权单独安全删除本地分支。没有远端分支删除授权。`git worktree prune` 仅清理失效 metadata，不清理目录；用途不明、锁定或外接盘暂不可用时不自动 prune。手工移动导致登记不一致时先检查原路径与宿主状态，按 Git repair 流程恢复，不把“不见了”当“已清理”。若仓库搬迁后旧台账的 common-dir 已不存在，先在新仓库修复或移除工作树并确认原目录消失，再用 `forget --path <旧工作树> --replacement-repo <新仓库>` 核验新仓库不再登记该目录并注销旧记录；此时返回 `old_common_dir_missing: true`，不声称旧仓库还可核验。
 

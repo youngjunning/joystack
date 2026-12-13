@@ -129,7 +129,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
 
-worktree 中的成果进入采用目标后，还必须安全回收到项目日常主 checkout。主目录干净且只落后时立即快进并回读；存在任何未提交改动、分叉冲突或进行中的 Git 操作时不覆盖现场，任务保持“待合回”，不能只因远端已推送就标为完成。squash/rebase 合入用平台回读的 result commit 建立显式采用映射，仍须通过主目录回收门禁。
+JoyStack 自建 worktree 的成果进入采用目标后，还需安全回收到项目日常主 checkout。Codex 托管 worktree 的创建、会话 Handoff、快照与清理由 Codex 负责；JoyStack 登记任务和交付事实，不强制 Local Handoff。确认来源后用 `register --source codex-managed` 标注；JoyStack `close` 拒绝删除该来源，来源不明的已认领目录在删除前须明确核实归属。目录位于 `$CODEX_HOME/worktrees` 不足以证明归属。
 
 台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
 
@@ -152,7 +152,7 @@ $CODEX_HOME/worktrees/
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
 - 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
-- 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场、移除目录并回读注销登记，保留分支。
+- 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。仅对 JoyStack 自建或确认不受宿主管理的目录，在核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场；来源为 `adopted` 时另加 `--external-ownership-confirmed`。
 
 `JOYSTACK_HOME` 可在明确配置时覆盖数据根目录。受限平台通过 `JOYSTACK_WORKSPACE` 或 `--workspace` 提供允许的路径边界；边界不改变家目录，默认位置不兼容时应报告，而不是静默搬到 cwd。路径检查不代替平台沙箱，也不豁免 Git hooks 等原生副作用。
 

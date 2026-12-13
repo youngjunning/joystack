@@ -19,7 +19,7 @@ import worktrees
 
 SCRIPT = Path(__file__).with_name("worktrees.py")
 PAGE = Path(__file__).with_name("worktree_web.html")
-FIELDS = {"task", "reason", "session", "target", "cleanup-when", "keep-reason", "state",
+FIELDS = {"task", "reason", "session", "target", "cleanup-when", "keep-reason", "state", "source",
           "delivery-links", "remove-delivery-links"}
 STATES = {"active", "review", "merge", "verify", "paused", "done"}
 
@@ -151,6 +151,8 @@ def handler_for(index=None, workspace=None, token=None):
                 required = {"task", "reason", "session", "target", "cleanup-when"} if command == "register" else set()
                 if not required.issubset(payload):
                     raise ValueError("Required task fields are missing")
+                if "source" in payload and (command != "register" or payload["source"] not in ("adopted", "codex-managed")):
+                    raise ValueError("Invalid lifecycle source")
                 options = []
                 for field, flag in (("delivery-links", "--delivery-link"),
                                     ("remove-delivery-links", "--remove-delivery-link")):

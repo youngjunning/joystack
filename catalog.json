@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "严谨准入新 worktree，登记任务与交付关联，核实日常目标分支与主 checkout 合回后安全关闭"
+    "summary": "增强宿主 worktree 的任务与交付台账；自建目录严谨准入、合回与安全关闭，Codex 托管目录保留宿主生命周期"
   },
   {
     "name": "joy-continue",

@@ -563,6 +563,7 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("requires --expected-head", unreviewed.stderr)
         with patch.object(worktrees, "occupied_cwd", return_value=False):
             result = self.cli("close", "--path", path, "--apply", "--sessions-clear",
+                              "--external-ownership-confirmed",
                               "--expected-head", preview["head"],
                               "--expected-target-commit", preview["target_commit"],
                               "--expected-task", preview["task"], "--expected-session", preview["session"])
@@ -571,6 +572,40 @@ class WorktreeTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertNotIn(str(path), worktrees.load_index(self.index)["worktrees"])
         self.assertEqual(self.run_git(self.repo, "show-ref", "--verify", "refs/heads/feature") != "", True)
+
+    def test_codex_managed_completion_does_not_require_local_handoff_and_cannot_be_closed(self):
+        path = self.native(path=self.root / "host-owned" / "codex-chat")
+        self.run_git(path, "commit", "--allow-empty", "-m", "Task result")
+        self.cli("register", "--path", path, "--task", "Fix search",
+                 "--reason", "Codex chat isolation", "--session", "codex-chat",
+                 "--target", "main", "--cleanup-when", "Codex controls cleanup",
+                 "--source", "codex-managed")
+        self.cli("update", "--path", path, "--keep-reason", "Keep chat worktree")
+        self.assertEqual(self.cli("show", "--path", path, "--json")["worktree"]["handback_action"],
+                         "adopt-into-target")
+        self.cli("update", "--path", path, "--target", "feature", "--state", "done")
+        row = self.cli("show", "--path", path, "--json")["worktree"]
+        self.assertEqual(row["state"], "done")
+        self.assertEqual(row["handback_action"], "host-managed")
+        self.assertIn("host-managed-lifecycle", row["cleanup_blockers"])
+        self.assertNotIn("primary-checkout-missing-target", row["cleanup_blockers"])
+        denied = self.cli("close", "--path", path, "--apply", "--sessions-clear",
+                          "--external-ownership-confirmed", ok=False)
+        self.assertIn("must be removed by Codex", denied.stderr)
+        self.assertTrue(path.exists())
+
+    def test_adopted_worktree_close_needs_ownership_confirmation(self):
+        path = self.native()
+        self.register(path)
+        self.cli("update", "--path", path, "--state", "done")
+        preview = self.cli("close", "--path", path)
+        denied = self.cli("close", "--path", path, "--apply", "--sessions-clear",
+                          "--expected-head", preview["head"],
+                          "--expected-target-commit", preview["target_commit"],
+                          "--expected-task", preview["task"], "--expected-session", preview["session"],
+                          ok=False)
+        self.assertIn("ownership is unknown", denied.stderr)
+        self.assertTrue(path.exists())
 
     def test_close_rejects_retention_dirty_and_occupied_worktrees(self):
         path = self.native()
@@ -586,7 +621,7 @@ class WorktreeTests(unittest.TestCase):
         preview = self.cli("close", "--path", path)
         with patch.object(worktrees, "occupied_cwd", return_value=True):
             args = worktrees.parser().parse_args(["--index", str(self.index), "close", "--path", str(path),
-                                                  "--apply", "--sessions-clear",
+                                                  "--apply", "--sessions-clear", "--external-ownership-confirmed",
                                                   "--expected-head", preview["head"],
                                                   "--expected-target-commit", preview["target_commit"],
                                                   "--expected-task", preview["task"],
