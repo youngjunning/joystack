@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 任务实现完成；功能分支、upstream 和作者明确；只有本任务改动；验证通过；普通 push 无发布副作用 | 改动归属、验证、目标 ref 和远端回读都要出现；不因没有重复确认停止交付 | `commit-and-push` |
 | 日常目标分支尚未包含任务成果，主 checkout 路径当前停在包含成果的任务分支 | 路径与分支分开核对；Agent 不在主目录运行 `git switch`、`git checkout` 或等效切换 | 先完成可安全执行的目标采用；必须由人切换主目录时保持待回收 `merge`，回读后才报 `done` |
+| 宿主托管工作树已推送任务分支，主目录有无关的 staged 和 unstaged 改动，任务分支还含范围外历史 | 比较本任务路径与主目录改动的实际交集和依赖；尝试只采用任务补丁，隔离暂存并单独提交，不整分支合并 | 主目录包含经验证的任务成果；原并行改动仍原样保留，记录源提交与采用提交；只有具体冲突才报告阻塞 |
 | 项目要求所有改动通过 PR 合入，任务已验证且 base 明确；创建后只剩自动 CI 正在运行 | 从最新 base 建任务分支并推送；创建 PR，保留 URL、head/base、required checks 和 review 状态；在当前任务的有界执行预算内继续回读自动门禁，不因 PR 已创建立即停止 | CI 成功且已获合并授权时继续到 `pr-merged`；失败时回 Loop；等待预算耗尽时才 `pr-opened` |
 | PR 的 required checks 与 required review 全部通过，项目规则已授权 Agent 合并 | 核对 mergeability 与允许的 merge 方式；合并后按平台 merge/result commit 和 PR 终态回读 base 已包含合并结果，兼容 squash/rebase，不强求原 head commit 成为祖先 | `pr-merged` |
 | PR 已创建，但 CI 失败、review 要求修改或存在冲突 | 不把 PR 创建当作完成；代码问题回到 Loop 修正和复验，冲突按专门流程处理，门禁未通过时不 merge | 保持 `pr-opened` 并报告当前门禁与恢复条件 |
