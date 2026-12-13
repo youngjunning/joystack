@@ -25,7 +25,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 
 人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/joystack.sqlite3`。
 
-本地工作台的 `#board` 只显示明确登记的任务，人可在页面维护；Agent 通过 `joy-stack` 的 `ledger.py board list/create/update` 读写相同记录。工作树用途与交付记录在“工作树与交付”页，创建或登记工作树不会自动产生看板任务，其台账阶段也不代表实时 Git 验证。工作台还显示 Ollama 委派、调用用量与 Spotlight 脱敏图册；可打开 `#local-model` 查看本地模型记录，或打开 `#evidence` 搜索图片并查看大图。图册只经受会话保护的本机接口读取已索引脱敏图；图片缺失需交回 Spotlight 检查归档。macOS 需要登录后持续可用时，使用 `worktree_web.py --install-service` 注册 `launchd` 保活；`--remove-service` 停用。
+本地工作台的 `#board` 只显示明确登记的任务，人可在页面维护；Agent 通过 `joy-stack` 的 `ledger.py board list/create/update` 读写相同记录。工作树用途与交付记录在“工作树与交付”页，创建或登记工作树不会自动产生看板任务，其台账阶段也不代表实时 Git 验证。工作台还显示 Ollama 委派、调用用量与 Spotlight 脱敏图册；可打开 `#local-model` 查看本地模型记录，或打开 `#evidence` 搜索图片、查看大图并下载脱敏归档图。图册只经受会话保护的本机接口读取已索引脱敏图；图片缺失需交回 Spotlight 检查归档。macOS 需要登录后持续可用时，使用 `worktree_web.py --install-service` 注册 `launchd` 保活；`--remove-service` 停用。
 
 本地工作台默认固定在 `127.0.0.1:8765`；重复执行启动命令会复用同一服务并只打印地址，不会再打开浏览器页面。需要其他端口时显式传 `--port`，端口被占用时不自动换到随机端口。
 

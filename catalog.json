@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的用途与交付台账；本地工作台固定端口并复用实例，提供任务看板、按项目和日期阅读并区分已登记关联的时间线、Ollama 调用和脱敏界面证据图册，以及 macOS 保活服务与安全关闭"
+    "summary": "增强宿主 worktree 的用途与交付台账；本地工作台固定端口并复用实例，提供任务看板、按项目和日期阅读并区分已登记关联的时间线、Ollama 调用和可取回图片的脱敏界面证据图册，以及 macOS 保活服务与安全关闭"
   },
   {
     "name": "joy-continue",

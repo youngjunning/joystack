@@ -62,6 +62,8 @@ function metric(number, label) {
 
 let evidenceRefreshId = 0;
 let evidenceImageUrls = [];
+let evidenceImageTypes = new Map();
+let evidenceLargeUrl = null;
 let evidenceOffset = 0;
 let previewQueue = Promise.resolve();
 let evidenceDialogRequest = 0;
@@ -76,8 +78,10 @@ async function evidenceImage(id, size = '') {
     });
   }
   if (!response.ok) throw new Error('图片不可读取');
-  const url = URL.createObjectURL(await response.blob());
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
   evidenceImageUrls.push(url);
+  evidenceImageTypes.set(url, blob.type);
   return url;
 }
 
@@ -85,14 +89,22 @@ async function openEvidence(capture) {
   const requestId = ++evidenceDialogRequest;
   $('evidence-dialog-title').textContent = `${capture.project} · ${capture.task}`;
   $('evidence-large').removeAttribute('src');
+  $('evidence-download').hidden = true;
+  $('evidence-download').removeAttribute('href');
   $('evidence-dialog-meta').textContent = `${capture.step} · ${capture.captured_at} · ${capture.outcome}`;
   $('evidence-dialog-proof').textContent = capture.what_proves || '';
   $('evidence-dialog-gaps').textContent = capture.known_gaps ? `已知边界：${capture.known_gaps}` : '';
   $('evidence-dialog').showModal();
   try {
     const url = await evidenceImage(capture.image_id);
-    if (requestId === evidenceDialogRequest && $('evidence-dialog').open) $('evidence-large').src = url;
-    else URL.revokeObjectURL(url);
+    if (requestId === evidenceDialogRequest && $('evidence-dialog').open) {
+      evidenceLargeUrl = url;
+      $('evidence-large').src = url;
+      const extension = {'image/png':'png', 'image/jpeg':'jpg', 'image/webp':'webp'}[evidenceImageTypes.get(url)] || 'png';
+      $('evidence-download').download = `spotlight-${capture.image_id}.${extension}`;
+      $('evidence-download').href = url;
+      $('evidence-download').hidden = false;
+    } else URL.revokeObjectURL(url);
   } catch {
     if (requestId === evidenceDialogRequest && $('evidence-dialog').open)
       $('evidence-dialog-proof').textContent = '大图不可读取。';
@@ -110,6 +122,7 @@ async function refreshEvidence(more = false) {
     $('evidence-large').removeAttribute('src');
     for (const url of evidenceImageUrls) URL.revokeObjectURL(url);
     evidenceImageUrls = [];
+    evidenceImageTypes.clear();
   }
   showStatus('evidence-message', '正在读取归档图册…');
   try {
@@ -744,6 +757,14 @@ $('evidence-close').addEventListener('click', () => $('evidence-dialog').close()
 $('evidence-dialog').addEventListener('close', () => {
   ++evidenceDialogRequest;
   $('evidence-large').removeAttribute('src');
+  $('evidence-download').hidden = true;
+  $('evidence-download').removeAttribute('href');
+  if (evidenceLargeUrl) {
+    URL.revokeObjectURL(evidenceLargeUrl);
+    evidenceImageTypes.delete(evidenceLargeUrl);
+    evidenceImageUrls = evidenceImageUrls.filter(url => url !== evidenceLargeUrl);
+    evidenceLargeUrl = null;
+  }
 });
 $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); refresh();});
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});

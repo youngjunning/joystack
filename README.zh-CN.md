@@ -157,7 +157,7 @@ $CODEX_HOME/worktrees/
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
 - 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：工作看板显示任务阶段，工作树页按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
-- 本地工作台把同一 SQLite 台账中的 Spotlight 脱敏图片显示为可搜索图册，点击缩略图可看大图和证明内容。图片仍在本机私有归档，经受会话保护的本机接口读取，不暴露原图和文件路径。macOS 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py --install-service` 安装登录后启动且退出后自动重启的服务，固定地址为 `http://127.0.0.1:8765/`（可用 `--port` 改端口）；`--remove-service` 卸载。
+- 本地工作台把同一 SQLite 台账中的 Spotlight 脱敏图片显示为可搜索图册，点击缩略图可看大图和证明内容，也可下载这张脱敏归档图。图片仍在本机私有归档，经受会话保护的本机接口读取，不暴露原图和文件路径。macOS 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py --install-service` 安装登录后启动且退出后自动重启的服务，固定地址为 `http://127.0.0.1:8765/`（可用 `--port` 改端口）；`--remove-service` 卸载。
 - 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。仅对 JoyStack 自建或确认不受宿主管理的目录，在核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场；来源为 `adopted` 时另加 `--external-ownership-confirmed`。
 
 `JOYSTACK_HOME` 可在明确配置时覆盖数据根目录。受限平台通过 `JOYSTACK_WORKSPACE` 或 `--workspace` 提供允许的路径边界；边界不改变家目录，默认位置不兼容时应报告，而不是静默搬到 cwd。路径检查不代替平台沙箱，也不豁免 Git hooks 等原生副作用。
