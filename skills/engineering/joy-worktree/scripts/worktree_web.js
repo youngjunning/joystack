@@ -29,6 +29,45 @@ function metric(number, label) {
   return node;
 }
 
+let evidenceRefreshId = 0;
+async function refreshEvidence() {
+  const id = ++evidenceRefreshId;
+  $('evidence-message').textContent = '正在读取归档索引…';
+  try {
+    const search = $('evidence-query').value.trim();
+    const data = await request(`/api/overview?${new URLSearchParams({search})}`);
+    if (id !== evidenceRefreshId) return;
+    $('capture-count').textContent = `${data.captures} 条归档`;
+    const cards = data.recent_captures.map(capture => {
+      const card = element('article', 'row evidence-row');
+      const details = element('div');
+      const title = element('div', 'row-top');
+      title.append(element('h3', '', `${capture.project} · ${capture.task}`),
+        element('span', 'badge', capture.outcome));
+      details.append(title, element('p', 'meta', `${capture.step} · ${capture.captured_at}`));
+      if (capture.what_proves) details.append(element('p', 'evidence-text', capture.what_proves));
+      if (capture.known_gaps) details.append(element('p', 'meta', `已知边界：${capture.known_gaps}`));
+      card.append(details);
+      return card;
+    });
+    $('evidence-content').replaceChildren(...cards);
+    $('evidence-message').textContent = cards.length ? `显示最近 ${cards.length} 条${search ? '匹配结果' : '记录'}` :
+      (search ? '没有匹配的归档记录。' : '还没有归档记录。');
+  } catch (error) { if (id === evidenceRefreshId) $('evidence-message').textContent = error.message; }
+}
+
+function selectView(view) {
+  const evidence = view === 'evidence';
+  $('evidence-view').hidden = !evidence;
+  $('worktree-view').hidden = evidence;
+  for (const [id, active] of [['tab-worktrees', !evidence], ['tab-evidence', evidence]]) {
+    $(id).classList.toggle('quiet', !active);
+    if (active) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  if (evidence) refreshEvidence();
+}
+
 function deliveryLinks(links) {
   const list = element('div','delivery-links');
   for (const link of links || []) {
@@ -158,7 +197,10 @@ $('add-link').addEventListener('click', () => addLink());
 for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
 $('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
 $('filters').addEventListener('reset', () => queueMicrotask(refresh));
-$('refresh').addEventListener('click',refresh);
+$('refresh').addEventListener('click', () => $('evidence-view').hidden ? refresh() : refreshEvidence());
+$('tab-worktrees').addEventListener('click', () => selectView('worktrees'));
+$('tab-evidence').addEventListener('click', () => selectView('evidence'));
+$('evidence-search').addEventListener('submit', event => { event.preventDefault(); refreshEvidence(); });
 $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); refresh();});
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});
 fetch('/api/session').then(response => response.json()).then(data => {sessionToken = data.token; refresh();}).catch(error => {$('message').textContent = error.message;});

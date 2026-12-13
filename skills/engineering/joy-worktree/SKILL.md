@@ -25,6 +25,8 @@ python3 "$SKILL_DIR/scripts/worktree_web.py" --no-open
 
 人交接任务时说明用途、会话、目标分支、平台状态的观测时间和下一步。Agent 从结构化记录读取相同字段，同时检查 Git 读取错误、占用和清理阻塞。用途未知的目录维持未知；平台对象由所属适配器回读后，通过 `update --delivery-link` 写入。台账默认在 `~/.joystack/state/joystack.sqlite3`。
 
+本地工作台还显示同一台账中的 Spotlight 文字索引。macOS 需要登录后持续可用时，使用 `worktree_web.py --install-service` 注册 `launchd` 保活；`--remove-service` 停用。页面只提供私有归档的元数据，不对外提供图片。
+
 ## 生命周期
 
 1. **盘点与登记。** `list` 只读；`scan` 保存盘点快照。确认已有 linked worktree 的用途后用 `register` 登记。用 `update` 维护任务阶段、交付关联与保留原因。

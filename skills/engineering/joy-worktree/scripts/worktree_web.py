@@ -5,7 +5,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import plistlib
 import secrets
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -22,6 +24,39 @@ PAGE = Path(__file__).with_name("worktree_web.html")
 FIELDS = {"task", "reason", "session", "target", "cleanup-when", "keep-reason", "state", "source",
           "delivery-links", "remove-delivery-links"}
 STATES = {"active", "review", "merge", "verify", "paused", "done"}
+SERVICE_LABEL = "com.joystack.workbench"
+
+
+def ledger_overview(index=None, query=""):
+    """Read the shared ledger without creating or changing it."""
+    database = worktrees.checked_path(Path(index).expanduser() if index else
+        worktrees.state_layout.state_dir() / worktrees.state_layout.DATABASE, "JoyStack ledger")
+    shared = worktrees.checked_path(worktrees.state_layout.state_dir(), "JoyStack state")
+    aliases = {"worktrees.json", "worktrees.sqlite3", worktrees.state_layout.DATABASE}
+    if database.parent == shared and database.name in aliases:
+        database = shared / worktrees.state_layout.DATABASE
+    elif database.name.casefold() == "worktrees.json":
+        database = database.with_name("worktrees.sqlite3")
+    if not database.is_file():
+        return {"captures": 0, "recent_captures": [], "storage": "empty"}
+    if len(query) > 120:
+        raise ValueError("Search is too long")
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3) as db:
+        db.row_factory = sqlite3.Row
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "ledger" not in tables:
+            raise ValueError("Unrecognized JoyStack ledger")
+        if "captures" not in tables:
+            return {"captures": 0, "recent_captures": [], "storage": "sqlite"}
+        count = db.execute("SELECT count(*) FROM captures").fetchone()[0]
+        pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        rows = db.execute("""SELECT capture_id, captured_at, project, task, step, outcome,
+                                    environment, what_proves, known_gaps
+                             FROM captures
+                             WHERE ? = '' OR (project LIKE ? ESCAPE '\\' OR task LIKE ? ESCAPE '\\'
+                               OR step LIKE ? ESCAPE '\\' OR what_proves LIKE ? ESCAPE '\\')
+                             ORDER BY archived_at DESC LIMIT 30""", (query, pattern, pattern, pattern, pattern))
+        return {"captures": count, "recent_captures": [dict(row) for row in rows], "storage": "sqlite"}
 
 
 def run_cli(index, workspace, command, options=()):
@@ -93,6 +128,9 @@ def handler_for(index=None, workspace=None, token=None):
             elif request.path == "/app.css":
                 self._headers(200, "text/css; charset=utf-8")
                 self.wfile.write(Path(__file__).with_name("worktree_web.css").read_bytes())
+            elif request.path == "/workbench.css":
+                self._headers(200, "text/css; charset=utf-8")
+                self.wfile.write(Path(__file__).with_name("worktree_workbench.css").read_bytes())
             elif request.path == "/api/inventory":
                 if self.headers.get("X-JoyStack-Token") != token:
                     self._json(403, {"error": "Invalid session"})
@@ -109,6 +147,15 @@ def handler_for(index=None, workspace=None, token=None):
                     data = run_cli(index, workspace, "list", options)
                     self._json(200, data)
                 except (ValueError, subprocess.TimeoutExpired) as exc:
+                    self._json(400, {"error": str(exc)})
+            elif request.path == "/api/overview":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    query = parse_qs(request.query).get("search", [""])[0].strip()
+                    self._json(200, ledger_overview(index, query))
+                except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":
                 self._json(200, {"token": token})
@@ -186,6 +233,94 @@ def state_path(workspace):
     return worktrees.checked_path(worktrees.state_layout.state_dir() / worktrees.state_layout.WEB_STATE, "web server state")
 
 
+def service_path():
+    if sys.platform != "darwin":
+        raise SystemExit("Keepalive service requires macOS launchd")
+    return Path.home() / "Library" / "LaunchAgents" / (SERVICE_LABEL + ".plist")
+
+
+def service_controls_current_state():
+    path = service_path()
+    if not path.exists():
+        return False
+    if path.is_symlink():
+        raise SystemExit("Unexpected launchd service symlink")
+    try:
+        config = plistlib.loads(path.read_bytes())
+        service_home = config.get("EnvironmentVariables", {}).get("JOYSTACK_HOME")
+    except (OSError, ValueError, TypeError) as exc:
+        raise SystemExit(f"Cannot read launchd service config: {exc}") from exc
+    current_home = os.environ.get("JOYSTACK_HOME")
+    default = Path.home() / ".joystack"
+    return Path(service_home or default).expanduser().resolve() == Path(current_home or default).expanduser().resolve()
+
+
+def service_action(args, state):
+    path = worktrees.checked_path(service_path(), "launchd service")
+    domain = f"gui/{os.getuid()}"
+    target = f"{domain}/{SERVICE_LABEL}"
+    if args.remove_service:
+        if not path.exists():
+            print("JoyStack workbench service is not installed")
+            return
+        loaded = subprocess.run(["launchctl", "print", target], capture_output=True)
+        if loaded.returncode == 0:
+            result = subprocess.run(["launchctl", "bootout", target], capture_output=True, text=True)
+            if result.returncode:
+                raise SystemExit(result.stderr.strip() or "launchd bootout failed; service config preserved")
+            if subprocess.run(["launchctl", "print", target], capture_output=True).returncode == 0:
+                raise SystemExit("launchd service is still loaded; service config preserved")
+        path.unlink()
+        print("JoyStack workbench keepalive removed")
+        return
+    command = [sys.executable, str(Path(__file__).resolve()), "--foreground", "--no-open"]
+    for name in ("index", "workspace"):
+        value = getattr(args, name)
+        if value:
+            command += ["--" + name, value]
+    log = worktrees.checked_path(worktrees.state_layout.state_dir() / worktrees.state_layout.WEB_LOG,
+                                 "web server log")
+    log.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    config = {"Label": SERVICE_LABEL, "ProgramArguments": command, "RunAtLoad": True,
+              "KeepAlive": True, "WorkingDirectory": str(Path.cwd()),
+              "StandardOutPath": str(log), "StandardErrorPath": str(log)}
+    if os.environ.get("JOYSTACK_HOME"):
+        config["EnvironmentVariables"] = {"JOYSTACK_HOME": os.environ["JOYSTACK_HOME"]}
+    data = plistlib.dumps(config)
+    if path.exists():
+        if path.is_symlink() or path.read_bytes() != data:
+            raise SystemExit(f"Service config differs; remove the existing service first: {path}")
+    else:
+        instance = live_instance(state)
+        if instance:
+            url, details = instance
+            request = Request(url + "api/stop", data=b"{}", method="POST",
+                              headers={"Origin": url.rstrip("/"), "Content-Type": "application/json",
+                                       "X-JoyStack-Token": details["token"]})
+            with urlopen(request, timeout=3):
+                pass
+            for _ in range(100):
+                if not live_instance(state):
+                    break
+                time.sleep(0.05)
+            else:
+                raise SystemExit("Existing web server did not stop")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    loaded = subprocess.run(["launchctl", "print", target], capture_output=True)
+    if loaded.returncode:
+        result = subprocess.run(["launchctl", "bootstrap", domain, str(path)], capture_output=True, text=True)
+        if result.returncode:
+            raise SystemExit(result.stderr.strip() or "launchd bootstrap failed")
+    for _ in range(100):
+        instance = live_instance(state)
+        if instance:
+            print(f"JoyStack workbench keepalive: {instance[0]}")
+            return
+        time.sleep(0.05)
+    raise SystemExit(f"Service installed but did not become healthy; see {log}")
+
+
 live_instance = worktrees.state_layout.live_web_instance
 
 
@@ -218,8 +353,12 @@ def main():
     parser.add_argument("--no-open", action="store_true", help="Do not open the browser")
     parser.add_argument("--foreground", action="store_true", help="Keep the server in this terminal")
     parser.add_argument("--stop", action="store_true", help="Stop this local web server")
+    parser.add_argument("--install-service", action="store_true", help="Install macOS login keepalive service")
+    parser.add_argument("--remove-service", action="store_true", help="Remove macOS login keepalive service")
     parser.add_argument("--serve", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if sum((args.stop, args.install_service, args.remove_service, args.foreground)) > 1:
+        parser.error("Choose only one service control option")
     state = state_path(args.workspace)
     old_state = worktrees.checked_path(worktrees.state_layout.state_dir() / "worktree-web.json", "legacy web server state")
     if old_state.exists():
@@ -228,6 +367,11 @@ def main():
         state = old_state
     elif not args.stop:
         worktrees.state_layout.ensure_current(worktrees.state_layout.state_dir())
+    if args.install_service or args.remove_service:
+        service_action(args, state)
+        return
+    if args.stop and sys.platform == "darwin" and service_controls_current_state():
+        raise SystemExit("Keepalive is installed; use --remove-service to stop it")
     if args.serve:
         serve(args, state)
         return

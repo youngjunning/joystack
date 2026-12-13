@@ -3,10 +3,12 @@ from http.server import ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -136,10 +138,61 @@ class WebTests(unittest.TestCase):
         self.assertIn("host-managed-lifecycle", row["cleanup_blockers"])
 
     def test_page_assets_and_no_mutating_get(self):
-        for path in ("/", "/app.js", "/app.css", "/delivery-links.mjs"):
+        for path in ("/", "/app.js", "/app.css", "/workbench.css", "/delivery-links.mjs"):
             self.assertEqual(self.fetch(path)[0], 200)
         self.assertEqual(self.fetch("/api/close")[0], 404)
         self.assertEqual(self.fetch("/api/close", "POST", {})[0], 404)
+
+    def test_workbench_reads_shared_evidence_index_without_writing(self):
+        self.fetch("/api/inventory?repo=" + str(self.repo))
+        self.assertEqual(self.fetch("/api/overview", token=False)[0], 403)
+        self.assertEqual(self.fetch("/api/overview")[1]["captures"], 0)
+        self.index.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.index.with_name("worktrees.sqlite3")) as db:
+            db.execute("CREATE TABLE ledger (version INTEGER)")
+            db.execute("""CREATE TABLE captures (capture_id TEXT, captured_at TEXT, archived_at TEXT,
+                        project TEXT, task TEXT, step TEXT, outcome TEXT, environment TEXT,
+                        what_proves TEXT, known_gaps TEXT)""")
+            db.execute("""INSERT INTO captures VALUES ('c1','2026-12-13T10:00:00+08:00',
+                        '2026-12-13T10:01:00+08:00','Example','Review','Result','success','local',
+                        'Visible result','')""")
+        status, data = self.fetch("/api/overview?search=Review")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["captures"], 1)
+        self.assertEqual(data["recent_captures"][0]["what_proves"], "Visible result")
+        self.assertEqual(self.fetch("/api/overview?search=Missing")[1]["recent_captures"], [])
+        self.assertEqual(self.fetch("/api/overview?search=" + "a" * 121)[0], 400)
+
+    def test_shared_legacy_index_alias_reads_current_database(self):
+        shared = self.home / "state"
+        shared.mkdir(parents=True)
+        with sqlite3.connect(shared / "joystack.sqlite3") as db:
+            db.execute("CREATE TABLE ledger (version INTEGER)")
+            db.execute("""CREATE TABLE captures (capture_id TEXT, captured_at TEXT, archived_at TEXT,
+                        project TEXT, task TEXT, step TEXT, outcome TEXT, environment TEXT,
+                        what_proves TEXT, known_gaps TEXT)""")
+            db.execute("""INSERT INTO captures VALUES ('c1','2026-12-13','2026-12-13',
+                        'Example','Task','Step','success','local','proof','')""")
+        result = worktree_web.ledger_overview(str(shared / "worktrees.json"))
+        self.assertEqual(result["captures"], 1)
+        self.assertEqual(result["recent_captures"][0]["task"], "Task")
+
+    def test_service_remove_preserves_config_on_bootout_failure_and_checks_workspace(self):
+        service = self.root / "Library" / "LaunchAgents" / "com.joystack.workbench.plist"
+        service.parent.mkdir(parents=True)
+        service.write_text("existing")
+        args = SimpleNamespace(remove_service=True)
+        with patch.object(worktree_web, "service_path", return_value=service), \
+                patch.object(worktree_web.subprocess, "run", side_effect=[
+                    SimpleNamespace(returncode=0), SimpleNamespace(returncode=1, stderr="bootout failed")]):
+            with self.assertRaisesRegex(SystemExit, "bootout failed"):
+                worktree_web.service_action(args, self.root / "state.json")
+        self.assertTrue(service.exists())
+        with patch.object(worktree_web, "service_path", return_value=service), \
+                patch.object(worktree_web.worktrees, "WORKSPACE", self.repo):
+            with self.assertRaisesRegex(worktree_web.worktrees.Error, "Workspace boundary"):
+                worktree_web.service_action(args, self.root / "state.json")
+        self.assertTrue(service.exists())
 
     def test_default_launcher_survives_parent_and_reuses_server(self):
         command = [os.sys.executable, str(Path(worktree_web.__file__)), "--no-open"]

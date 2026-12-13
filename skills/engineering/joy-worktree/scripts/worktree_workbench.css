@@ -1,0 +1,9 @@
+.tabs { display: flex; gap: 8px; margin: 30px 0 24px; border-bottom: 1px solid #d5e2dd; padding-bottom: 12px; }
+.tabs button { border-radius: 9px; }
+.section-head { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.section-head .sub { font-size: 13px; }
+.count { background: #e8f3ef; color: #176f63; border-radius: 99px; padding: 8px 12px; white-space: nowrap; font-weight: 700; font-size: 12px; }
+.evidence-row { display: block; }
+.evidence-text { margin: 10px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+#evidence-message { min-height: 20px; color: #597077; font-size: 13px; }
+@media (max-width: 680px) { .tabs { flex-wrap: wrap; } .section-head { flex-direction: column; } }

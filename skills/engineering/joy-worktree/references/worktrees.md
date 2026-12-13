@@ -60,6 +60,8 @@ python3 "$SKILL_DIR/scripts/worktree_web.py"
 
 命令启动仅监听 `127.0.0.1` 的临时端口并自动打开默认浏览器；服务在后台持续运行，重复执行同一命令会打开现有地址。`--stop` 停止服务；`--foreground` 在终端运行，可按 Ctrl+C 停止；`--no-open` 适合无图形环境或自行复制地址。安装或普通 CLI 调用不会启动服务。运行状态位于 `~/.joystack/state/runtime/worktree-web.json`，仅用于重连和停止，不是任务台账。页面默认扫描台账已知仓库、按仓库分组的受管目录和当前 Git 仓库；输入仓库路径可临时扫描其全部 worktree，返回全部已知仓库可回到默认范围。指定仓库扫描本身不写台账；确认 linked worktree 用途后登记，仓库才成为台账已知仓库。
 
+工作台的“界面证据”视图从共享 SQLite 台账只读检索最近的 Spotlight 归档文字索引，不暴露图片文件。macOS 上运行 `worktree_web.py --install-service` 会在当前用户的 LaunchAgents 安装登录启动及异常退出自动重启服务；已安装时用 `--remove-service` 停用，不能用 `--stop` 绕过保活。服务仍只绑定 loopback，移动安装目录前先移除并重装服务。
+
 网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。首次登记时选择已核实的目录来源；已有记录只显示来源，修正来源用 CLI 重新登记同一任务。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 
 查找时输入任务、仓库、目录、分支、会话或交付单号，可叠加任务状态。Agent 使用同一查询，例如 `worktrees.py list --repo /path/to/repo --search MR-9 --state review --json`。关键词按不区分大小写的子串匹配，筛选结果的 `filter.total` / `filter.matched` 分别为盘点条数与命中条数。零命中时仍检查 `repository_errors` 和退出码以确认覆盖范围。

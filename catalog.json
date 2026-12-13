@@ -87,7 +87,7 @@
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的任务与交付台账；文件可分时原地提交，自建目录严谨准入、合回与安全关闭"
+    "summary": "增强宿主 worktree 的任务与交付台账；提供本地工作台和 macOS 保活服务，文件可分时原地提交，自建目录严谨准入、合回与安全关闭"
   },
   {
     "name": "joy-continue",
