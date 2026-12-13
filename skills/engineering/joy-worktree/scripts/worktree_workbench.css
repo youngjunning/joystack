@@ -11,15 +11,16 @@
 #local-model-message { min-height: 20px; color: #597077; font-size: 13px; }
 #board-message { min-height: 20px; color: #597077; font-size: 13px; }
 .board-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 12px; align-items: start; }
-.board-column { min-width: 0; min-height: 220px; background: #edf3f0; border: 1px solid #dce7e2; border-radius: 13px; padding: 12px; }
-.board-column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.board-column { min-width: 0; height: clamp(360px, 65vh, 720px); height: clamp(360px, 65dvh, 720px); display: flex; flex-direction: column; background: #edf3f0; border: 1px solid #dce7e2; border-radius: 13px; padding: 12px; }
+.board-column-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .board-column-head h3 { margin: 0; font-size: 14px; }
+.board-column-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: 4px; }
 .board-card { background: #fff; border: 1px solid #dfe9e5; border-radius: 10px; padding: 13px; margin-bottom: 10px; cursor: grab; }
 .board-card:active { cursor: grabbing; }
 .board-card h4 { margin: 0 0 8px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .board-card .meta { margin: 5px 0; }
 .board-card button { margin-top: 8px; padding: 5px 8px; font-size: 12px; }
-.board-column-add { width: 100%; border-style: dashed; margin-top: 2px; padding: 8px; font-size: 12px; }
+.board-column-add { flex: none; width: 100%; border-style: dashed; margin-top: 8px; padding: 8px; font-size: 12px; }
 .board-next { color: #385a60; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .board-changes { margin: 9px 0; color: #385a60; font-size: 12px; }
 .board-changes summary { cursor: pointer; font-weight: 700; }

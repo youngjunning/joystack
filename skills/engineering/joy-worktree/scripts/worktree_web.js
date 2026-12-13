@@ -148,7 +148,8 @@ async function refreshBoard() {
       column.setAttribute('aria-label', name);
       const head = element('div', 'board-column-head');
       head.append(element('h3', '', name), element('span', 'count', data.counts[stage] || 0));
-      column.append(head);
+      const body = element('div', 'board-column-body');
+      column.append(head, body);
       column.addEventListener('dragover', event => {
         if (event.dataTransfer.types.includes('text/plain')) event.preventDefault();
       });
@@ -200,7 +201,7 @@ async function refreshBoard() {
         button.type = 'button';
         button.addEventListener('click', () => editBoardTask(row));
         card.append(button);
-        column.append(card);
+        body.append(card);
       }
       const add = element('button', 'quiet board-column-add', `＋ 在${name}中新建`);
       add.type = 'button';
