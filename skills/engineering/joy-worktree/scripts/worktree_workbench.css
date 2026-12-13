@@ -10,8 +10,8 @@
 #local-model-summary .metric { flex: 1; }
 #local-model-message { min-height: 20px; color: #597077; font-size: 13px; }
 #board-message { min-height: 20px; color: #597077; font-size: 13px; }
-.board-columns { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; scroll-snap-type: x proximity; }
-.board-column { flex: 0 0 245px; min-height: 220px; background: #edf3f0; border: 1px solid #dce7e2; border-radius: 13px; padding: 12px; scroll-snap-align: start; }
+.board-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 12px; align-items: start; }
+.board-column { min-width: 0; min-height: 220px; background: #edf3f0; border: 1px solid #dce7e2; border-radius: 13px; padding: 12px; }
 .board-column-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .board-column-head h3 { margin: 0; font-size: 14px; }
 .board-card { background: #fff; border: 1px solid #dfe9e5; border-radius: 10px; padding: 13px; margin-bottom: 10px; cursor: grab; }
