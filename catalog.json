@@ -9,7 +9,7 @@
     "name": "joy-token",
     "category": "engineering",
     "path": "skills/engineering/joy-token",
-    "summary": "全程 Token 节约；按任务适配选择本地 Ollama 委派并记入主栈台账，本轮调用在宿主 Token 下方单列用量，配对计量后估算净节省"
+    "summary": "全程 Token 节约；各工程阶段优先将独立可验收的语义切片交给本地 Ollama，记入台账并单列本轮用量，配对计量后估算净节省"
   },
   {
     "name": "joy-understand",

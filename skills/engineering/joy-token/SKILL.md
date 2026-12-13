@@ -1,7 +1,7 @@
 ---
 name: joy-token
 license: MIT
-description: 全程 Token 节约：定向取证、压缩输出与交接、减少重复调用；可选用已安装的本地 Ollama 模型处理有界草稿，按实际接口处理缓存与计量，保留验收门禁。 Reduce token use and optionally delegate bounded drafts to an installed local Ollama model.
+description: 全程 Token 节约：定向取证、压缩输出与交接、减少重复调用；优先将可独立验收的语义切片交给已安装的本地 Ollama 模型，按实际接口计量，保留验收门禁。 Reduce token use and route checkable bounded semantic work to an installed local Ollama model when available.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -30,11 +30,11 @@ metadata:
 
 ## 可选本地 Ollama 委派
 
-先按[本地模型任务路由](references/local-ollama.md#任务路由)判断，不以“已安装”“参数多”或模型自评替代胜任证据。确定性任务直接用工具；可独立交接、输入获准、产出可低成本核对且预计减少主 Agent 工作的切片，才从本 Skill 自身目录运行 `python3 scripts/local_ollama.py probe`。返回 `ready` 才委派；`skipped` 直接继续原任务，不安装、下载、启动模型或修改宿主设置。工具仅连接本机 Ollama，过滤云模型与非文本模型；若本机没有 Ollama，完全不影响 JoyStack 的其他能力。
+每进入一个需要语义处理的工程阶段，先按[本地模型任务路由](references/local-ollama.md#任务路由)检查可否把独立切片交给本地模型。符合数据许可、输入有界、输出可低成本验收且有望减少主 Agent 工作的切片，默认先试已安装 Ollama 模型；不能只因任务属于代码、测试、文档或研究阶段就留给宿主。优先复用同类切片已有的模型验收记录，缺乏记录时做一次有 oracle 的小试；模型存在、体积和自评都不构成胜任证据。确定性任务直接用工具；通过前置门槛后才从本 Skill 自身目录运行 `python3 scripts/local_ollama.py probe`。返回 `ready` 才委派；`skipped` 继续原任务，不安装、下载、启动模型或修改宿主设置。工具仅连接本机 Ollama，过滤云模型与非文本模型。
 
-将必要且获准的输入经 stdin 传给 `python3 scripts/local_ollama.py run --task '一个具体任务'`。默认选已安装文本模型中体积最大的一个作为候选，不据此认定质量；可以用 `--model` 指定 `probe` 返回的确切名称。输入限制 20,000 字符，单次生成有输出上限和 120 秒超时。对支持关闭 thinking 的模型，低风险草稿默认关闭；确需模型默认推理时用 `--thinking model-default`，仍须核对结果。只交给它可脱离完整会话处理的低风险内容，不传凭证、隐私、未获准的机密材料或整段会话。模型输出只是候选：主 Agent 回读原始证据，处理不确定项，执行必要测试和最终判断。不要让本地模型自行编辑、调用工具、提交、发布或充当必须独立的 reviewer。
+将必要且获准的输入经 stdin 传给 `python3 scripts/local_ollama.py run --task '一个具体任务'`。可委派的候选包括有来源 ID 的语义提取与归组、短文改写/翻译、日志现象归纳、固定规格的测试边界与纯函数代码草案，以及可逐条核对的资料摘要；一次仅交一个有界目标，相关独立项可合批。默认选已安装文本模型中体积最大的一个作首试候选，已有同类验收证据时用 `--model` 指定确切名称。输入限制 20,000 字符，单次生成有输出上限和 120 秒超时。对支持关闭 thinking 的模型，默认关闭；确需模型默认推理时用 `--thinking model-default`。不传凭证、隐私、未获准的机密材料或整段会话。模型输出只是候选：主 Agent 回读来源 ID、条件和限制，运行代码/测试 oracle，处理不确定项并作最终判断。不要让本地模型自行编辑、调用工具、提交、发布或充当必须独立的 reviewer。
 
-短答案或验证成本高于委派收益时跳过。模型不可用、响应错误、质量不足或没有对应模型时立即回到原主导模块，不在同一切片反复试模型；一次成功生成若事实失真也算失败。此入口不能修改 Codex 当前会话的模型，也不能证明 Codex 额度下降；只有同口径的宿主 usage 和质量结果才能验证节省效果。[本地模型任务路由与适配](references/local-ollama.md)记录决策、接口、失败边界与示例。
+无需准备独立输入的短答案，以及验收成本预计高于委派收益的切片，直接由主导模块完成。模型不可用、响应错误、质量不足或没有对应模型时立即回到原主导模块，不在同一切片反复试模型；一次成功生成若事实失真也算失败。同类任务反复被拒绝时暂停该类委派，待模型、提示或验收条件变化后重测。此入口不能修改 Codex 当前会话的模型，也不能证明 Codex 额度下降；只有同口径的宿主 usage 和质量结果才能验证节省效果。[本地模型任务路由与适配](references/local-ollama.md)记录决策、接口、失败边界与示例。
 
 每次 `run` 返回后保留模型名、`attempted`、状态和可用的计量字段；最终回复紧接宿主“本轮 Token”行的下一行显示“本轮 Ollama”。本轮确实尝试生成时，按模型列出调用尝试数、成功数、Ollama 输入 `prompt_eval_count`、输出 `eval_count` 和服务端 `total_duration_ms`；例如“本轮 Ollama：`qwen3.8:27b` 调用 1 次（成功 1 次），输入 149、输出 17 Token，服务端耗时 7,904 ms”。多个调用按模型和字段汇总，多个模型各占一行；缺失的字段记“未知”，不能把部分已知值写成完整总量。`prompt_eval_cached_count` 若可用则单列，属于输入的缓存部分，不再加到输入总数。失败调用也计入尝试数；若接口返回了用量则照实计入。只探测或没有生成调用时写“本轮 Ollama：未调用”，不得用跨轮台账累计值冒充本轮调用。Ollama 计数与宿主 Token 分开显示，不相加，也不据此推断 Codex 额度节省。若宿主 Token 行按其他项目回执约定放置，仍把本轮 Ollama 行紧随其后，不插入正文或 Git 回执。
 

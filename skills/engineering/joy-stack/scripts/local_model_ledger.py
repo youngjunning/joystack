@@ -14,7 +14,8 @@ import worktree_store
 from spotlight_store import checked_path
 
 
-KINDS = ("semantic-grouping", "bounded-draft", "test-boundaries", "other")
+KINDS = ("semantic-grouping", "semantic-extraction", "bounded-draft", "bounded-rewrite",
+         "test-boundaries", "code-candidate", "log-triage", "source-digest", "other")
 REVIEWS = ("accepted", "rejected", "not-reviewed")
 COUNTERS = ("prompt_eval_count", "eval_count", "prompt_eval_cached_count",
             "total_duration_ms", "load_duration_ms")
@@ -138,6 +139,9 @@ def summary(options):
                 if options.cohort:
                     filters.append("cohort=?")
                     params.append(options.cohort)
+                if options.model:
+                    filters.append("model=?")
+                    params.append(options.model)
                 rows = db.execute(query + (" WHERE " + " AND ".join(filters) if filters else ""),
                                   params).fetchall()
     attempts = [r for r in rows if r["attempted"]]
@@ -147,19 +151,22 @@ def summary(options):
     net = sum(r["baseline_codex_tokens"] - r["routed_codex_tokens"] for r in paired)
     homogeneous = len({r["model"] for r in paired if r["model"] is not None}) <= 1
     average = round(net / len(paired)) if (len(paired) >= 3 and options.kind and
-                                              options.cohort and homogeneous) else None
+                                              options.cohort and homogeneous and
+                                              not options.model) else None
     result = {"decisions": len(rows), "attempts": len(attempts),
               "completed": sum(r["status"] == "ok" for r in attempts),
               "accepted": sum(r["review"] == "accepted" for r in attempts),
               "rejected": sum(r["review"] == "rejected" for r in attempts),
               "ollama_usage": {key: known[key] if complete[key] else None for key in COUNTERS},
-              "codex_paired_samples": len(paired),
-              "codex_measured_net_tokens": net if paired else None,
+              "codex_paired_samples": None if options.model else len(paired),
+              "codex_measured_net_tokens": None if options.model or not paired else net,
               "codex_estimated_net_tokens_per_decision": average,
               "codex_projected_net_tokens": average * options.planned_slices if average is not None else None,
               "planned_slices": options.planned_slices, "cohort": options.cohort,
-              "estimate_status": "calibrated" if average is not None else
-                  ("mixed-local-models" if not homogeneous else "insufficient-paired-samples")}
+              "model": options.model,
+              "estimate_status": "model-filter-usage-only" if options.model else
+                  ("calibrated" if average is not None else
+                   ("mixed-local-models" if not homogeneous else "insufficient-paired-samples"))}
     print(json.dumps(result, ensure_ascii=False))
 
 
@@ -176,6 +183,7 @@ def main(argv=None):
     report = sub.add_parser("summary", help="Aggregate attempts and quality-matched comparisons")
     report.add_argument("--kind", choices=KINDS)
     report.add_argument("--cohort")
+    report.add_argument("--model", help="Filter recorded decisions for an exact installed model name")
     report.add_argument("--planned-slices", type=int, default=1)
     args = parser.parse_args(argv)
     try:

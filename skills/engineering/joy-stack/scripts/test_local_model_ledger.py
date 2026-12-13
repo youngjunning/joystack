@@ -91,6 +91,45 @@ class LocalModelLedgerTests(unittest.TestCase):
         self.assertEqual(summary["completed"], 0)
         self.assertEqual(summary["ollama_usage"]["eval_count"], 12)
 
+    def test_extended_kinds_and_model_filter(self):
+        kinds = ("semantic-extraction", "bounded-rewrite", "code-candidate",
+                 "log-triage", "source-digest")
+        for kind in kinds:
+            saved = self.call("record", "--kind", kind, "--review", "accepted",
+                              payload={"status": "ok", "attempted": True,
+                                       "model": "local:27b", "eval_count": 2})
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+        report = json.loads(self.call("summary", "--model", "local:27b").stdout)
+        self.assertEqual(report["attempts"], len(kinds))
+        self.assertEqual(report["ollama_usage"]["eval_count"], 2 * len(kinds))
+        empty = json.loads(self.call("summary", "--model", "other:4b").stdout)
+        self.assertEqual(empty["attempts"], 0)
+
+    def test_model_filter_never_projects_savings_without_fallbacks(self):
+        cohort = "one-routing-experiment"
+        for _ in range(3):
+            saved = self.call("record", "--kind", "bounded-draft", "--cohort", cohort,
+                              "--review", "accepted", "--final-quality-matched",
+                              "--baseline-codex-tokens", "100",
+                              "--routed-codex-tokens", "80",
+                              payload={"status": "ok", "attempted": True,
+                                       "model": "local:27b"})
+            self.assertEqual(saved.returncode, 0, saved.stderr)
+        fallback = self.call("record", "--kind", "bounded-draft", "--cohort", cohort,
+                             "--final-quality-matched", "--baseline-codex-tokens", "100",
+                             "--routed-codex-tokens", "150",
+                             payload={"status": "skipped", "attempted": True})
+        self.assertEqual(fallback.returncode, 0, fallback.stderr)
+        full = json.loads(self.call("summary", "--kind", "bounded-draft",
+                                    "--cohort", cohort).stdout)
+        self.assertEqual(full["codex_measured_net_tokens"], 10)
+        filtered = json.loads(self.call("summary", "--kind", "bounded-draft",
+                                        "--cohort", cohort, "--model", "local:27b").stdout)
+        self.assertEqual(filtered["attempts"], 3)
+        self.assertEqual(filtered["estimate_status"], "model-filter-usage-only")
+        self.assertIsNone(filtered["codex_measured_net_tokens"])
+        self.assertIsNone(filtered["codex_estimated_net_tokens_per_decision"])
+
 
 if __name__ == "__main__":
     unittest.main()
