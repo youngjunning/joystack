@@ -81,13 +81,13 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按双方语义解决 merge/rebase 冲突并复验；按授权交付 Git，回收成果但不由 Agent 切换主 checkout 分支"
+    "summary": "按双方语义解决 merge/rebase 冲突并复验；原地只提交任务文件，独立核对待推送历史并按授权交付 Git"
   },
   {
     "name": "joy-worktree",
     "category": "engineering",
     "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的任务与交付台账；自建目录严谨准入、合回与安全关闭，Codex 托管目录保留宿主生命周期"
+    "summary": "增强宿主 worktree 的任务与交付台账；文件可分时原地提交，自建目录严谨准入、合回与安全关闭"
   },
   {
     "name": "joy-continue",

@@ -85,8 +85,8 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Semantically resolved and verified conflicts, Git delivery evidence, and handback without agent switching the primary checkout branch |
-| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Evidence-complete creation plans, handback verified against the daily target branch and primary checkout, and guarded closeout |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Task-only commits in the current checkout, separate outgoing-history checks before push, and Git delivery evidence |
+| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Worktrees only for actual isolation needs, evidence-complete creation plans, verified handback, and guarded closeout |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
