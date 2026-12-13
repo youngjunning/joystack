@@ -4,6 +4,7 @@ let sessionToken = '';
 let currentRepo = '';
 let currentRows = [];
 let editingDeliveryLinks = [];
+let sessionRefreshPromise;
 const $ = id => document.getElementById(id);
 const stateNames = {active:'进行中',review:'待评审',merge:'待合回',verify:'待验证',paused:'暂缓',done:'已结束',unknown:'用途未知'};
 const sourceNames = {'joy-git':'JoyStack 自建','adopted':'来源未知或其他','codex-managed':'Codex 托管'};
@@ -17,11 +18,40 @@ function element(tag, className, value) {
   return node;
 }
 
+function showStatus(id, message, error = false) {
+  const target = $(id);
+  target.textContent = message;
+  target.classList.toggle('is-error', error);
+}
+
+async function refreshSessionToken() {
+  sessionRefreshPromise ||= fetch('/api/session', {cache:'no-store'})
+    .then(response => response.json())
+    .then(data => {
+      if (!data.token) throw new Error('无法恢复本地会话，请刷新页面。');
+      sessionToken = data.token;
+    })
+    .finally(() => { sessionRefreshPromise = undefined; });
+  return sessionRefreshPromise;
+}
+
 async function request(path, options = {}) {
-  const response = await fetch(path, {...options, headers: {'X-JoyStack-Token': sessionToken, ...options.headers}});
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
-  return data;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response;
+    try {
+      response = await fetch(path, {...options, headers: {'X-JoyStack-Token': sessionToken, ...options.headers}});
+    } catch (error) {
+      if (error instanceof TypeError) throw new Error('无法连接本地工作台，请稍后重试。');
+      throw error;
+    }
+    const data = await response.json();
+    if (response.status === 403 && data.error === 'Invalid session' && attempt === 0) {
+      await refreshSessionToken();
+      continue;
+    }
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  }
 }
 
 function metric(number, label) {
@@ -31,16 +61,82 @@ function metric(number, label) {
 }
 
 let evidenceRefreshId = 0;
-async function refreshEvidence() {
-  const id = ++evidenceRefreshId;
-  $('evidence-message').textContent = '正在读取归档索引…';
+let evidenceImageUrls = [];
+let evidenceOffset = 0;
+let previewQueue = Promise.resolve();
+let evidenceDialogRequest = 0;
+async function evidenceImage(id, size = '') {
+  let response = await fetch(`/api/evidence-image?${new URLSearchParams({id, size})}`, {
+    headers: {'X-JoyStack-Token': sessionToken}, cache: 'no-store'
+  });
+  if (response.status === 403) {
+    await refreshSessionToken();
+    response = await fetch(`/api/evidence-image?${new URLSearchParams({id, size})}`, {
+      headers: {'X-JoyStack-Token': sessionToken}, cache: 'no-store'
+    });
+  }
+  if (!response.ok) throw new Error('图片不可读取');
+  const url = URL.createObjectURL(await response.blob());
+  evidenceImageUrls.push(url);
+  return url;
+}
+
+async function openEvidence(capture) {
+  const requestId = ++evidenceDialogRequest;
+  $('evidence-dialog-title').textContent = `${capture.project} · ${capture.task}`;
+  $('evidence-large').removeAttribute('src');
+  $('evidence-dialog-meta').textContent = `${capture.step} · ${capture.captured_at} · ${capture.outcome}`;
+  $('evidence-dialog-proof').textContent = capture.what_proves || '';
+  $('evidence-dialog-gaps').textContent = capture.known_gaps ? `已知边界：${capture.known_gaps}` : '';
+  $('evidence-dialog').showModal();
+  try {
+    const url = await evidenceImage(capture.image_id);
+    if (requestId === evidenceDialogRequest && $('evidence-dialog').open) $('evidence-large').src = url;
+    else URL.revokeObjectURL(url);
+  } catch {
+    if (requestId === evidenceDialogRequest && $('evidence-dialog').open)
+      $('evidence-dialog-proof').textContent = '大图不可读取。';
+  }
+}
+
+async function refreshEvidence(more = false) {
+  if (more && $('evidence-more').disabled) return;
+  if (!more) ++evidenceRefreshId;
+  const id = evidenceRefreshId;
+  $('evidence-more').disabled = true;
+  if (!more) {
+    evidenceOffset = 0;
+    $('evidence-dialog').close();
+    $('evidence-large').removeAttribute('src');
+    for (const url of evidenceImageUrls) URL.revokeObjectURL(url);
+    evidenceImageUrls = [];
+  }
+  showStatus('evidence-message', '正在读取归档图册…');
   try {
     const search = $('evidence-query').value.trim();
-    const data = await request(`/api/overview?${new URLSearchParams({search})}`);
+    const data = await request(`/api/overview?${new URLSearchParams({search, offset:evidenceOffset})}`);
     if (id !== evidenceRefreshId) return;
     $('capture-count').textContent = `${data.captures} 条归档`;
     const cards = data.recent_captures.map(capture => {
-      const card = element('article', 'row evidence-row');
+      const card = element('article', 'evidence-card');
+      const preview = element('button', 'evidence-preview');
+      preview.type = 'button';
+      preview.disabled = true;
+      preview.append(element('span', '', capture.image_id ? '正在读取图片…' : '此记录没有图片'));
+      if (capture.image_id) {
+        const pending = previewQueue.then(() => id === evidenceRefreshId
+          ? evidenceImage(capture.image_id, 'thumb') : Promise.reject(new Error('Stale gallery')));
+        previewQueue = pending.catch(() => {});
+        pending.then(url => {
+        if (id !== evidenceRefreshId) { URL.revokeObjectURL(url); return; }
+        const img = element('img');
+        img.src = url;
+        img.alt = `${capture.project} · ${capture.task}，${capture.step}`;
+        preview.replaceChildren(img);
+        preview.disabled = false;
+        preview.addEventListener('click', () => openEvidence(capture));
+        }).catch(() => { if (id === evidenceRefreshId) preview.replaceChildren(element('span', '', '图片不可读取')); });
+      }
       const details = element('div');
       const title = element('div', 'row-top');
       title.append(element('h3', '', `${capture.project} · ${capture.task}`),
@@ -48,19 +144,26 @@ async function refreshEvidence() {
       details.append(title, element('p', 'meta', `${capture.step} · ${capture.captured_at}`));
       if (capture.what_proves) details.append(element('p', 'evidence-text', capture.what_proves));
       if (capture.known_gaps) details.append(element('p', 'meta', `已知边界：${capture.known_gaps}`));
-      card.append(details);
+      card.append(preview, details);
       return card;
     });
-    $('evidence-content').replaceChildren(...cards);
-    $('evidence-message').textContent = cards.length ? `显示最近 ${cards.length} 条${search ? '匹配结果' : '记录'}` :
+    if (more) $('evidence-content').append(...cards);
+    else $('evidence-content').replaceChildren(...cards);
+    evidenceOffset += cards.length;
+    $('evidence-more').hidden = !data.has_more;
+    $('evidence-more').disabled = false;
+    $('evidence-message').textContent = cards.length ? `已显示 ${evidenceOffset} 张${search ? '匹配图片' : '图片'}` :
       (search ? '没有匹配的归档记录。' : '还没有归档记录。');
-  } catch (error) { if (id === evidenceRefreshId) $('evidence-message').textContent = error.message; }
+  } catch (error) {
+    $('evidence-more').disabled = false;
+    if (id === evidenceRefreshId) showStatus('evidence-message', error.message, true);
+  }
 }
 
 let localModelRefreshId = 0;
 async function refreshLocalModel() {
   const id = ++localModelRefreshId;
-  $('local-model-message').textContent = '正在读取本地模型台账…';
+  showStatus('local-model-message', '正在读取本地模型台账…');
   try {
     const data = await request('/api/local-model');
     if (id !== localModelRefreshId) return;
@@ -87,18 +190,20 @@ async function refreshLocalModel() {
     });
     $('local-model-content').replaceChildren(...cards);
     $('local-model-message').textContent = cards.length ? `显示最近 ${cards.length} 条决定` : '尚无本地模型委派记录。';
-  } catch (error) { if (id === localModelRefreshId) $('local-model-message').textContent = error.message; }
+  } catch (error) { if (id === localModelRefreshId) showStatus('local-model-message', error.message, true); }
 }
 
 function selectView(view) {
   const board = view === 'board';
+  const timeline = view === 'timeline';
   const evidence = view === 'evidence';
   const localModel = view === 'local-model';
   $('board-view').hidden = !board;
+  $('timeline-view').hidden = !timeline;
   $('evidence-view').hidden = !evidence;
   $('local-model-view').hidden = !localModel;
-  $('worktree-view').hidden = board || evidence || localModel;
-  for (const [id, active] of [['tab-board', board], ['tab-worktrees', !board && !evidence && !localModel], ['tab-local-model', localModel], ['tab-evidence', evidence]]) {
+  $('worktree-view').hidden = board || timeline || evidence || localModel;
+  for (const [id, active] of [['tab-board', board], ['tab-timeline', timeline], ['tab-worktrees', !board && !timeline && !evidence && !localModel], ['tab-local-model', localModel], ['tab-evidence', evidence]]) {
     $(id).classList.toggle('quiet', !active);
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
@@ -106,12 +211,250 @@ function selectView(view) {
   if (evidence) refreshEvidence();
   if (localModel) refreshLocalModel();
   if (board) refreshBoard();
+  if (timeline) refreshTimeline();
   if (view === 'worktrees') refresh();
   history.replaceState(null, '', view === 'board' ? location.pathname : `#${view}`);
 }
 
 let boardRefreshId = 0;
 let boardRows = [];
+let timelineRefreshId = 0;
+let timelineLoaded = false;
+let timelineEvents = [];
+let timelineKind = 'all';
+let timelineProject = '';
+let timelineProjectLabel = '';
+let timelineTruncated = [];
+const timelineKinds = [['all', '全部'], ['task', '任务'], ['worktree', '工作树'], ['delivery', '变更'], ['conversation', 'Codex 会话']];
+const timelineWeekdayOptions = {timeZone:'Asia/Shanghai', weekday:'long'};
+const timelineTimeOptions = {timeZone:'Asia/Shanghai', hour:'2-digit', minute:'2-digit', hour12:false};
+
+function timelineDay(at) {
+  return new Date(at).toLocaleDateString('zh-CN', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'});
+}
+
+function timelineTime(at) {
+  return new Date(at).toLocaleTimeString('zh-CN', timelineTimeOptions);
+}
+
+function timelineReadable(text) {
+  return (text || '').replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1').replace(/\*\*/g, '')
+    .replace(/\[([^\]]+)$/g, '$1').replace(/\s+/g, ' ').trim();
+}
+
+function timelineEntries(events) {
+  const result = [];
+  const batches = new Map();
+  for (const event of events) {
+    if (event.kind === 'delivery' && event.group) {
+      const key = event.group + '|' + event.at;
+      if (!batches.has(key)) {
+        const batch = {kind:'delivery-batch', at:event.at, events:[]};
+        batches.set(key, batch);
+        result.push(batch);
+      }
+      batches.get(key).events.push(event);
+    } else result.push(event);
+  }
+  return result.map(entry => entry.kind === 'delivery-batch' && entry.events.length === 1 ? entry.events[0] : entry);
+}
+
+function timelineBadge(label, className = '') {
+  return element('span', 'timeline-badge ' + className, label);
+}
+
+function timelineLink(event, label) {
+  if (event.url && /^https?:\/\//.test(event.url)) {
+    const link = element('a', '', label);
+    link.href = event.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+  return element('span', '', label);
+}
+
+function timelineCard(entry) {
+  const kind = entry.kind === 'delivery-batch' ? 'delivery' : entry.kind;
+  const row = element('li', 'timeline-entry timeline-' + kind);
+  const card = element('article', 'timeline-card');
+  const head = element('div', 'timeline-card-head');
+  const label = timelineKinds.find(([key]) => key === kind)?.[1] || kind;
+  head.append(timelineBadge(label), element('time', 'timeline-time', timelineTime(entry.at)));
+  const title = element('h4', '', '');
+  if (entry.kind === 'delivery-batch') {
+    const provider = entry.events[0].title.split(' · ')[0];
+    title.textContent = provider + ' · ' + entry.events.length + ' 项变更';
+  } else if (kind === 'conversation') {
+    title.textContent = '最近提问 · ' + (timelineReadable(entry.title) || '未命名会话');
+  } else if (kind === 'delivery') {
+    title.append(timelineLink(entry, entry.detail.split(' · 状态快照：')[0] || entry.title));
+  } else title.textContent = entry.title;
+  card.append(head, title);
+
+  if (entry.kind === 'delivery-batch') {
+    const statuses = new Map();
+    for (const change of entry.events) statuses.set(change.status, (statuses.get(change.status) || 0) + 1);
+    card.append(element('p', 'timeline-muted', '同一次状态查询 · ' + [...statuses].map(([status, count]) => status + ' ' + count).join(' · ')));
+    const details = element('details', 'timeline-details');
+    details.append(element('summary', '', '查看 ' + entry.events.length + ' 项变更'));
+    const list = element('ul', 'timeline-change-list');
+    for (const change of entry.events) {
+      const item = element('li');
+      item.append(timelineBadge(change.status || '状态未知', 'status'), timelineLink(change, change.title + ' · ' + change.detail.split(' · 状态快照：')[0]));
+      list.append(item);
+    }
+    details.append(list);
+    card.append(details);
+  } else if (kind === 'worktree') {
+    card.append(timelineBadge(stateNames[entry.status] || entry.status || '状态未知', 'status'));
+    const directory = element('p', 'timeline-muted', '目录 · ' + entry.path.split('/').at(-1));
+    directory.title = entry.path;
+    card.append(directory);
+    if (entry.linked_count > 0) card.append(element('p', 'timeline-muted', '已登记交付关联 · ' + entry.linked_count + ' 项'));
+  } else if (kind === 'task') {
+    card.append(timelineBadge(boardStages[entry.status] || entry.status || '状态未知', 'status'));
+    card.append(element('p', 'timeline-muted', '当前任务阶段'));
+  } else if (kind === 'delivery') {
+    card.append(timelineBadge(entry.status || '状态未知', 'status'));
+    card.append(element('p', 'timeline-muted', entry.title + ' · 状态查询快照'));
+  } else if (kind === 'conversation') {
+    const latest = entry.messages?.at(-1);
+    if (latest) {
+      const readable = timelineReadable(latest.text);
+      const text = readable.length > 180 ? readable.slice(0, 180) + '…' : readable;
+      card.append(element('p', 'timeline-preview', '最近消息 · ' + (latest.role === 'user' ? '你：' : 'Codex：') + text));
+    }
+    card.append(element('p', 'timeline-muted', '起始 ' + timelineDay(entry.started_at || entry.at) + ' ' + timelineTime(entry.started_at || entry.at) + ' · ' + (entry.message_count || entry.messages?.length || 0) + ' 条消息'));
+    const details = element('details', 'timeline-details');
+    const messages = entry.messages || [];
+    details.append(element('summary', '', '查看对话原文' + (entry.message_count > messages.length ? '（最近 ' + messages.length + ' 条）' : '')));
+    details.addEventListener('toggle', () => {
+      if (!details.open || details.querySelector('.timeline-messages')) return;
+      const list = element('div', 'timeline-messages');
+      for (const message of messages) {
+        const item = element('div', 'timeline-message');
+        item.append(element('strong', '', message.role === 'user' ? '你' : 'Codex'),
+          element('time', '', timelineTime(message.at)), element('p', '', message.text));
+        list.append(item);
+      }
+      details.append(list);
+    });
+    card.append(details);
+  }
+  row.append(card);
+  return row;
+}
+
+function renderTimelineProjectDirectory(projects) {
+  $('timeline-overview').replaceChildren(element('p', 'timeline-intro', '选择项目，查看它最近的任务、工作树、变更和会话。'));
+  $('timeline-kinds').replaceChildren();
+  const grid = element('div', 'timeline-project-grid');
+  for (const item of [...projects].sort((a, b) => {
+    const left = a.latest_at ? new Date(a.latest_at).getTime() : 0;
+    const right = b.latest_at ? new Date(b.latest_at).getTime() : 0;
+    return right - left || a.label.localeCompare(b.label);
+  })) {
+    const button = element('button', 'timeline-project-card', '');
+    button.type = 'button';
+    button.append(element('strong', '', item.label));
+    button.append(element('span', '', item.latest_at ? '最近记录 · ' + timelineDay(item.latest_at) : '打开查看记录'));
+    button.addEventListener('click', () => {
+      $('timeline-project').value = item.key;
+      timelineKind = 'all';
+      try { localStorage.setItem('joystack-timeline-project', item.key); } catch {}
+      refreshTimeline();
+    });
+    grid.append(button);
+  }
+  $('timeline-content').replaceChildren(grid);
+}
+
+function renderTimelineProject() {
+  const counts = Object.fromEntries(timelineKinds.slice(1).map(([kind]) =>
+    [kind, timelineEvents.filter(event => event.kind === kind).length]));
+  const overview = element('div', 'timeline-overview-inner');
+  overview.append(element('div', 'timeline-overview-title', timelineProjectLabel),
+    element('p', 'timeline-muted', '按最近记录排序 · 工作树与变更为台账快照 · Codex 会话只读取最近七天'));
+  const metrics = element('div', 'timeline-metrics');
+  for (const [kind, label] of timelineKinds.slice(1)) {
+    const metric = element('div', 'timeline-metric');
+    metric.append(element('strong', '', counts[kind] + (timelineTruncated.includes(kind) ? '+' : '')), element('span', '', label));
+    metrics.append(metric);
+  }
+  overview.append(metrics);
+  if (timelineTruncated.length) overview.append(element('p', 'timeline-unlinked', '每类最多显示最近 200 条；带 + 的数量表示还有较早记录未展示。'));
+  if (timelineEvents.some(event => event.kind === 'worktree' && !event.linked_count && event.possible_changes?.length)) {
+    overview.append(element('p', 'timeline-unlinked', '项目变更尚未逐项关联到工作树。下方变更卡片仅表示同项目记录。'));
+  }
+  $('timeline-overview').replaceChildren(overview);
+
+  const filters = timelineKinds.map(([kind, label]) => {
+    const count = kind === 'all' ? timelineEvents.length : counts[kind];
+    const button = element('button', 'timeline-kind', label + ' ' + count + (kind !== 'all' && timelineTruncated.includes(kind) ? '+' : ''));
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(timelineKind === kind));
+    button.addEventListener('click', () => { timelineKind = kind; renderTimelineProject(); });
+    return button;
+  });
+  $('timeline-kinds').replaceChildren(...filters);
+
+  const filtered = timelineKind === 'all' ? timelineEvents : timelineEvents.filter(event => event.kind === timelineKind);
+  const entries = timelineEntries(filtered);
+  const byDay = new Map();
+  for (const entry of entries) {
+    const day = timelineDay(entry.at);
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(entry);
+  }
+  const days = [...byDay].map(([day, items], index) => {
+    const section = element('details', 'timeline-day');
+    section.open = index < 2;
+    const heading = element('summary', 'timeline-day-head', '');
+    heading.append(element('span', '', day + ' · ' + new Date(items[0].at).toLocaleDateString('zh-CN', timelineWeekdayOptions)),
+      element('span', 'timeline-day-count', items.length + ' 条记录'));
+    const list = element('ol', 'timeline-day-list');
+    list.append(...items.map(timelineCard));
+    section.append(heading, list);
+    return section;
+  });
+  $('timeline-content').replaceChildren(...(days.length ? days : [element('p', 'timeline-empty', '这个类型暂无记录。')]));
+}
+
+async function refreshTimeline() {
+  const id = ++timelineRefreshId;
+  showStatus('timeline-message', '正在读取项目记录…');
+  try {
+    let project = $('timeline-project').value;
+    if (!timelineLoaded) {
+      try { project = localStorage.getItem('joystack-timeline-project') || ''; } catch {}
+    }
+    let data = await request('/api/timeline?' + new URLSearchParams({project}));
+    if (id !== timelineRefreshId) return;
+    if (project && !data.projects.some(item => item.key === project)) {
+      project = '';
+      try { localStorage.removeItem('joystack-timeline-project'); } catch {}
+      data = await request('/api/timeline?' + new URLSearchParams({project}));
+      if (id !== timelineRefreshId) return;
+    }
+    const select = $('timeline-project');
+    select.replaceChildren(new Option('选择项目', ''), ...data.projects.map(item => new Option(item.label, item.key)));
+    if (data.projects.some(item => item.key === project)) select.value = project;
+    else project = '';
+    timelineLoaded = true;
+    timelineProject = project;
+    timelineProjectLabel = data.projects.find(item => item.key === project)?.label || '';
+    timelineEvents = data.events;
+    timelineTruncated = data.truncated_kinds || [];
+    $('timeline-count').textContent = project ? data.events.length + (timelineTruncated.length ? '+ 条最近记录' : ' 条最近记录') : data.projects.length + ' 个项目';
+    if (project) renderTimelineProject();
+    else renderTimelineProjectDirectory(data.projects);
+    showStatus('timeline-message', project ? '记录按最近时间排列。相邻卡片不代表同一任务；台账状态需回到 Git 或平台核验。' : '选择一个项目开始查看。');
+  } catch (error) { if (id === timelineRefreshId) showStatus('timeline-message', error.message, true); }
+}
 function boardFilterOptions(id, values, emptyLabel) {
   const select = $(id);
   const selected = select.value;
@@ -127,13 +470,13 @@ async function moveBoardTask(row, stage) {
     await refreshBoard();
   } catch (error) {
     await refreshBoard();
-    $('board-message').textContent = `阶段更新失败：${error.message}`;
+    showStatus('board-message', `阶段更新失败：${error.message}`, true);
   }
 }
 
 async function refreshBoard() {
   const id = ++boardRefreshId;
-  $('board-message').textContent = '正在读取任务阶段…';
+  showStatus('board-message', '正在读取任务阶段…');
   try {
     const search = $('board-query').value.trim();
     const project = $('board-project').value;
@@ -210,8 +553,10 @@ async function refreshBoard() {
       return column;
     });
     $('board-columns').replaceChildren(...columns);
-    $('board-message').textContent = `显示 ${data.tasks.length} 项已登记任务；拖动卡片可更新阶段，工作树数量不计入任务。`;
-  } catch (error) { if (id === boardRefreshId) $('board-message').textContent = error.message; }
+    $('board-message').textContent = project && !search && !owner && !data.tasks.length
+      ? '该项目尚无已登记任务，可在此新建；工作树不会自动成为任务。'
+      : `显示 ${data.tasks.length} 项已登记任务；拖动卡片可更新阶段，工作树数量不计入任务。`;
+  } catch (error) { if (id === boardRefreshId) showStatus('board-message', error.message, true); }
 }
 
 function editBoardTask(row = null, stage = 'backlog') {
@@ -300,14 +645,14 @@ function render(data) {
 let refreshId = 0;
 async function refresh() {
   const id = ++refreshId;
-  $('message').textContent = '正在读取 Git 与台账…';
+  showStatus('message', '正在读取 Git 与台账…');
   try {
     const params = new URLSearchParams({repo: currentRepo, search: $('query').value.trim(), state: $('filter-state').value});
     const data = await request(`/api/inventory?${params}`);
     if (id !== refreshId) return;
     render(data);
     $('message').textContent = [data.filter && `匹配 ${data.filter.matched} / ${data.filter.total} 个目录`, data.repository_errors?.length && '部分仓库读取失败，详见页面下方。'].filter(Boolean).join(' · ');
-  } catch(error) { if (id === refreshId) $('message').textContent = error.message; }
+  } catch(error) { if (id === refreshId) showStatus('message', error.message, true); }
 }
 
 function addLink(link) {
@@ -381,16 +726,111 @@ $('add-link').addEventListener('click', () => addLink());
 for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
 $('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
 $('filters').addEventListener('reset', () => queueMicrotask(refresh));
-$('refresh').addEventListener('click', () => $('board-view').hidden ? ($('evidence-view').hidden ? ($('local-model-view').hidden ? refresh() : refreshLocalModel()) : refreshEvidence()) : refreshBoard());
+$('refresh').addEventListener('click', () => $('board-view').hidden ? ($('timeline-view').hidden ? ($('evidence-view').hidden ? ($('local-model-view').hidden ? refresh() : refreshLocalModel()) : refreshEvidence()) : refreshTimeline()) : refreshBoard());
 $('tab-board').addEventListener('click', () => selectView('board'));
+$('tab-timeline').addEventListener('click', () => selectView('timeline'));
+$('timeline-filter').addEventListener('submit', event => {
+  event.preventDefault();
+  timelineKind = 'all';
+  try { localStorage.setItem('joystack-timeline-project', $('timeline-project').value); } catch {}
+  refreshTimeline();
+});
 $('tab-worktrees').addEventListener('click', () => selectView('worktrees'));
 $('tab-local-model').addEventListener('click', () => selectView('local-model'));
 $('tab-evidence').addEventListener('click', () => selectView('evidence'));
 $('evidence-search').addEventListener('submit', event => { event.preventDefault(); refreshEvidence(); });
+$('evidence-more').addEventListener('click', () => refreshEvidence(true));
+$('evidence-close').addEventListener('click', () => $('evidence-dialog').close());
+$('evidence-dialog').addEventListener('close', () => {
+  ++evidenceDialogRequest;
+  $('evidence-large').removeAttribute('src');
+});
 $('scan').addEventListener('click',() => {currentRepo = $('repo').value.trim(); refresh();});
 $('all').addEventListener('click',() => {currentRepo = ''; $('repo').value = ''; refresh();});
+function styleFilterSelect(select) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'workbench-select';
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'workbench-select-trigger';
+  trigger.setAttribute('aria-label', document.querySelector(`label[for="${select.id}"]`)?.textContent.trim() || '选择');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  const menu = document.createElement('div');
+  menu.className = 'workbench-select-menu';
+  menu.id = `${select.id}-menu`;
+  menu.setAttribute('role', 'listbox');
+  menu.hidden = true;
+  trigger.setAttribute('aria-controls', menu.id);
+  wrapper.append(trigger, menu);
+  select.after(wrapper);
+  select.hidden = true;
+
+  function close() { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); }
+  function choices() { return [...menu.querySelectorAll('[role="option"]:not(:disabled)')]; }
+  function move(key) {
+    const items = choices();
+    if (!items.length) return;
+    const current = items.indexOf(document.activeElement);
+    const next = key === 'Home' ? 0 : key === 'End' ? items.length - 1
+      : key === 'ArrowUp' ? (current + items.length - 1) % items.length : (current + 1) % items.length;
+    items[next].focus();
+  }
+  function sync() {
+    trigger.textContent = select.selectedOptions[0]?.textContent || '请选择';
+    menu.replaceChildren(...[...select.options].map(option => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'workbench-select-option';
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(option.value === select.value));
+      item.textContent = option.textContent;
+      item.disabled = option.disabled;
+      item.addEventListener('click', () => {
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+        close();
+        trigger.focus();
+      });
+      return item;
+    }));
+  }
+  function open() {
+    document.dispatchEvent(new CustomEvent('workbench-select-open', {detail: select.id}));
+    sync();
+    const bounds = trigger.getBoundingClientRect();
+    const below = window.innerHeight - bounds.bottom - 12;
+    const above = bounds.top - 12;
+    const useAbove = below < 180 && above > below;
+    wrapper.dataset.placement = useAbove ? 'above' : 'below';
+    menu.style.maxHeight = `${Math.max(80, Math.min(320, useAbove ? above : below))}px`;
+    menu.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    (choices().find(item => item.getAttribute('aria-selected') === 'true') || choices()[0])?.focus();
+  }
+  trigger.addEventListener('click', () => menu.hidden ? open() : close());
+  trigger.addEventListener('keydown', event => {
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      if (menu.hidden) open();
+      else move(event.key);
+    }
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { close(); trigger.focus(); }
+    else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) { event.preventDefault(); move(event.key); }
+    else if (event.key === 'Tab') close();
+  });
+  document.addEventListener('pointerdown', event => { if (!wrapper.contains(event.target)) close(); });
+  document.addEventListener('workbench-select-open', event => { if (event.detail !== select.id) close(); });
+  select.addEventListener('change', sync);
+  select.form?.addEventListener('reset', () => queueMicrotask(sync));
+  new MutationObserver(sync).observe(select, {childList: true, subtree: true});
+  sync();
+}
+for (const id of ['board-project', 'board-owner', 'timeline-project', 'filter-state']) styleFilterSelect($(id));
 fetch('/api/session').then(response => response.json()).then(data => {
   sessionToken = data.token;
-  selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board');
-}).catch(error => {$('message').textContent = error.message;});
-window.addEventListener('hashchange', () => selectView(location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board'));
+  selectView(location.hash === '#timeline' ? 'timeline' : location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board');
+}).catch(error => {showStatus('message', error.message, true);});
+window.addEventListener('hashchange', () => selectView(location.hash === '#timeline' ? 'timeline' : location.hash === '#local-model' ? 'local-model' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board'));

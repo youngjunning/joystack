@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Explicitly launched, loopback-only web view for the JoyStack worktree ledger."""
 import argparse
+from collections import Counter, deque
+from io import BytesIO
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -42,13 +45,15 @@ def ledger_path(index=None):
     return database
 
 
-def ledger_overview(index=None, query=""):
+def ledger_overview(index=None, query="", offset=0):
     """Read the shared ledger without creating or changing it."""
     database = ledger_path(index)
     if not database.is_file():
         return {"captures": 0, "recent_captures": [], "storage": "empty"}
     if len(query) > 120:
         raise ValueError("Search is too long")
+    if not 0 <= offset <= 100000:
+        raise ValueError("Invalid offset")
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3) as db:
         db.row_factory = sqlite3.Row
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -58,13 +63,47 @@ def ledger_overview(index=None, query=""):
             return {"captures": 0, "recent_captures": [], "storage": "sqlite"}
         count = db.execute("SELECT count(*) FROM captures").fetchone()[0]
         pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        rows = db.execute("""SELECT capture_id, captured_at, project, task, step, outcome,
+        has_images = {row[1] for row in db.execute("PRAGMA table_info(captures)")} >= {"image_path", "archive_root"}
+        image_column = "rowid AS image_id," if has_images else "NULL AS image_id,"
+        rows = db.execute(f"""SELECT {image_column} capture_id, captured_at, project, task, step, outcome,
                                     environment, what_proves, known_gaps
                              FROM captures
                              WHERE ? = '' OR (project LIKE ? ESCAPE '\\' OR task LIKE ? ESCAPE '\\'
                                OR step LIKE ? ESCAPE '\\' OR what_proves LIKE ? ESCAPE '\\')
-                             ORDER BY archived_at DESC LIMIT 30""", (query, pattern, pattern, pattern, pattern))
-        return {"captures": count, "recent_captures": [dict(row) for row in rows], "storage": "sqlite"}
+                             ORDER BY archived_at DESC LIMIT 31 OFFSET ?""", (query, pattern, pattern, pattern, pattern, offset))
+        captures = [dict(row) for row in rows]
+        return {"captures": count, "recent_captures": captures[:30], "has_more": len(captures) > 30,
+                "storage": "sqlite"}
+
+
+def archived_image(index, image_id, thumbnail=False):
+    """Resolve one indexed redacted image inside its private archive."""
+    if not image_id.isdecimal():
+        raise ValueError("Invalid image ID")
+    with sqlite3.connect(ledger_path(index).as_uri() + "?mode=ro", uri=True, timeout=3) as db:
+        row = db.execute("SELECT archive_root, image_path FROM captures WHERE rowid=?", (int(image_id),)).fetchone()
+    if not row:
+        raise FileNotFoundError("Image not found")
+    root = Path(row[0])
+    path = Path(row[1])
+    if not root.is_absolute() or root.is_symlink() or not path.is_absolute() or path.is_symlink():
+        raise ValueError("Unsafe archive path")
+    if not path.resolve().is_relative_to(root.resolve()) or not path.is_file():
+        raise ValueError("Image is outside the archive")
+    content_type = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(path.suffix.lower())
+    if not content_type or path.stat().st_size > 30_000_000:
+        raise ValueError("Unsupported archive image")
+    if thumbnail:
+        from PIL import Image, ImageOps
+        with Image.open(path) as source:
+            if source.width * source.height > 60_000_000:
+                raise ValueError("Archive image is too large")
+            preview = ImageOps.exif_transpose(source)
+            preview.thumbnail((480, 360))
+            output = BytesIO()
+            preview.convert("RGB").save(output, format="JPEG", quality=78)
+            return output.getvalue(), "image/jpeg"
+    return path.read_bytes(), content_type
 
 
 def local_model_overview(index=None):
@@ -122,6 +161,191 @@ def local_model_overview(index=None):
         return result
 
 
+def timeline_overview(index=None, project=""):
+    """Build a project timeline from recorded snapshots, without claiming event history."""
+    if not isinstance(project, str) or len(project) > 512:
+        raise ValueError("Invalid project filter")
+    database = ledger_path(index)
+    if not database.is_file():
+        return {"projects": [], "events": []}
+    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=3) as db:
+        db.row_factory = sqlite3.Row
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "ledger" not in tables:
+            raise ValueError("Unrecognized JoyStack ledger")
+        repositories = {row["id"]: json.loads(row["details"])
+                        for row in db.execute("SELECT id, details FROM repositories")}
+        names = {key: details.get("name", "") for key, details in repositories.items()}
+        matches_by_name = {}
+        for repo_id, name in names.items():
+            if name:
+                matches_by_name.setdefault(name.casefold(), []).append(repo_id)
+        projects = {}
+        for repo_id, name in names.items():
+            if not name:
+                continue
+            common = Path(repositories[repo_id].get("common_dir", ""))
+            location = str(common.parent if common.name == ".git" else common)
+            projects[f"repo:{repo_id}"] = name + (f" · {location}" if len(matches_by_name[name.casefold()]) > 1 else "")
+
+        def board_key(name):
+            candidates = matches_by_name.get(name.casefold(), []) if name else []
+            if len(candidates) == 1:
+                return f"repo:{candidates[0]}"
+            key = "board:" + name.casefold()
+            if name:
+                projects.setdefault(key, name + (" · 未指定仓库" if candidates else ""))
+            return key
+
+        roots = []
+        for row in db.execute("SELECT path,repository_id FROM worktrees"):
+            roots.append((Path(row["path"]), f'repo:{row["repository_id"]}', row["path"]))
+        for repo_id, details in repositories.items():
+            common = Path(details.get("common_dir", ""))
+            if common.name == ".git":
+                roots.append((common.parent, f"repo:{repo_id}", ""))
+        events = []
+        application_changes = {}
+
+        def add(kind, key, title, detail, stamp, path="", url="", lane="", messages=None,
+                status="", group="", started_at="", message_count=0):
+            if key not in projects or not stamp or (project and key != project):
+                return
+            try:
+                moment = datetime.fromisoformat(stamp)
+                if moment.tzinfo is None:
+                    return
+            except (TypeError, ValueError):
+                return
+            events.append({"kind": kind, "project": projects[key], "project_key": key, "title": title,
+                           "detail": detail, "at": stamp, "path": path, "url": url, "lane": lane,
+                           "messages": messages or [], "status": status, "group": group,
+                           "started_at": started_at, "message_count": message_count,
+                           "sort_at": moment.astimezone(timezone.utc).isoformat()})
+
+        if "board_tasks" in tables:
+            for row in db.execute("SELECT title,project,stage,created_at,updated_at FROM board_tasks"):
+                add("task", board_key(row["project"]), row["title"],
+                    "任务阶段：" + row["stage"], row["updated_at"], status=row["stage"])
+            columns = {row[1] for row in db.execute("PRAGMA table_info(board_tasks)")}
+            if {"application_kind", "changes_json", "changes_observed_at"} <= columns:
+                for row in db.execute("SELECT id,project,application_kind,changes_json,changes_observed_at FROM board_tasks"):
+                    if row["application_kind"] not in {"application", "function"}:
+                        continue
+                    for change in json.loads(row["changes_json"] or "[]"):
+                        provider = "Aone" if row["application_kind"] == "application" else "FaaS"
+                        key = board_key(row["project"])
+                        application_changes.setdefault(key, []).append({
+                            "provider": provider, "id": change["id"], "title": change["title"],
+                            "status": change["status"], "url": change["url"]})
+                        add("delivery", key, f'{provider} · {change["id"]}',
+                            f'{change["title"]} · 状态快照：{change["status"]}',
+                            row["changes_observed_at"], url=change["url"],
+                            status=change["status"], group=f'board:{row["id"]}')
+        for row in db.execute("SELECT path,repository_id,task,state,details FROM worktrees"):
+            details = json.loads(row["details"])
+            add("worktree", f'repo:{row["repository_id"]}', row["task"],
+                "工作树状态：" + row["state"],
+                details.get("updated_at") or details.get("registered_at"), row["path"],
+                lane=row["path"], status=row["state"])
+            if events and events[-1]["kind"] == "worktree" and events[-1]["path"] == row["path"]:
+                links = db.execute("SELECT provider,id FROM delivery_links WHERE path=?", (row["path"],)).fetchall()
+                linked = {(link["provider"].casefold(), link["id"].casefold()) for link in links}
+                events[-1]["possible_changes"] = [change for change in
+                    application_changes.get(f'repo:{row["repository_id"]}', [])
+                    if (change["provider"].casefold(), str(change["id"]).casefold()) not in linked]
+                events[-1]["linked_count"] = len(links)
+        for row in db.execute("SELECT path,provider,kind,id,status,observed_at,details FROM delivery_links"):
+            repo = db.execute("SELECT repository_id FROM worktrees WHERE path=?", (row["path"],)).fetchone()
+            extra = json.loads(row["details"])
+            add("delivery", f'repo:{repo["repository_id"]}' if repo else "",
+                f'{row["provider"]} · {row["id"]}',
+                f'{row["kind"]} · 状态快照：{row["status"]}', row["observed_at"],
+                row["path"], extra.get("url", ""), row["path"], status=row["status"])
+    codex_home = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    sessions = codex_home / "sessions"
+    today = datetime.now().date()
+    files = []
+    for offset in range(7):
+        day = today - timedelta(days=offset)
+        folder = sessions / day.strftime("%Y/%m/%d")
+        if folder.is_dir():
+            files.extend(folder.glob("rollout-*.jsonl"))
+    for source in sorted(files, reverse=True):
+        try:
+            with source.open(encoding="utf-8") as stream:
+                first = json.loads(stream.readline())
+                if first.get("type") != "session_meta":
+                    continue
+                meta = first.get("payload", {})
+                if meta.get("parent_thread_id") or meta.get("agent_path"):
+                    continue
+                cwd = Path(meta.get("cwd", ""))
+                matches = [(len(str(root)), key, lane) for root, key, lane in roots
+                           if key in projects and cwd.is_relative_to(root)]
+                if not matches:
+                    continue
+                _, key, lane = max(matches)
+                if project and key != project:
+                    continue
+                seen = set()
+                messages = deque(maxlen=50)
+                message_count = 0
+                first_at = ""
+                latest_request = ""
+                for line in stream:
+                    row = json.loads(line)
+                    payload = row.get("payload", {})
+                    if row.get("type") != "response_item" or payload.get("type") != "message":
+                        continue
+                    role = payload.get("role")
+                    if role not in {"user", "assistant"} or payload.get("id") in seen:
+                        continue
+                    seen.add(payload.get("id"))
+                    parts = [part.get("text", "") for part in payload.get("content", [])
+                             if part.get("type") == ("input_text" if role == "user" else "output_text")]
+                    message = " ".join(part.strip() for part in parts if isinstance(part, str) and part.strip())
+                    if role == "user":
+                        if message.startswith(("# AGENTS.md instructions", "<send_user_message_question_reply>",
+                                               "<user_action>", "<context>")):
+                            continue
+                        if "## My request:" in message:
+                            message = message.split("## My request:", 1)[1].split("<image", 1)[0].strip()
+                    elif message.startswith("::browser-complete{"):
+                        continue
+                    if message:
+                        message_count += 1
+                        first_at = first_at or row.get("timestamp")
+                        if role == "user":
+                            latest_request = message[:90]
+                        messages.append({"role": role, "at": row.get("timestamp"), "text": message[:320]})
+                if messages and latest_request:
+                    add("conversation", key, latest_request or "Codex 会话", f'{message_count} 条对话消息',
+                        messages[-1]["at"], str(cwd), lane=lane, messages=list(messages),
+                        started_at=first_at, message_count=message_count)
+        except (OSError, UnicodeError, ValueError, TypeError):
+            continue
+    project_latest = {}
+    for event in events:
+        key = event["project_key"]
+        if key not in project_latest or event["sort_at"] > project_latest[key]["sort_at"]:
+            project_latest[key] = {"at": event["at"], "sort_at": event["sort_at"]}
+    totals = Counter(event["kind"] for event in events)
+    events.sort(key=lambda event: event["sort_at"], reverse=True)
+    kept = Counter()
+    limited = []
+    for event in events:
+        if kept[event["kind"]] >= 200:
+            continue
+        kept[event["kind"]] += 1
+        del event["sort_at"]
+        limited.append(event)
+    return {"projects": [{"key": key, "label": label, "latest_at": project_latest.get(key, {}).get("at", "")}
+                         for key, label in sorted(projects.items(), key=lambda item: item[1].casefold())],
+            "events": limited, "totals": dict(totals),
+            "truncated_kinds": [kind for kind, count in totals.items() if count > kept[kind]]}
+
+
 def run_cli(index, workspace, command, options=()):
     argv = [sys.executable, str(SCRIPT)]
     if workspace:
@@ -146,7 +370,7 @@ def handler_for(index=None, workspace=None, token=None):
             self.send_header("Content-Type", content_type)
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
 
@@ -217,9 +441,28 @@ def handler_for(index=None, workspace=None, token=None):
                     return
                 try:
                     query = parse_qs(request.query).get("search", [""])[0].strip()
-                    self._json(200, ledger_overview(index, query))
+                    offset = int(parse_qs(request.query).get("offset", ["0"])[0])
+                    self._json(200, ledger_overview(index, query, offset))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
+            elif request.path == "/api/evidence-image":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    values = parse_qs(request.query)
+                    body, content_type = archived_image(index, values.get("id", [""])[0],
+                                                        values.get("size", [""])[0] == "thumb")
+                    self.send_response(200)
+                    self.send_header("Content-Type", content_type)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.end_headers()
+                    self.wfile.write(body)
+                except (ValueError, sqlite3.Error, OSError) as exc:
+                    self._json(404, {"error": str(exc)})
             elif request.path == "/api/local-model":
                 if self.headers.get("X-JoyStack-Token") != token:
                     self._json(403, {"error": "Invalid session"})
@@ -237,6 +480,15 @@ def handler_for(index=None, workspace=None, token=None):
                     self._json(200, work_board.list_board(ledger_path(index),
                         search=values.get("search", [""])[0], stage=values.get("stage", [""])[0],
                         project=values.get("project", [""])[0], owner=values.get("owner", [""])[0]))
+                except (ValueError, sqlite3.Error, OSError) as exc:
+                    self._json(400, {"error": str(exc)})
+            elif request.path == "/api/timeline":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    project = parse_qs(request.query).get("project", [""])[0]
+                    self._json(200, timeline_overview(index, project))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
             elif request.path == "/api/session":
@@ -375,7 +627,7 @@ def service_action(args, state):
         path.unlink()
         print("JoyStack workbench keepalive removed")
         return
-    port = args.port or 8765
+    port = args.port or DEFAULT_PORT
     instance = live_instance(state)
     if not path.exists() and (not instance or instance[1]["port"] != port):
         check_available_port(port)
@@ -459,11 +711,12 @@ def undo_failed_service(path, target, created):
 
 
 live_instance = worktrees.state_layout.live_web_instance
+DEFAULT_PORT = 8765
 
 
 def serve(args, state):
     token = secrets.token_urlsafe(32)
-    with ThreadingHTTPServer(("127.0.0.1", args.port or 0), handler_for(args.index, args.workspace, token)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", args.port or DEFAULT_PORT), handler_for(args.index, args.workspace, token)) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         state.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         worktrees.save_json(state, {"skill": "joy-worktree", "pid": os.getpid(), "port": server.server_port,
@@ -487,7 +740,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", help="Override the default JoyStack ledger path")
     parser.add_argument("--workspace", help="Platform-approved path boundary")
-    parser.add_argument("--port", type=int, help="Loopback port; keepalive defaults to 8765")
+    parser.add_argument("--port", type=int, help="Loopback port; defaults to 8765")
     parser.add_argument("--no-open", action="store_true", help="Do not open the browser")
     parser.add_argument("--foreground", action="store_true", help="Keep the server in this terminal")
     parser.add_argument("--stop", action="store_true", help="Stop this local web server")
@@ -545,6 +798,8 @@ def main():
             raise SystemExit("Another web server started during upgrade; retry the launcher")
     if args.foreground and existing:
         raise SystemExit("A JoyStack web server is already running; stop it before foreground mode")
+    if not existing:
+        check_available_port(args.port or DEFAULT_PORT)
     if args.foreground:
         serve(args, state)
         return
@@ -576,7 +831,7 @@ def main():
         if not url:
             raise SystemExit(f"JoyStack web server failed to start; see {log}")
     print(f"JoyStack worktree ledger: {url}", flush=True)
-    if not args.no_open:
+    if not args.no_open and not existing:
         webbrowser.open(url)
 
 
