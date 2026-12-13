@@ -6,7 +6,7 @@
 
 JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描述目标后，Agent 按任务需要调用理解、规划、实现、验证、排障、评审和 Git 交付等能力；用户明确要求系统学习时，也可在当前目录维护有使命、来源、课件、练习和学习记录的教学工作区。明确的小改或一次性答疑保持简短，复杂工作再增加必要的检查与交接。
 
-它依托宿主已有的模型、工具和权限运行，不提供独立 Agent runtime，也不要求安装其他 Skill 套件。实际能执行的动作取决于当前宿主与项目授权。
+它依托宿主已有的模型、工具和权限运行。对于有界文本草稿，可选用本机 Ollama 中已下载的模型；这不会改变宿主当前模型。它不提供独立 Agent runtime，也不要求安装其他 Skill 套件。实际能执行的动作取决于当前宿主与项目授权。
 
 ## 开始使用
 
@@ -63,6 +63,7 @@ npx skills add youngjunning/joystack -g
 - “列出这些仓库的 worktrees，说明用途和清理条件，先不要删除。”
 - “整理当前进度，让下次能继续；这轮不要提交。”
 - “保持我选的模型和验收要求，全程减少 Token 浪费。”
+- “有本地 Ollama 模型时，把适合且可核对的文本切片交给它；没有就照常完成。”
 - “我想用这个目录系统学习 Rust，每次给我一节短课并记录真正学会的内容。”
 
 Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
@@ -76,7 +77,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | 任意模型/宿主下全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用，按实际接口能力处理缓存/计量 |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、精简输出与调用；可选用已安装的本地 Ollama 模型处理有界草稿，按实际接口处理缓存/计量 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |

@@ -1,7 +1,7 @@
 ---
 name: joy-token
 license: MIT
-description: 模型与宿主无关的全程 Token 节约：按需加载、定向取证、压缩工具输出与交接、减少重复调用；省 Token 或工程任务有明显冗余时使用，按实际接口能力处理缓存与计量，保留模型和验收门禁。 Reduce token use through targeted reads and compact handoffs while preserving the selected model and verification.
+description: 全程 Token 节约：定向取证、压缩输出与交接、减少重复调用；可选用已安装的本地 Ollama 模型处理有界草稿，按实际接口处理缓存与计量，保留验收门禁。 Reduce token use and optionally delegate bounded drafts to an installed local Ollama model.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -27,6 +27,14 @@ metadata:
 6. **压缩表达，不压缩证据。** 回复按用户需求保留结论、必要解释、风险与下一步，去掉重复复述和无信息进度。用户要求详解或项目要求报告时照常满足；长工件只在获准目标保存，聊天给结果和定位，不把同一全文再贴一遍。
 7. **续接只带有效状态。** 交给 joy-continue 保留目标、最新纠正、成果位置/版本、证据、未知项和下一步；原始记录仍可回查。稳定偏好与运行状态分离，按现有记忆授权处理；本模块不自动扫描历史或写长期记忆。
 8. **按实际能力选择优化。** 复用已有配置、工具契约和响应判断缓存、会话续接、推理控制、输出上限及 usage 能力，不按模型名称猜参数。通用策略照常执行；能力未暴露或不支持时跳过对应优化并保留未知项，不额外探测或伪造支持。宿主控制的请求与历史不由 Skill 擅自改写；缓存不等于上下文变短，短回复不证明总生成或推理 Token 同比例下降。
+
+## 可选本地 Ollama 委派
+
+当一个任务有独立、有限的文本归纳、分类、候选生成或草稿切片，且主 Agent 能用原始材料或确定性检查核对结果时，可从本 Skill 自身目录运行 `python3 scripts/local_ollama.py probe`。返回 `ready` 才考虑委派；`skipped` 直接继续原任务，不安装、下载、启动模型或修改宿主设置。工具仅连接本机 Ollama，过滤云模型与非文本模型；若本机没有 Ollama，完全不影响 JoyStack 的其他能力。
+
+将必要且获准的输入经 stdin 传给 `python3 scripts/local_ollama.py run --task '一个具体任务'`。默认选已安装文本模型中体积最大的一个；可以用 `--model` 指定 `probe` 返回的确切名称。输入限制 20,000 字符，单次生成有输出上限和 120 秒超时。只交给它可脱离完整会话处理的低风险内容，不传凭证、隐私、未获准的机密材料或整段会话。模型输出只是候选：主 Agent 回读原始证据，处理不确定项，执行必要测试和最终判断。不要让本地模型自行编辑、调用工具、提交、发布或充当必须独立的 reviewer。
+
+先用确定性工具完成检索、过滤和聚合；短答案或验证成本高于委派收益时跳过。模型不可用、响应错误、质量不足或没有对应模型时立即回到原主导模块，不在同一切片反复试模型。此入口不能修改 Codex 当前会话的模型，也不能证明 Codex 额度下降；只有同口径的宿主 usage 和质量结果才能验证节省效果。[Ollama 本地适配与演练](references/local-ollama.md) 记录接口、失败边界与示例。
 
 发现具体瓶颈时，仅阅读 [分场景操作](references/optimization.md) 对应部分。需要落实会话、缓存、模型设置或计费优化时，再从 [来源与能力适配](references/sources.md) 选择当前接口的官方资料；已知供应商只是案例，未知供应商不影响通用策略，不跨接口搬用参数、阈值或节省比例。
 

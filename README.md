@@ -6,7 +6,7 @@ Public site: [joystack.youngjunning.com](https://joystack.youngjunning.com). Its
 
 JoyStack is a set of engineering and long-term learning Skills for coding agents. Describe a goal, and the agent selects the capabilities it needs: understanding, planning, implementation, verification, debugging, review, and Git delivery. When you explicitly ask to learn systematically, it can also maintain a mission-driven teaching workspace with sources, lessons, practice, and learning records. Straightforward changes and one-off explanations stay short.
 
-It runs with the host's existing model, tools, and permissions. It does not provide a separate agent runtime or require another Skill suite. Available actions depend on the host and the project's authorization.
+It runs with the host's existing model, tools, and permissions. For bounded text drafts, it can optionally use a text model already downloaded in a local Ollama service; this does not change the host model. It does not provide a separate agent runtime or require another Skill suite. Available actions depend on the host and the project's authorization.
 
 ## Get started
 
@@ -73,7 +73,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | Module | When to use it | Main result |
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution across models and hosts, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; cache and usage handling follow actual interface capabilities |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | Token-efficient execution, oversized context, repeated calls, or an explicit savings request | Targeted reads and compact output; optional bounded drafts with an installed local Ollama model; cache and usage follow actual interface capabilities |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
