@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调工程工作流，提供独立于工作树的人与 Agent 共用任务看板，统一管理 SQLite 工程、本地模型与截图台账，并附实时页面链接"
+    "summary": "协调工程工作流，提供独立于工作树的任务看板及应用变更快照，统一管理 SQLite 工程、本地模型与截图台账，并附实时页面链接"
   },
   {
     "name": "joy-token",

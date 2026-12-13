@@ -21,4 +21,8 @@
 .board-card button { margin-top: 8px; padding: 5px 8px; font-size: 12px; }
 .board-column-add { width: 100%; border-style: dashed; margin-top: 2px; padding: 8px; font-size: 12px; }
 .board-next { color: #385a60; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.board-changes { margin: 9px 0; color: #385a60; font-size: 12px; }
+.board-changes summary { cursor: pointer; font-weight: 700; }
+.board-changes[open] { max-height: 260px; overflow-y: auto; }
+.board-changes .meta { font-size: 11px; }
 @media (max-width: 680px) { .tabs { flex-wrap: wrap; } .section-head { flex-direction: column; } }

@@ -165,6 +165,35 @@ async function refreshBoard() {
           event.dataTransfer.effectAllowed = 'move';
         });
         card.append(element('h4', '', row.title), element('p', 'meta', row.project));
+        if (row.application_key) card.append(element('p', 'meta', `${row.application_kind === 'function' ? '函数应用' : '应用'}：${row.application_key}`));
+        if (row.application_key) {
+          const changes = row.changes || [];
+          const observed = row.changes_observed_at;
+          if (!observed) card.append(element('p', 'board-next', '变更状态尚未同步'));
+          else {
+            const details = element('details', 'board-changes');
+            const scope = row.application_kind === 'function' ? '我的进行中' : '未完成';
+            const totals = row.application_kind !== 'application' ? ''
+              : row.finished_count >= 0 && row.closed_count >= 0
+                ? ` · FINISH ${row.finished_count} · CLOSED ${row.closed_count}`
+                : ' · 终态待同步';
+            details.append(element('summary', '', `${scope}变更 ${changes.length} 项${totals}`));
+            details.append(element('p', 'meta', `查询于 ${new Date(observed).toLocaleString()}`));
+            for (const change of changes) {
+              const line = element('p', 'board-next');
+              const label = `${change.status} · ${change.id} · ${change.title}`;
+              if (change.url?.startsWith('https://')) {
+                const link = element('a', '', label);
+                link.href = change.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                line.append(link);
+              } else line.textContent = label;
+              details.append(line);
+            }
+            card.append(details);
+          }
+        }
         if (row.owner) card.append(element('p', 'meta', `负责人：${row.owner}`));
         if (row.next_action) card.append(element('p', 'board-next', `下一步：${row.next_action}`));
         const button = element('button', 'quiet', '维护任务');
@@ -192,7 +221,7 @@ function editBoardTask(row = null, stage = 'backlog') {
   form.dataset.updatedAt = row?.updated_at || '';
   $('board-dialog-title').textContent = row ? '维护任务' : '登记任务';
   $('board-error').textContent = '';
-  for (const key of ['project', 'owner', 'title', 'stage', 'next_action'])
+  for (const key of ['project', 'owner', 'title', 'application_kind', 'application_key', 'stage', 'next_action'])
     if (row) form.elements.namedItem(key).value = row[key] || '';
   if (!row) {
     form.elements.namedItem('stage').value = stage;
