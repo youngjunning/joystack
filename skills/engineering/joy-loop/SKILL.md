@@ -21,7 +21,7 @@ metadata:
 
 ## 有限闭环
 
-启动 reviewer 前读取[评审生命周期](references/review-lifecycle.md)，固定本轮行为基线、时间/轮次/可见调用预算与终止方式。该协议不增加子 Agent 或模型路由权限；当前宿主不允许委托时报告独立评审缺口。
+启动 reviewer 前读取[评审生命周期](references/review-lifecycle.md)，固定本轮行为基线、时间/轮次/可见调用预算与终止方式。本 Skill 在进入条件成立时明确要求独立只读 reviewer：宿主支持委托时直接启动，不依赖全局 `AGENTS.md` 额外授权或用户另行点名；宿主禁止或不支持委托时报告评审缺口。模型与 effort 选择仍服从宿主和用户要求。
 
 1. **独立评审。** 在与实现上下文隔离的 reviewer 中执行 `joy-review`。提供用户目标、范围外事项、固定的代码 diff 或平台配置对照、必要上下文和验证证据；reviewer 只返回 finding 和 APPROVE/CHANGES，不编辑文件、不执行 Git 交付，也不启动新的 reviewer。
 2. **核实与修正。** 维护稳定 ID 的 finding ledger，严重度沿用 `blocker`、`should`、`nit`。作者逐项核实：成立的问题在当前 Loop 内交给 `joy-build` 做最小代码修正，或修正平台配置草案，并把新变更集交回同一个 Loop；不成立、范围外或纯偏好的 finding 用文件位置、平台文档、测试或复现结果记录反证。
