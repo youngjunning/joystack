@@ -25,7 +25,10 @@ class TstackIntegrationTests(unittest.TestCase):
         contract = read('joy-loop', 'references/review-lifecycle.md')
         for rule in ('单轮', '10 分钟', '总计 30 分钟', '50 分钟', '剩余预算', '终止', '基线', 'diff', 'BLOCKED'):
             self.assertIn(rule, contract)
-        self.assertIn('不增加委托或外部模型调用权限', contract)
+        self.assertIn('Loop 进入条件成立且宿主允许委托时，直接启动只读 reviewer', contract)
+        self.assertIn('不为同一步骤再次询问', contract)
+        self.assertIn('宿主禁止或不支持委托时报告缺口', contract)
+        self.assertIn('名称调用本身不扩大任务或授予子 Agent', read('joy-stack', 'references/stack-contract.md'))
 
     def test_observation_cannot_authorize_merge(self):
         self.assertIn('references/pr-delivery.md', read('joy-git'))
