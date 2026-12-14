@@ -124,11 +124,12 @@ def local_model_overview(index=None):
             return empty
         columns = {row[1] for row in db.execute("PRAGMA table_info(local_model_decisions)")}
         generation_column = ", generation_attempts" if "generation_attempts" in columns else ""
+        purpose_column = ", purpose" if "purpose" in columns else ", NULL AS purpose"
         attempt_sum = ("SUM(CASE WHEN attempted=1 THEN generation_attempts ELSE 0 END)"
                        if generation_column else "SUM(attempted)")
         rows = db.execute(f"""SELECT observed_at, task_kind, status, model, attempted, review,
                                    prompt_eval_count, eval_count, total_duration_ms,
-                                   baseline_codex_tokens, routed_codex_tokens{generation_column}
+                                   baseline_codex_tokens, routed_codex_tokens{generation_column}{purpose_column}
                             FROM local_model_decisions ORDER BY observed_at DESC LIMIT 30""").fetchall()
         totals = db.execute(f"""SELECT COUNT(*) decisions, {attempt_sum} attempts,
                  SUM(CASE WHEN status='ok' AND attempted=1 THEN 1 ELSE 0 END) completed,

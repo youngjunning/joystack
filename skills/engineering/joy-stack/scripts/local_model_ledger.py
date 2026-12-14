@@ -62,12 +62,15 @@ def database(create):
                     baseline_codex_tokens INTEGER,
                     routed_codex_tokens INTEGER,
                     final_quality_matched INTEGER NOT NULL,
-                    generation_attempts INTEGER NOT NULL DEFAULT 1
+                    generation_attempts INTEGER NOT NULL DEFAULT 1,
+                    purpose TEXT
                 )""")
                 columns = {row[1] for row in db.execute("PRAGMA table_info(local_model_decisions)")}
                 if "generation_attempts" not in columns:
                     db.execute("""ALTER TABLE local_model_decisions ADD COLUMN
                                   generation_attempts INTEGER NOT NULL DEFAULT 1""")
+                if "purpose" not in columns:
+                    db.execute("ALTER TABLE local_model_decisions ADD COLUMN purpose TEXT")
                 db.execute("""CREATE INDEX IF NOT EXISTS local_model_kind_time
                               ON local_model_decisions(task_kind, observed_at DESC)""")
         return db
@@ -77,6 +80,10 @@ def database(create):
 
 
 def record(options):
+    purpose = options.purpose.strip()
+    if (not purpose or len(purpose) > 120 or
+            any(ord(char) < 32 or ord(char) == 127 for char in purpose)):
+        raise ValueError("purpose must be a single-line description of 1-120 characters")
     result = json.load(sys.stdin)
     if not isinstance(result, dict) or result.get("status") not in ("ready", "ok", "skipped"):
         raise ValueError("stdin must be one Ollama adapter JSON result")
@@ -116,7 +123,7 @@ def record(options):
              "attempted": int(attempted), "review": options.review,
              **values, "baseline_codex_tokens": baseline, "routed_codex_tokens": routed,
              "final_quality_matched": int(options.final_quality_matched),
-             "generation_attempts": generation_attempts}
+             "generation_attempts": generation_attempts, "purpose": purpose}
     with closing(database(True)) as db:
         with db:
             db.execute("""INSERT INTO local_model_decisions VALUES (
@@ -124,7 +131,7 @@ def record(options):
                 :prompt_eval_count, :eval_count, :prompt_eval_cached_count,
                 :total_duration_ms, :load_duration_ms,
                 :baseline_codex_tokens, :routed_codex_tokens, :final_quality_matched,
-                :generation_attempts)""", entry)
+                :generation_attempts, :purpose)""", entry)
     # Never echo or persist the model's response or prompt.
     print(json.dumps({"id": entry["id"], "status": status, "attempted": attempted,
                       "review": options.review, "codex_net_tokens":
@@ -188,6 +195,8 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     add = sub.add_parser("record", help="Read one adapter result from stdin; store metadata only")
     add.add_argument("--kind", choices=KINDS, required=True)
+    add.add_argument("--purpose", required=True,
+                     help="Short, non-sensitive description of what this decision was for")
     add.add_argument("--cohort", help="Stable ID for task, local/host models, settings and usage scope")
     add.add_argument("--review", choices=REVIEWS, default="not-reviewed")
     add.add_argument("--baseline-codex-tokens", type=int)

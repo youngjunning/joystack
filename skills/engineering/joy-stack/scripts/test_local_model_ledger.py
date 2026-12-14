@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,8 @@ class LocalModelLedgerTests(unittest.TestCase):
         self.env = {**os.environ, "JOYSTACK_HOME": self.home.name}
 
     def call(self, *args, payload=None):
-        return subprocess.run([sys.executable, str(CLI), "local-model", *args],
+        return subprocess.run([sys.executable, str(CLI), "local-model", *args,
+                               *(["--purpose", "归纳公开资料要点"] if args and args[0] == "record" and "--purpose" not in args else [])],
                               input=json.dumps(payload) if payload is not None else None,
                               text=True, capture_output=True, env=self.env)
 
@@ -33,6 +35,9 @@ class LocalModelLedgerTests(unittest.TestCase):
         db = Path(self.home.name) / "state" / "joystack.sqlite3"
         self.assertTrue(db.is_file())
         self.assertNotIn(b"SECRET-RESPONSE", db.read_bytes())
+        with sqlite3.connect(db) as connection:
+            self.assertEqual(connection.execute("SELECT purpose FROM local_model_decisions").fetchone()[0],
+                             "归纳公开资料要点")
         summary = json.loads(self.call("summary", "--kind", "semantic-grouping").stdout)
         self.assertEqual(summary["accepted"], 1)
         self.assertEqual(summary["ollama_usage"]["prompt_eval_count"], 40)
@@ -78,6 +83,30 @@ class LocalModelLedgerTests(unittest.TestCase):
         result = self.call("summary")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((Path(self.home.name) / "state" / "joystack.sqlite3").exists())
+
+    def test_purpose_is_required_and_single_line(self):
+        payload = {"status": "ok", "attempted": True, "model": "local:1b"}
+        missing = subprocess.run([sys.executable, str(CLI), "local-model", "record",
+                                  "--kind", "other"], input=json.dumps(payload), text=True,
+                                 capture_output=True, env=self.env)
+        self.assertNotEqual(missing.returncode, 0)
+        invalid = self.call("record", "--kind", "other", "--purpose", "secret\nline",
+                            payload=payload)
+        self.assertNotEqual(invalid.returncode, 0)
+
+    def test_record_upgrades_existing_ledger_without_rewriting_old_purpose(self):
+        payload = {"status": "ok", "attempted": True, "model": "local:1b"}
+        first = self.call("record", "--kind", "other", payload=payload)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        db = Path(self.home.name) / "state" / "joystack.sqlite3"
+        with sqlite3.connect(db) as connection:
+            connection.execute("ALTER TABLE local_model_decisions DROP COLUMN purpose")
+        second = self.call("record", "--kind", "other", "--purpose", "提取公开规范边界",
+                           payload=payload)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        with sqlite3.connect(db) as connection:
+            purposes = connection.execute("SELECT purpose FROM local_model_decisions ORDER BY observed_at").fetchall()
+        self.assertEqual(purposes, [(None,), ("提取公开规范边界",)])
 
     def test_rejects_unattempted_success_and_keeps_failed_usage(self):
         invalid = self.call("record", "--kind", "other", payload={"status": "ok"})

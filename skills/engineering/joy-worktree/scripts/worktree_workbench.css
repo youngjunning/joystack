@@ -26,6 +26,7 @@
 #local-model-summary { margin-top: 24px; flex-wrap: wrap; }
 #local-model-summary .metric { flex: 1; }
 #local-model-message { min-height: 20px; color: #597077; font-size: 13px; }
+.local-model-purpose { margin: 9px 0 5px; color: #20343b; font-size: 14px; overflow-wrap: anywhere; }
 #board-message { min-height: 20px; color: #597077; font-size: 13px; }
 #timeline-message { min-height: 20px; color: #597077; font-size: 13px; margin-bottom: 15px; }
 #message:not(.is-error) { color: #597077; }

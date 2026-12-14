@@ -196,6 +196,7 @@ async function refreshLocalModel() {
       head.append(element('h3', '', row.model || '模型未记录'),
         element('span', 'badge', row.attempted ? (row.status === 'ok' ? '已调用' : '调用失败') : '未调用'));
       card.append(head, element('p', 'meta', `${row.task_kind} · ${row.observed_at}`),
+        element('p', 'local-model-purpose', `用途：${row.purpose || '未记录（旧记录）'}`),
         element('p', 'meta', `输入 ${row.prompt_eval_count ?? '未知'} · 输出 ${row.eval_count ?? '未知'} Token · 耗时 ${row.total_duration_ms ?? '未知'} ms · 验收 ${row.review}`));
       if (row.baseline_codex_tokens != null && row.routed_codex_tokens != null)
         card.append(element('p', 'meta', `同质量配对 Codex 净差：${row.baseline_codex_tokens - row.routed_codex_tokens} Token`));
