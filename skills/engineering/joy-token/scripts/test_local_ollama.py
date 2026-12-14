@@ -109,13 +109,13 @@ class LocalOllamaTests(unittest.TestCase):
         self.assertEqual(answer["generation_attempts"], 1)
         self.assertEqual(OllamaHandler.requests[0]["model"], "local:large")
         self.assertIs(OllamaHandler.requests[0]["think"], False)
-        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 1024)
+        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 2048)
 
     def test_output_limit_can_be_selected_within_bounds(self):
-        self.call("run", "--task", "summarize", "--max-output", "2048", input_text="data")
-        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 2048)
+        self.call("run", "--task", "summarize", "--max-output", "4096", input_text="data")
+        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 4096)
         invalid = subprocess.run([sys.executable, str(SCRIPT), "run", "--task", "summarize",
-                                  "--max-output", "4096"], text=True, capture_output=True)
+                                  "--max-output", "8192"], text=True, capture_output=True)
         self.assertNotEqual(invalid.returncode, 0)
 
     def test_model_default_does_not_override_thinking(self):
@@ -171,9 +171,9 @@ class LocalOllamaTests(unittest.TestCase):
         self.assertEqual(incomplete["prompt_eval_count"], 24)
         self.assertEqual(incomplete["eval_count"], 4)
         OllamaHandler.generation_payload = {**GENERATION, "done_reason": "length",
-                                             "eval_count": 1024}
+                                             "eval_count": 2048}
         at_limit = self.call("run", "--task", "summarize", input_text="data")
-        self.assertEqual(at_limit["reason"], "model reached 1024-token output limit")
+        self.assertEqual(at_limit["reason"], "model reached 2048-token output limit")
         OllamaHandler.generation_payload = {key: value for key, value in
                                              {**GENERATION, "done_reason": "length"}.items()
                                              if key != "eval_count"}
@@ -183,14 +183,14 @@ class LocalOllamaTests(unittest.TestCase):
 
     def test_length_retries_once_with_compact_answer_and_aggregated_usage(self):
         OllamaHandler.generation_queue = [
-            {**GENERATION, "done_reason": "length", "eval_count": 1024},
+            {**GENERATION, "done_reason": "length", "eval_count": 2048},
             {**GENERATION, "response": "complete compact candidate"}]
         result = self.call("run", "--task", "summarize", input_text="data")
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["response"], "complete compact candidate")
         self.assertEqual(result["generation_attempts"], 2)
         self.assertEqual(result["prompt_eval_count"], 24)
-        self.assertEqual(result["eval_count"], 1026)
+        self.assertEqual(result["eval_count"], 2050)
         self.assertEqual(result["total_duration_ms"], 250)
         self.assertEqual(len(OllamaHandler.requests), 2)
         self.assertIn("complete, compact answer", OllamaHandler.requests[1]["prompt"])
@@ -198,16 +198,16 @@ class LocalOllamaTests(unittest.TestCase):
 
     def test_compact_retry_can_decline_without_accepting_partial_answer(self):
         OllamaHandler.generation_queue = [
-            {**GENERATION, "done_reason": "length", "eval_count": 1024},
+            {**GENERATION, "done_reason": "length", "eval_count": 2048},
             {**GENERATION, "response": "NEEDS_MORE_OUTPUT"}]
         result = self.call("run", "--task", "summarize", input_text="data")
         self.assertEqual(result["status"], "skipped")
         self.assertEqual(result["generation_attempts"], 2)
-        self.assertEqual(result["eval_count"], 1026)
+        self.assertEqual(result["eval_count"], 2050)
 
     def test_failed_second_response_counts_call_without_partial_usage(self):
         OllamaHandler.generation_queue = [
-            {**GENERATION, "done_reason": "length", "eval_count": 1024}, None]
+            {**GENERATION, "done_reason": "length", "eval_count": 2048}, None]
         result = self.call("run", "--task", "summarize", input_text="data")
         self.assertEqual(result["status"], "skipped")
         self.assertEqual(result["generation_attempts"], 2)
