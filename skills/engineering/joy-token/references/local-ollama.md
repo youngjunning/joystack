@@ -45,6 +45,8 @@ printf '%s\n' 'A: missing fallback; B: output unverified' | python3 scripts/loca
 
 以 `status` 判断结果：`ready` 代表发现已下载的文本模型；`ok` 代表得到候选回答；`skipped` 代表未委派。按 `probe` 名单指定 `--model` 可以控制模型选择，不允许触发自动拉取。`run` 对声明有 thinking 能力且经 `/api/show` 确认支持 `false` 的模型默认传 `think: false`；能力查询失败或不支持时跳过生成，不暗中改用默认 thinking。未声明 thinking 能力的模型沿用默认值；显式 `--thinking model-default` 也保留模型默认推理。返回的 `thinking_mode` 反映实际发送的设置，而非能力推测。关闭 thinking 只用于降低这类草稿的无效生成，不等于更高正确率。
 
+输出默认上限为 1024 Token；已知需要较长完整候选时可显式传 `--max-output 2048`，短回答可选 `512`。上限仍受 120 秒请求超时约束，增加上限不保证模型完成或结果正确。`done_reason=length` 时，只有实际 `eval_count` 达到配置值才报告触及该上限，否则只报告因长度停止、未确认触及配置上限；两种情况均保留计量并跳过，不采纳不完整答案。同一批七段来源在 512 和 1024 上限下均截断，限定五行及每行长度后以 134 输出 Token 完成。先约束目标和期望格式，避免用更大的上限容纳无关长文。
+
 `run` 尝试调用后返回 `attempted: true`、模型名和可用的 Ollama 计量：`prompt_eval_count`、`eval_count`、`prompt_eval_cached_count`、`total_duration_ms`、`load_duration_ms`。耗时由接口纳秒换算为毫秒，缓存输入计数不与输入总数相加；缺失字段为 `null`。失败后若接口已有用量也会保留，连接失败则用量未知。这些均不是宿主额度。不要把 `ok` 当作正确性、成本改善或宿主独立评审通过。
 
 演练边界：模拟本地服务测试覆盖云模型过滤、模型缺失不拉取、离线跳过、thinking 控制和本机请求。一次公开质量案例的默认推理耗尽输出上限，关闭 thinking 后归纳有事实失真。另用本机一个已安装模型对合成 issue 归组、固定规格测试边界、编号日志归纳、短文改写、条件提取和纯函数代码草案各试一次；六类候选均可逐项核对，纯函数草案另通过 4 个合成检查。这是扩大候选范围的初步证据，仍需在真实任务中核对质量、失败率与总工作量；不能证明所有宿主自动正确路由或 Codex 额度下降。仓库的 `docs/quality.md` 记录输入、结果与边界。

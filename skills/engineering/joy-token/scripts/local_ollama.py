@@ -96,6 +96,8 @@ def main():
     run = subcommands.add_parser("run", help="Ask a downloaded model for a bounded draft")
     run.add_argument("--task", required=True, help="One specific, checkable task")
     run.add_argument("--model", help="An exact model name returned by probe")
+    run.add_argument("--max-output", type=int, choices=(512, 1024, 2048), default=1024,
+                     help="Maximum generated tokens; default 1024")
     run.add_argument("--thinking", choices=("off", "model-default"), default="off",
                      help="Disable thinking when the installed model advertises support")
     args = parser.parse_args()
@@ -130,7 +132,7 @@ def main():
         "system": SYSTEM,
         "prompt": f"Task: {args.task}\n\nInput:\n{prompt}",
         "stream": False,
-        "options": {"num_predict": 512},
+        "options": {"num_predict": args.max_output},
     }
     thinking_mode = "model-default"
     selected = next(item for item in models if item["name"] == model)
@@ -154,8 +156,11 @@ def main():
             raise ValueError("Ollama returned an invalid generation response")
         usage = usage_fields(result)
         answer = result.get("response")
-        if (not result.get("done") or result.get("done_reason") == "length" or
-                not isinstance(answer, str) or not answer.strip()):
+        if result.get("done_reason") == "length":
+            if usage["eval_count"] is not None and usage["eval_count"] >= args.max_output:
+                raise ValueError(f"model reached {args.max_output}-token output limit")
+            raise ValueError("model stopped because of length; configured output limit not confirmed")
+        if not result.get("done") or not isinstance(answer, str) or not answer.strip():
             raise ValueError("model returned no complete answer")
         emit("ok", model=model, thinking_mode=thinking_mode, attempted=True,
              response=answer.strip(), **usage)

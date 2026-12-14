@@ -104,6 +104,14 @@ class LocalOllamaTests(unittest.TestCase):
         self.assertEqual(answer["thinking_mode"], "off")
         self.assertEqual(OllamaHandler.requests[0]["model"], "local:large")
         self.assertIs(OllamaHandler.requests[0]["think"], False)
+        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 1024)
+
+    def test_output_limit_can_be_selected_within_bounds(self):
+        self.call("run", "--task", "summarize", "--max-output", "2048", input_text="data")
+        self.assertEqual(OllamaHandler.requests[0]["options"]["num_predict"], 2048)
+        invalid = subprocess.run([sys.executable, str(SCRIPT), "run", "--task", "summarize",
+                                  "--max-output", "4096"], text=True, capture_output=True)
+        self.assertNotEqual(invalid.returncode, 0)
 
     def test_model_default_does_not_override_thinking(self):
         answer = self.call("run", "--task", "summarize", "--thinking", "model-default",
@@ -151,9 +159,21 @@ class LocalOllamaTests(unittest.TestCase):
         OllamaHandler.generation_payload = {**GENERATION, "done_reason": "length"}
         incomplete = self.call("run", "--task", "summarize", input_text="data")
         self.assertEqual(incomplete["status"], "skipped")
+        self.assertEqual(incomplete["reason"],
+                         "model stopped because of length; configured output limit not confirmed")
         self.assertTrue(incomplete["attempted"])
         self.assertEqual(incomplete["prompt_eval_count"], 12)
         self.assertEqual(incomplete["eval_count"], 2)
+        OllamaHandler.generation_payload = {**GENERATION, "done_reason": "length",
+                                             "eval_count": 1024}
+        at_limit = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(at_limit["reason"], "model reached 1024-token output limit")
+        OllamaHandler.generation_payload = {key: value for key, value in
+                                             {**GENERATION, "done_reason": "length"}.items()
+                                             if key != "eval_count"}
+        unknown_count = self.call("run", "--task", "summarize", input_text="data")
+        self.assertEqual(unknown_count["reason"],
+                         "model stopped because of length; configured output limit not confirmed")
 
 
 if __name__ == "__main__":
