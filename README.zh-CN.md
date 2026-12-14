@@ -77,7 +77,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
 | [joy-stack](skills/engineering/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
-| [joy-token](skills/engineering/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；紧凑交接、定向验收，本轮用量紧接宿主 Token 展示 |
+| [joy-token](skills/engineering/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；输出截断后仅做一次紧凑重试，回验完整候选，每次本地生成与宿主用量分开计数 |
 | [joy-understand](skills/engineering/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/engineering/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |

@@ -9,7 +9,7 @@
     "name": "joy-token",
     "category": "engineering",
     "path": "skills/engineering/joy-token",
-    "summary": "全程 Token 节约；优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；紧凑交接、定向验收，单列用量，配对计量后估算净节省"
+    "summary": "全程 Token 节约；优先让本地 Ollama 承接可验收的阅读、归纳和草拟，含配置建议与短补丁；截断后有限紧凑重试，定向验收并记录实际调用用量，配对计量后估算净节省"
   },
   {
     "name": "joy-understand",

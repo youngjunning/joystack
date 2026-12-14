@@ -91,6 +91,19 @@ class LocalModelLedgerTests(unittest.TestCase):
         self.assertEqual(summary["completed"], 0)
         self.assertEqual(summary["ollama_usage"]["eval_count"], 12)
 
+    def test_compact_retry_counts_both_generations_in_one_decision(self):
+        result = self.call("record", "--kind", "source-digest", "--review", "accepted",
+                           payload={"status": "ok", "attempted": True, "model": "local:1b",
+                                    "generation_attempts": 2, "prompt_eval_count": 44,
+                                    "eval_count": 1030, "response": "SECRET-COMPACT"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        summary = json.loads(self.call("summary", "--kind", "source-digest").stdout)
+        self.assertEqual(summary["decisions"], 1)
+        self.assertEqual(summary["attempts"], 2)
+        self.assertEqual(summary["ollama_usage"]["eval_count"], 1030)
+        self.assertNotIn(b"SECRET-COMPACT", (Path(self.home.name) /
+                                             "state/joystack.sqlite3").read_bytes())
+
     def test_extended_kinds_and_model_filter(self):
         kinds = ("semantic-extraction", "bounded-rewrite", "code-candidate",
                  "log-triage", "source-digest")

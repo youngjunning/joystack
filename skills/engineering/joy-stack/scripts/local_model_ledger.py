@@ -61,8 +61,13 @@ def database(create):
                     load_duration_ms INTEGER,
                     baseline_codex_tokens INTEGER,
                     routed_codex_tokens INTEGER,
-                    final_quality_matched INTEGER NOT NULL
+                    final_quality_matched INTEGER NOT NULL,
+                    generation_attempts INTEGER NOT NULL DEFAULT 1
                 )""")
+                columns = {row[1] for row in db.execute("PRAGMA table_info(local_model_decisions)")}
+                if "generation_attempts" not in columns:
+                    db.execute("""ALTER TABLE local_model_decisions ADD COLUMN
+                                  generation_attempts INTEGER NOT NULL DEFAULT 1""")
                 db.execute("""CREATE INDEX IF NOT EXISTS local_model_kind_time
                               ON local_model_decisions(task_kind, observed_at DESC)""")
         return db
@@ -83,6 +88,10 @@ def record(options):
         raise ValueError("completed generation must have attempted=true")
     if status == "ready" and attempted:
         raise ValueError("probe cannot be an attempted generation")
+    generation_attempts = result.get("generation_attempts", 1 if attempted else 0)
+    if (type(generation_attempts) is not int or generation_attempts < 0 or
+            bool(generation_attempts) != attempted):
+        raise ValueError("generation_attempts must match attempted generation")
     if options.review != "not-reviewed" and (status != "ok" or not attempted):
         raise ValueError("only a completed generation can be accepted or rejected")
     baseline = integer(options.baseline_codex_tokens, "baseline Codex tokens")
@@ -106,14 +115,16 @@ def record(options):
              "status": status, "model": model,
              "attempted": int(attempted), "review": options.review,
              **values, "baseline_codex_tokens": baseline, "routed_codex_tokens": routed,
-             "final_quality_matched": int(options.final_quality_matched)}
+             "final_quality_matched": int(options.final_quality_matched),
+             "generation_attempts": generation_attempts}
     with closing(database(True)) as db:
         with db:
             db.execute("""INSERT INTO local_model_decisions VALUES (
                 :id, :observed_at, :task_kind, :cohort, :status, :model, :attempted, :review,
                 :prompt_eval_count, :eval_count, :prompt_eval_cached_count,
                 :total_duration_ms, :load_duration_ms,
-                :baseline_codex_tokens, :routed_codex_tokens, :final_quality_matched)""", entry)
+                :baseline_codex_tokens, :routed_codex_tokens, :final_quality_matched,
+                :generation_attempts)""", entry)
     # Never echo or persist the model's response or prompt.
     print(json.dumps({"id": entry["id"], "status": status, "attempted": attempted,
                       "review": options.review, "codex_net_tokens":
@@ -153,7 +164,9 @@ def summary(options):
     average = round(net / len(paired)) if (len(paired) >= 3 and options.kind and
                                               options.cohort and homogeneous and
                                               not options.model) else None
-    result = {"decisions": len(rows), "attempts": len(attempts),
+    generation_attempts = sum(r["generation_attempts"] if "generation_attempts" in r.keys()
+                              else 1 for r in attempts)
+    result = {"decisions": len(rows), "attempts": generation_attempts,
               "completed": sum(r["status"] == "ok" for r in attempts),
               "accepted": sum(r["review"] == "accepted" for r in attempts),
               "rejected": sum(r["review"] == "rejected" for r in attempts),
