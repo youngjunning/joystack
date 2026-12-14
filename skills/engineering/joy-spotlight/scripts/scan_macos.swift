@@ -23,16 +23,18 @@ let patterns = [
     #"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"#,
     #"(?<!\d)1[3-9]\d{9}(?!\d)"#,
     #"(?i)\b(?:sk-|gh[pousr]_|vkt_|AKIA|eyJ)[A-Za-z0-9_./+-]{4,}"#,
-    #"(?i)[?&](?:token|key|secret|auth|signature)="#,
-    #"(?i)\bhttps?://\S+"#,
-    #"(?i)\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:/\S*)?"#,
-    #"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)"#,
-    #"(?i)\b[A-Z0-9_-]{16,}\b"#,
+    #"(?i)[?&#](?:[a-z0-9_-]*?(?:token|secret|password|credential|auth|signature)|key|(?:[a-z0-9]+[_-])+key|session[_-]?id|code|sig)="#,
+    #"(?i)\b(?:[a-z0-9-]+\.)+(?:internal|corp|local|lan)\b"#,
+    #"(?<!\d)(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)\d{1,3}\.\d{1,3}(?!\d)"#,
+    #"\b(?=[A-Za-z0-9]{20,}\b)(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]+\b"#,
     #"(?:手机号|工号|邮箱|身份证|姓名|账号|账户|密钥|凭证)"#
 ].compactMap { try? NSRegularExpression(pattern: $0) }
 let labelPatterns = [
     #"(?i)\b(?:name|email|phone|mobile|employee|account|user|message|chat|inbox)\b"#,
     #"(?:手机号|工号|邮箱|身份证|姓名|账号|账户|消息|聊天|收件箱)"#
+].compactMap { try? NSRegularExpression(pattern: $0) }
+let ordinaryURLPatterns = [
+    #"(?i)^(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:/[^?#\s]*)?$"#
 ].compactMap { try? NSRegularExpression(pattern: $0) }
 
 let request = VNRecognizeTextRequest()
@@ -64,8 +66,10 @@ func appendRegion(_ box: CGRect, kind: String) {
 }
 
 func matches(_ text: String, patterns: [NSRegularExpression]) -> Bool {
-    let range = NSRange(text.startIndex..<text.endIndex, in: text)
-    return patterns.contains(where: { $0.firstMatch(in: text, range: range) != nil })
+    // Vision may read an ASCII URL separator as fullwidth punctuation.
+    let normalized = text.folding(options: [.widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+    let range = NSRange(normalized.startIndex..<normalized.endIndex, in: normalized)
+    return patterns.contains(where: { $0.firstMatch(in: normalized, range: range) != nil })
 }
 
 func containsPersonalName(_ text: String) -> Bool {
@@ -101,7 +105,7 @@ for (index, item) in recognized.enumerated() {
     if matches(item.text, patterns: patterns) || containsPersonalName(item.text) {
         appendRegion(item.box, kind: "sensitive_text")
     }
-    if item.text.count >= 64 {
+    if item.text.count >= 64 && !matches(item.text, patterns: ordinaryURLPatterns) {
         warnings.insert("unclassified_text_block")
     }
     if matches(item.text, patterns: labelPatterns) {
@@ -123,7 +127,7 @@ let result: [String: Any] = ["width": image.width, "height": image.height,
                              "coverage": ["sensitive_text", "personal_names",
                                           "label_values", "faces", "barcodes"],
                              "max_text_length": maxTextLength,
-                             "scanner_version": 3]
+                             "scanner_version": 4]
 guard let bytes = try? JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]),
       let output = String(data: bytes, encoding: .utf8) else {
     fputs("Could not serialize masks\n", stderr)

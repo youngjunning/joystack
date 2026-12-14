@@ -83,7 +83,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地脱敏截图；扫描尺寸异常或索引失败时返回私有复核包 |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地按敏感内容脱敏并保留普通公开链接；扫描尺寸异常或索引失败时返回私有复核包 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |

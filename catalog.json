@@ -45,7 +45,7 @@
     "name": "joy-spotlight",
     "category": "engineering",
     "path": "skills/engineering/joy-spotlight",
-    "summary": "本地采集、脱敏和检索界面证据，区分正常归档、私有复核与归档后的清理告警"
+    "summary": "本地采集、按敏感内容脱敏和检索界面证据，保留普通公开链接，区分正常归档、私有复核与归档后的清理告警"
   },
   {
     "name": "joy-verify",

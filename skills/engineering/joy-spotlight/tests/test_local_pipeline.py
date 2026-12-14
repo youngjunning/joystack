@@ -310,6 +310,61 @@ class LocalPipelineTest(unittest.TestCase):
             self.assertTrue(any(region.get("kind") == "sensitive_text" for region in payload["regions"]))
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_keeps_public_demo_url_readable(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 38)
+            for index, url in enumerate((
+                "design.example.com/notes/field-guide",
+                "design.example.com/notes/getting-started-with-extensions",
+                "design.example.com/notes/how-to-get-started-with-chrome-extensions-and-bookmarks",
+            )):
+                with self.subTest(url=url):
+                    source = Path(directory) / f"demo-url-{index}.png"
+                    image = Image.new("RGB", (2300, 150), "white")
+                    ImageDraw.Draw(image).text((20, 40), url, fill="black", font=font)
+                    image.save(source)
+
+                    _, payload = self.run_real_scanner(source)
+
+                    self.assertEqual(payload["regions"], [], "public demo URL should remain visible")
+                    self.assertEqual(payload["warnings"], [], "public demo URL should not require review")
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_masks_url_with_credential_parameters(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 38)
+            for index, url in enumerate((
+                "https://example.com/?access_token=a1",
+                "https://example.com/#access_token=b2",
+                "https://example.com/?session_id=c3",
+                "https://example.com/?key=d4",
+                "https://example.com/?client_key=e5",
+            )):
+                with self.subTest(url=url):
+                    source = Path(directory) / f"credential-url-{index}.png"
+                    image = Image.new("RGB", (1200, 150), "white")
+                    ImageDraw.Draw(image).text((20, 40), url, fill="black", font=font)
+                    image.save(source)
+
+                    completed, payload = self.run_real_scanner(source)
+
+                    self.assertNotIn(url, completed.stdout)
+                    self.assertTrue(any(region.get("kind") == "sensitive_text" for region in payload["regions"]))
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_masks_opaque_alphanumeric_key(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
+            source = Path(directory) / "opaque-key.png"
+            image = Image.new("RGB", (1000, 150), "white")
+            font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf", 38)
+            ImageDraw.Draw(image).text((20, 40), "ABC123DEF456GHI789JKL0", fill="black", font=font)
+            image.save(source)
+
+            _, payload = self.run_real_scanner(source)
+
+            self.assertTrue(any(region.get("kind") == "sensitive_text" for region in payload["regions"]))
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_detects_generated_qr_code(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             root = Path(directory)
