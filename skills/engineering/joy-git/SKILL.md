@@ -26,7 +26,7 @@ Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通�
 默认复用当前工作树。按仓库、精确目录、任务、会话或交付单号盘点 Git 现场、任务用途、关联对象和清理阻塞。沿用 `joy-stack` 的 SQLite 台账，通过[工作树 CLI](scripts/worktrees.py)与[本机工作台](scripts/worktree_web.py)读写。
 
 - 用 `list` 或 `show` 核对事实，确认已有工作树的用途后用 `register` 登记，阶段或交付关联变化用 `update` 回写。
-- 创建准入门要求先核对原地方案和已有工作树。确需 Agent 自建时，展示只读计划并取得对本次计划的明确确认后执行 `create --apply`，随后回读 Git 和台账。
+- 默认使用当前工作树。遇到可核实的阻塞，按创建准入门核对已有附加工作树及原地或延后方案。任何新建都先展示只读计划并等待当前用户明确确认，包含用户已经点名要求新建和宿主代建的情况。JoyStack 自建使用 `create --apply`，随后回读 Git 和台账。
 - 验证完成后核对采用目标，按[主工作树合回协议](references/worktrees.md#任务验收后的合回)交接。宿主管理的目录使用宿主 Handoff 和清理，登记时使用 `--source codex-managed`。提交 PR/MR 前先把成果交回主工作树。
 - 完成采用与占用核对后按授权清理，使用 `cleanup-plan` 或 `close --path` 预览。
 

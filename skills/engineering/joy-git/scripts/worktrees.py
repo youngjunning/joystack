@@ -525,7 +525,19 @@ def validate_create_admission(args, inventory_snapshot):
         if not value.strip() or path.is_absolute() or str(path) == "." or ".." in path.parts:
             raise Error("--conflict-path must be a non-empty repository-relative task path without '..'")
         normalized.append(path.as_posix())
-    args.conflict_path = normalized
+    args.conflict_path = sorted(set(normalized))
+    if args.admission == "task-path-overlap":
+        current_path = absolute(text(git(args.repo, "rev-parse", "--show-toplevel")))
+        current = next((item for item in inventory_snapshot if item["path"] == current_path), None)
+        if current is None or "dirty_paths" not in current:
+            raise Error("task-path-overlap requires an inspected worktree as --repo")
+        unsupported = [
+            path for path in args.conflict_path
+            if not path_sets_overlap([path], current["dirty_paths"])
+        ]
+        if unsupported:
+            raise Error("No observed uncommitted overlap in the selected worktree for: "
+                        + ", ".join(unsupported))
 
     args.admission_evidence = concrete(args.admission_evidence, "--admission-evidence")
     if args.admission == "explicit-requirement":
@@ -556,7 +568,7 @@ def validate_create_admission(args, inventory_snapshot):
     if missing_kinds:
         raise Error("Agent- or project-derived admission requires a structured --in-place-alternative for "
                     "every reuse path; missing: " + ", ".join(missing_kinds))
-    args.in_place_alternative = alternatives
+    args.in_place_alternative = sorted(alternatives, key=lambda item: item["kind"])
 
     dispositions = []
     for value in args.worktree_disposition or []:
@@ -638,8 +650,13 @@ def create(args, index):
             ignored = git(checkout, "check-ignore", "-q", "--", str(path), check=False)
             if ignored.returncode:
                 raise Error("Project-local worktree destination must already be ignored; no automatic .gitignore edit")
+    branch_ref = "refs/heads/" + args.branch
+    if text(git(repo["common_dir"], "for-each-ref", "--format=%(refname)", branch_ref)):
+        raise Error(f"Branch already exists or has descendants: {args.branch}; "
+                    "inspect its worktree or choose a new branch before requesting confirmation")
     plan = {"action": "create", "applied": False, "repository_id": repo["id"],
-            "repository_common_dir": repo["common_dir"], "path": str(path), "branch": args.branch,
+            "repository_common_dir": repo["common_dir"], "admission_source": absolute(args.repo),
+            "path": str(path), "branch": args.branch,
             "base_commit": base, "target": args.target, "target_commit": target_commit, "task": args.task,
             "reason": args.reason, "root_reason": args.root_reason, "session": args.session,
             "admission": args.admission, "admission_evidence": args.admission_evidence,

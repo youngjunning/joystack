@@ -517,15 +517,34 @@ class WorktreeTests(unittest.TestCase):
     def test_path_overlap_admission_names_exact_conflict_paths(self):
         missing = self.cli(*self.derived_create_args(admission="task-path-overlap"), ok=False)
         self.assertIn("requires at least one --conflict-path", missing.stderr)
-        plan = self.cli(*self.derived_create_args(admission="task-path-overlap"),
-                        "--conflict-path", "content/plan-handoffs.json")
+        args = [*self.derived_create_args(admission="task-path-overlap"),
+                "--conflict-path", "content/plan-handoffs.json"]
+        unrelated = self.repo / "unrelated-draft.md"
+        unrelated.write_text("Other task\n")
+        denied = self.cli(*args, ok=False)
+        self.assertIn("No observed uncommitted overlap", denied.stderr)
+        conflict = self.repo / "content" / "plan-handoffs.json"
+        conflict.parent.mkdir()
+        conflict.write_text("{}\n")
+        plan = self.cli(*args)
         self.assertEqual(plan["conflict_paths"], ["content/plan-handoffs.json"])
+        conflict.unlink()
+        denied = self.cli(*self.confirm_args(args, plan), "--apply", ok=False)
+        self.assertIn("No observed uncommitted overlap", denied.stderr)
+        self.assertFalse(Path(plan["path"]).exists())
+        self.assertFalse(self.index.exists())
         misplaced = self.cli(*self.create_args(), "--conflict-path", "README.md", ok=False)
         self.assertIn("only valid with", misplaced.stderr)
         for unsafe in ("  ", "/tmp/outside", "../other-task.md", "."):
             rejected = self.cli(*self.derived_create_args(admission="task-path-overlap"),
                                 "--conflict-path", unsafe, ok=False)
             self.assertIn("repository-relative", rejected.stderr)
+
+    def test_existing_branch_is_rejected_during_preview(self):
+        self.native("task/search")
+        denied = self.cli(*self.create_args(), ok=False)
+        self.assertIn("Branch already exists", denied.stderr)
+        self.assertFalse(self.index.exists())
 
     def test_done_is_only_an_occupancy_review_candidate(self):
         path = self.native()
