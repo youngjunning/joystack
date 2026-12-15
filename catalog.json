@@ -81,7 +81,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按任务范围提交、推送和解决 Git 冲突；负责工作树盘点、交接和清理；PR/MR 从主 checkout 提交"
+    "summary": "按任务范围提交、推送和解决 Git 冲突；负责工作树盘点、交接和清理；PR/MR 从主工作树提交"
   },
   {
     "name": "joy-continue",

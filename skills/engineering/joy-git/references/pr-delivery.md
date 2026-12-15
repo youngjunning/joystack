@@ -10,9 +10,9 @@
 
 ## 创建/更新与贡献
 
-**只能从仓库主 checkout 提交 PR/MR。** 创建 PR/MR、将草稿转为评审或提交新的 source/head 前，用 `git worktree list --porcelain` 核对主目录，再从实际执行目录用 `git rev-parse --show-toplevel` 确认归属。核对主目录已接收本次任务的源分支与提交，且该提交与平台准备使用的 head 一致。
+**只能从仓库主工作树提交 PR/MR。** 创建 PR/MR、将草稿转为评审或提交新的 source/head 前，用 `git worktree list --porcelain` 核对主工作树，再从实际执行目录用 `git rev-parse --show-toplevel` 确认归属。核对主工作树已接收本次任务的源分支与提交，且该提交与平台准备使用的 head 一致。
 
-如果起点是 linked worktree，包括宿主管理的 worktree，先把已验证的任务成果交回主目录。主目录未接收成果、无法安全交接或版本不一致时，暂停提交 PR/MR。`--head`、远端分支名、网页入口或其他平台工具都不能替代主目录回读。读取已有 PR/MR 仍可在原工作区进行。
+如果起点是附加工作树，包括宿主管理的 worktree，先把已验证的任务成果交回主工作树。主工作树未接收成果、无法安全交接或版本不一致时，暂停提交 PR/MR。`--head`、远端分支名、网页入口或其他平台工具都不能替代主工作树回读。读取已有 PR/MR 仍可在原工作区进行。
 
 先核对该 source/head 与目标 base 是否已有 PR/MR，复用同一任务身份；只读查重失败不能当不存在并重建。draft、标题样式、reviewer 和平台要求按项目规则。
 

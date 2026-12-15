@@ -329,7 +329,7 @@ class WorktreeLedger:
                                for field in ("primary_operations", "primary_dirty_paths")
                                for value in preflight.get(field, []))):
                     raise ValueError("invalid handback preflight")
-                self.checked_path(preflight["primary_checkout"], "recorded primary checkout")
+                self.checked_path(preflight["primary_checkout"], "recorded main worktree")
             confirmation_fields = (entry.get("human_confirmed"), entry.get("confirmation_evidence"),
                                    entry.get("confirmed_plan_id"), entry.get("confirmed_at"))
             if any(value is not None for value in confirmation_fields):

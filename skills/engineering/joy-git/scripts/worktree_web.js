@@ -625,9 +625,11 @@ function render(data) {
       const card = element('article','row');
       const details = element('div');
       const top = element('div','row-top');
-      top.append(element('h3','',row.task || (row.primary ? '主目录' : '用途未知')),
+      const registered = !row.cleanup_blockers?.includes('not-registered-in-git');
+      const kind = registered ? (row.bare ? '裸仓库' : row.primary ? '主工作树' : '附加工作树') : '';
+      top.append(element('h3','',row.task || kind || '用途未知'),
         element('span',`badge ${row.state === 'unknown' ? 'unknown' : row.state}`,stateNames[row.state] || row.state));
-      if (row.primary) top.append(element('span','badge','主目录'));
+      if (kind && row.task) top.append(element('span','badge',kind));
       if (row.cleanup === 'blocked' && !row.primary) top.append(element('span','badge blocked','暂不可清理'));
       const gitInfo = row.cleanup_blockers?.includes('not-registered-in-git')
         ? `Git 已注销 · 上次登记分支 ${row.record?.branch || '未知'}`

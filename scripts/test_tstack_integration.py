@@ -52,7 +52,7 @@ class TstackIntegrationTests(unittest.TestCase):
         for admission in ('explicit-requirement', 'project-required-isolation', 'task-path-overlap', 'active-checkout-use',
                           'required-baseline', 'unsafe-delivery-history'):
             self.assertIn(admission, lifecycle)
-        for non_trigger in ('当前 checkout 脏', 'ahead/behind', '预计创建分支或 PR'):
+        for non_trigger in ('当前工作树有未提交改动', 'ahead/behind', '预计创建分支或 PR'):
             self.assertIn(non_trigger, lifecycle)
         self.assertIn('--human-confirmed', lifecycle)
         self.assertIn('--expected-plan-id', lifecycle)
@@ -64,11 +64,11 @@ class TstackIntegrationTests(unittest.TestCase):
 
     def test_pr_submission_requires_primary_checkout_handoff(self):
         contract = read('joy-git', 'references/pr-delivery.md')
-        for rule in ('只能从仓库主 checkout 提交 PR/MR', 'git worktree list --porcelain',
+        for rule in ('只能从仓库主工作树提交 PR/MR', 'git worktree list --porcelain',
                      'git rev-parse --show-toplevel', '暂停提交 PR/MR'):
             self.assertIn(rule, contract)
-        self.assertIn('先把成果交回主 checkout', read('joy-git'))
-        self.assertIn('PR/MR 必须从仓库主 checkout 提交', read('joy-stack', 'references/stack-contract.md'))
+        self.assertIn('先把成果交回主工作树', read('joy-git'))
+        self.assertIn('PR/MR 必须从仓库主工作树提交', read('joy-stack', 'references/stack-contract.md'))
 
     def test_multi_perspective_is_optional_and_evidence_based(self):
         contract = read('joy-review')

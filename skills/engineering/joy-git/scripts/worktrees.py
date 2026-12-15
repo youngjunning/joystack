@@ -168,7 +168,7 @@ def actual_worktree(path):
     repo = repository(path)
     row = next((r for r in worktrees(repo["common_dir"]) if r["path"] == path), None)
     if not row or row.get("primary") or row.get("bare"):
-        raise Error("Select an exact linked worktree path, not the primary checkout or a subdirectory")
+        raise Error("Select an exact linked worktree path, not the main worktree or a subdirectory")
     return repo, row
 
 
@@ -207,12 +207,12 @@ def path_sets_overlap(left, right):
 
 
 def target_delta_paths(repo, primary_head, target_commit):
-    """Paths the target would introduce into the primary checkout from their merge base."""
+    """Paths the target would introduce into the main worktree from their merge base."""
     contained = git(repo, "merge-base", "--is-ancestor", target_commit, primary_head, check=False)
     if contained.returncode == 0:
         return []
     if contained.returncode != 1:
-        raise Error("Unable to compare the primary checkout with the adoption target")
+        raise Error("Unable to compare the main worktree with the adoption target")
     base = git(repo, "merge-base", primary_head, target_commit, check=False)
     if base.returncode:
         raise Error("Primary checkout and adoption target have no verifiable merge base")
@@ -264,7 +264,7 @@ def commit_relation(repo, left, right):
 def creation_handback_preflight(repo, rows, base, target_ref, target_commit):
     primary = next((item for item in rows if item.get("primary") and not item.get("bare")), None)
     if not primary:
-        raise Error("Creation requires a primary checkout so its eventual handback can be planned")
+        raise Error("Creation requires a main worktree so its eventual handback can be planned")
     branch_relation = primary_branch_relation(primary["path"], target_ref)
     primary_target = commit_relation(repo["common_dir"], primary["head"], target_commit)
     if branch_relation == "matching" and primary_target in ("same", "left-behind-right"):
@@ -312,7 +312,7 @@ def current_mapping(entry, row):
 
 def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption_evidence=None,
                             host_managed=False):
-    """Verify adoption; require primary checkout only for JoyStack-managed handback."""
+    """Verify adoption; require main worktree only for JoyStack-managed handback."""
     if operation_names(row["path"]) or primary_changes(row["path"]):
         raise Error("Task worktree has unfinished changes or an in-progress Git operation; verify before handback")
     target = revision(repo["common_dir"], target_ref)
@@ -337,12 +337,12 @@ def require_primary_handoff(repo, row, target_ref, adopted_commit=None, adoption
         raise Error("Primary checkout has an in-progress Git operation (" + ", ".join(operations)
                     + "); preserve it and keep state merge")
     if primary_branch_relation(primary["path"], target_ref) == "mismatch":
-        raise Error("Verify the primary checkout branch for the adoption target; keep state merge")
+        raise Error("Verify the main worktree branch for the adoption target; keep state merge")
     synced = git(repo["common_dir"], "merge-base", "--is-ancestor", target, primary["head"], check=False)
     if synced.returncode == 1:
         raise Error("Primary checkout does not contain the adopted target; reconcile it and keep state merge")
     if synced.returncode:
-        raise Error("Unable to check primary checkout handback")
+        raise Error("Unable to check main worktree handback")
     return {"path": primary["path"], "head": primary["head"], "target_commit": target,
             "adopted_commit": mapped}
 
@@ -863,7 +863,7 @@ def snapshot(repo, row, entry, review_days):
                         if handback["overlap_paths"]:
                             blockers.append("primary-checkout-handback-overlap")
                     elif synced.returncode:
-                        raise Error("Unable to check primary checkout handback")
+                        raise Error("Unable to check main worktree handback")
                 elif entry.get("source") != "codex-managed":
                     blockers.append("primary-checkout-unavailable")
             upstream = git(row["path"], "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}", check=False)
