@@ -404,9 +404,49 @@ try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 
             _, payload = self.run_real_scanner(source)
 
-            kinds = {region.get("kind") for region in payload["regions"]}
-            self.assertIn("sensitive_label", kinds)
-            self.assertIn("sensitive_label_value", kinds)
+        self.assertEqual(len(payload["regions"]), 1)
+        region = payload["regions"][0]
+        self.assertEqual(region["kind"], "sensitive_label_value")
+        self.assertGreater(region["x"], 250, "the label itself must stay readable")
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_preserves_ui_labels_and_masks_actual_field_values(self):
+        root = self.stack
+        source = root / "settings.png"
+        image = Image.new("RGB", (1220, 680), "#121b29")
+        font = ImageFont.truetype("/System/Library/Fonts/Hiragino Sans GB.ttc", 32)
+        draw = ImageDraw.Draw(image)
+        visible = [
+            (30, 27, "Developer Control Room"), (30, 90, "运行总览"), (185, 90, "01"),
+            (30, 150, "数据库查询"), (185, 150, "02"), (30, 210, "账号池"),
+            (260, 90, "我的账号"), (880, 90, "新增账号"), (880, 150, "导入 Cookie"),
+            (260, 160, "账号示例 · ••••27"), (260, 227, "Cookie"),
+            (650, 227, "刷新列表"), (260, 291, "邮箱："), (260, 356, "工号"),
+            (260, 420, "密码："), (260, 484, "姓名："),
+        ]
+        sensitive = [
+            (370, 291, "alice@example.com"), (380, 356, "12345678"),
+            (370, 420, "synth*Password9"), (370, 484, "林小雨"),
+            (260, 548, "https://example.com/?token=demo42value"),
+        ]
+        for x, y, text in visible + sensitive:
+            draw.text((x, y), text, fill="#f4f8ff", font=font)
+        image.save(source)
+
+        result = pipeline.process(self.args(root, source))
+        self.assertEqual(result["status"], "archived", result.get("reason_codes"))
+        with Image.open(result["record"]["image"]) as redacted:
+            for x, y, label in visible:
+                box = draw.textbbox((x, y), label, font=font)
+                self.assertEqual(redacted.crop(box).tobytes(), image.crop(box).tobytes(), label)
+            url_prefix = draw.textbbox((260, 548), "https://example.com", font=font)
+            self.assertEqual(redacted.crop(url_prefix).tobytes(), image.crop(url_prefix).tobytes())
+            token_start = 260 + int(draw.textlength("https://example.com/?token=", font=font))
+            for x, y, text in sensitive[:-1] + [(token_start, 548, "demo42value")]:
+                crop = redacted.crop(draw.textbbox((x, y), text, font=font))
+                colors = {color for _, color in crop.getcolors(crop.width * crop.height)}
+                self.assertIn((233, 237, 241), colors, text)
+                self.assertNotIn((244, 248, 255), colors, text)
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_warns_on_unclassified_long_text(self):
