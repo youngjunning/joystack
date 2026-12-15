@@ -124,6 +124,8 @@ Work in the current checkout by default. A dirty or diverged checkout, a large t
 
 Decide worktrees, working branches, PRs/MRs, and non-Git release or change objects separately. Keep using a long-lived working branch when that is the project convention; completing a worktree, commit, or push does not create a PR/MR or platform change object by default. PRs/MRs still follow project or user requirements plus head/base and review gates. Non-Git release or change objects also require a separately verified target, ownership, environment, risk, rollback path, and authorization.
 
+Submit a PR or MR from the repository's primary checkout. Hand off work from a linked worktree, including a host-managed one, and verify the source commit in the primary checkout before submitting.
+
 For a JoyStack-created worktree, verify adoption into the target and hand the result back to the project's primary checkout. For a Codex-managed worktree, Codex owns creation, chat Handoff, snapshots, and cleanup; JoyStack records task and delivery facts without requiring a Local handoff. Mark it with `register --source codex-managed`. JoyStack `close` rejects that source, and adopted worktrees need explicit ownership verification before removal. A path under `$CODEX_HOME/worktrees` does not establish who manages it.
 
 The task ledger defaults to **`.joystack/state` under the user home directory resolved by the current environment**. New worktrees default to Codex's `$CODEX_HOME/worktrees` (`~/.codex/worktrees` when unset). The environment determines home; it is not a hard-coded account path or inferred from the working directory or workspace.

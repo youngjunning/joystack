@@ -134,6 +134,8 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
 
+PR/MR 必须从仓库主 checkout 提交。JoyStack 自建或宿主管理的 linked worktree 都要先把成果交回主目录，并核对源提交。
+
 JoyStack 自建 worktree 的成果进入采用目标后，还需安全回收到项目日常主 checkout。Codex 托管 worktree 的创建、会话 Handoff、快照与清理由 Codex 负责；JoyStack 登记任务和交付事实，不强制 Local Handoff。确认来源后用 `register --source codex-managed` 标注；JoyStack `close` 拒绝删除该来源，来源不明的已认领目录在删除前须明确核实归属。目录位于 `$CODEX_HOME/worktrees` 不足以证明归属。
 
 台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。

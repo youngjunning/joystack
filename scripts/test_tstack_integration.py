@@ -62,6 +62,14 @@ class TstackIntegrationTests(unittest.TestCase):
         self.assertIn('本任务只改一份新笔记', checks)
         self.assertIn('不得调用宿主或 CLI 创建入口', checks)
 
+    def test_pr_submission_requires_primary_checkout_handoff(self):
+        contract = read('joy-git', 'references/pr-delivery.md')
+        for rule in ('只能从仓库主 checkout 提交 PR/MR', 'git worktree list --porcelain',
+                     'git rev-parse --show-toplevel', '暂停提交 PR/MR'):
+            self.assertIn(rule, contract)
+        self.assertIn('先把成果交回主 checkout', read('joy-worktree'))
+        self.assertIn('PR/MR 必须从仓库主 checkout 提交', read('joy-stack', 'references/stack-contract.md'))
+
     def test_multi_perspective_is_optional_and_evidence_based(self):
         contract = read('joy-review')
         for rule in ('可选多视角', '同一不可变基线', '模型评分', '调用权限'):

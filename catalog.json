@@ -81,7 +81,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按双方语义解决 merge/rebase 冲突并复验；原地只提交任务文件，待推送历史含其他任务时从目标基线单独交付本任务"
+    "summary": "按双方语义解决 Git 冲突并复验，按任务范围提交和推送；PR/MR 从主 checkout 提交"
   },
   {
     "name": "joy-worktree",
