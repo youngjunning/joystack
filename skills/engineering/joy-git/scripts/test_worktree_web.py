@@ -511,6 +511,20 @@ class WebTests(unittest.TestCase):
                 returncode=0, stdout="state = running\n\tpid = 99\n")):
             self.assertFalse(worktree_web.service_owns_instance("gui/502/com.joystack.workbench", instance, 8765))
 
+    def test_previous_keepalive_requires_explicit_migration(self):
+        instance = ("http://127.0.0.1:8765/", {
+            "skill": "joy-worktree", "index": None, "workspace": None, "port": 8765,
+        })
+        with patch.dict(os.environ, self.env), \
+                patch.object(worktree_web.sys, "argv", ["worktree_web.py", "--no-open"]), \
+                patch.object(worktree_web.sys, "platform", "darwin"), \
+                patch.object(worktree_web, "live_instance", return_value=instance), \
+                patch.object(worktree_web, "service_controls_current_state", return_value=True), \
+                patch.object(worktree_web, "urlopen") as request:
+            with self.assertRaisesRegex(SystemExit, "Migrate the old workbench keepalive"):
+                worktree_web.main()
+        request.assert_not_called()
+
     def test_default_launcher_survives_parent_and_reuses_server(self):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.bind(("127.0.0.1", 0))

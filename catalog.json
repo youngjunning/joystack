@@ -45,7 +45,7 @@
     "name": "joy-spotlight",
     "category": "engineering",
     "path": "skills/engineering/joy-spotlight",
-    "summary": "本地采集、按敏感内容脱敏和检索界面证据，保留普通公开链接，区分正常归档、私有复核与归档后的清理告警"
+    "summary": "本地采集、脱敏归档和检索界面证据，验收连续录屏的逐帧文字覆盖，区分正常归档、私有复核与归档后的清理告警"
   },
   {
     "name": "joy-verify",
@@ -81,13 +81,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按双方语义解决 Git 冲突并复验，按任务范围提交和推送；PR/MR 从主 checkout 提交"
-  },
-  {
-    "name": "joy-worktree",
-    "category": "engineering",
-    "path": "skills/engineering/joy-worktree",
-    "summary": "增强宿主 worktree 的用途与交付台账；本地工作台固定端口并复用实例，提供任务看板、按项目和日期阅读并区分已登记关联的时间线、Ollama 调用和可取回图片的脱敏界面证据图册，以及 macOS 保活服务与安全关闭"
+    "summary": "按任务范围提交、推送和解决 Git 冲突；负责工作树盘点、交接和清理；PR/MR 从主 checkout 提交"
   },
   {
     "name": "joy-continue",

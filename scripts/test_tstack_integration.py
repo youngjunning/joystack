@@ -45,9 +45,9 @@ class TstackIntegrationTests(unittest.TestCase):
             self.assertIn(rule, contract)
 
     def test_worktree_creation_requires_concrete_admission(self):
-        skill = read('joy-worktree')
-        lifecycle = read('joy-worktree', 'references/worktrees.md')
-        checks = read('joy-worktree', 'references/behavior-checks.md')
+        skill = read('joy-git')
+        lifecycle = read('joy-git', 'references/worktrees.md')
+        checks = read('joy-git', 'references/worktree-checks.md')
         self.assertIn('创建准入门', skill)
         for admission in ('explicit-requirement', 'project-required-isolation', 'task-path-overlap', 'active-checkout-use',
                           'required-baseline', 'unsafe-delivery-history'):
@@ -67,7 +67,7 @@ class TstackIntegrationTests(unittest.TestCase):
         for rule in ('只能从仓库主 checkout 提交 PR/MR', 'git worktree list --porcelain',
                      'git rev-parse --show-toplevel', '暂停提交 PR/MR'):
             self.assertIn(rule, contract)
-        self.assertIn('先把成果交回主 checkout', read('joy-worktree'))
+        self.assertIn('先把成果交回主 checkout', read('joy-git'))
         self.assertIn('PR/MR 必须从仓库主 checkout 提交', read('joy-stack', 'references/stack-contract.md'))
 
     def test_multi_perspective_is_optional_and_evidence_based(self):

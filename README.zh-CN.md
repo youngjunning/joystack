@@ -29,10 +29,10 @@ gh skill install youngjunning/joystack --all --agent codex --scope project
 
 > 两个人打开同一条任务记录。一个人删除了交付链接，另一个人用旧页面修改任务名称。旧链接会被重新写回吗？找出决定前端提交哪些链接的代码，运行最小的相关测试，告诉我结果和这项测试还没覆盖什么。保持文件只读。
 
-你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-worktree/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs)
+你可以自己复核答案。前端只提交新增或变化的链接，所以旧页面只改任务名称时，链接更新列表为空。使用 Node.js 18 或更新版本，在仓库根目录运行下面的命令可复现两项测试。它们覆盖前端差异计算，同时打开两个真实浏览器会话的结果仍需单独验证。[实现](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [测试](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
 
 ```bash
-node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
+node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
 ```
 
 上面的固定版本命令可复现 1.0.0。省略 `--pin` 即选择最新正式版。[查看所有版本](https://github.com/youngjunning/joystack/releases)。
@@ -83,14 +83,13 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向 tickets/decision map、Agent 文档与验收条件 |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键页面状态 | 本地按敏感内容脱敏并保留普通公开链接；扫描尺寸异常或索引失败时返回私有复核包 |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键状态及操作流程 | 本地脱敏截图和逐帧带说明的连续录屏。扫描或索引异常时返回私有复核包。 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | merge/rebase 冲突、提交、推送、PR或合并 | 原地只提交本任务；本地历史含其他任务时，从目标基线单独验证并推送本任务；提供 Git 交付与成果回收证据 |
-| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | 查找、续接、隔离或回收任务目录 | Git 现场与台账、创建计划、验收后合回主目录的下一步与安全关闭结果 |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Git 交付、冲突处理或工作树管理 | 按任务范围提交和推送，工作树盘点、交接与安全关闭 |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
 
 Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/engineering/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
@@ -122,7 +121,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 ## Worktree 管理
 
-`joy-worktree` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。按模块安装时，领域模块同时需要 `joy-stack` 核心。运行 `python3 skills/engineering/joy-stack/scripts/ledger.py status` 查看统一台账摘要，Agent 可追加 `--json`。
+`joy-git` 将任务目录的创建、用途登记、状态续接和清理判断放在同一条生命周期中，使用原生 Git 与 Python 3.9+ 标准库。按模块安装时，领域模块同时需要 `joy-stack` 核心。运行 `python3 skills/engineering/joy-stack/scripts/ledger.py status` 查看统一台账摘要，Agent 可追加 `--json`。
 
 网页和 CLI 共用本机 SQLite 台账。工作看板只统计明确登记的任务，按待开始、进行中、待评审、待合回、待验证、暂停/阻塞和已完成展示。看板支持项目、负责人和关键词筛选、在列内新建、拖动卡片改阶段，也可在编辑表单中改阶段。任务不依赖工作树：人可在页面登记、推进任务；Agent 用 `ledger.py board list/create/update` 读写同一批任务，不论其工作发生在主目录还是工作树。工作树用途与交付单独在“工作树与交付”页维护，创建或登记工作树不会自动产生任务。“项目时间线”先选项目，再按最近日期回看任务、工作树、变更和 Codex 会话；同次查询的变更折叠展示，未确认归属的变更留在项目层，不画成某棵工作树的成果。同名仓库分别展示，无法唯一归属仓库的任务单列；顶层 Codex 会话显示最近提问和消息，可展开最近 50 条，每类最多展示最近 200 条并提示截断。升级旧目录时先停止台账客户端，用 `ledger.py migrate-state` 预览，再加 `--apply` 执行。旧 JSON 记录随后通过 `worktrees.py init` 导入。桌面客户端改读 `exports/worktrees.json`。网页可按任务、分支、会话或交付单号查询并维护关联；“本地模型”页展示 Ollama 委派、用量及配对测得的 Codex 净差。
 
@@ -154,17 +153,19 @@ $CODEX_HOME/worktrees/
 └── <repo>-<repository-id>/<task-slug>/
 ```
 
-- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-worktree` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
+- 创建计划默认不写入并返回绑定规范化参数与当前 refs 的 `plan_id`；人确认具体计划后，Agent 自建目录统一由 `joy-git` 的 `create --apply --human-confirmed --confirmation-evidence ... --expected-plan-id ...` 复核计划未漂移，再创建并登记任务、会话、基线、目标分支、确认依据与清理条件，随后回读 Git 列表和台账。项目或用户明确指定位置时才覆盖默认根目录，但仍需本次人工确认；直接执行 `git worktree add` 不算完成 JoyStack 创建流程。
 - 总览覆盖已登记、明确指定、Codex 工作树根目录与旧 `.joystack/worktrees` 分组目录内发现的仓库；JoyStack 创建时保证按仓库分组，旧平铺目录不主动发现。`scan` 将观察事实写入独立 JSON 快照，未知用途、未识别目录、读取失败和未检查的占用分别说明。
 - 旧目录与 Codex 托管的 worktree 不自动搬迁或认领；共用目录不意味着 Codex 会自动管理 JoyStack 自建目录。目录很久未使用只能触发复查。
 - 仓库搬迁后先用 Git `worktree repair` 恢复关联；旧目录经原生 Git 移除且确认不存在时，`forget --replacement-repo` 核验新仓库不再登记该目录后注销旧台账记录。
-- 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` 打开本机网页台账：工作看板显示任务阶段，工作树页按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
-- 本地工作台把同一 SQLite 台账中的 Spotlight 脱敏图片显示为可搜索图册，点击缩略图可看大图和证明内容，也可下载这张脱敏归档图。图片仍在本机私有归档，经受会话保护的本机接口读取，不暴露原图和文件路径。macOS 可运行 `python3 skills/engineering/joy-worktree/scripts/worktree_web.py --install-service` 安装登录后启动且退出后自动重启的服务，固定地址为 `http://127.0.0.1:8765/`（可用 `--port` 改端口）；`--remove-service` 卸载。
+- 可运行 `python3 skills/engineering/joy-git/scripts/worktree_web.py` 打开本机网页台账：工作看板显示任务阶段，工作树页按仓库查看状态、扫描指定仓库、登记或更新任务用途。服务在后台运行，重复执行会打开现有页面；增加 `--stop` 可停止。网页不创建或删除 worktree。
+- 本地工作台把同一 SQLite 台账中的 Spotlight 脱敏图片显示为可搜索图册，点击缩略图可看大图和证明内容，也可下载这张脱敏归档图。图片仍在本机私有归档，经受会话保护的本机接口读取，不暴露原图和文件路径。macOS 可运行 `python3 skills/engineering/joy-git/scripts/worktree_web.py --install-service` 安装登录后启动且退出后自动重启的服务，固定地址为 `http://127.0.0.1:8765/`（可用 `--port` 改端口）；`--remove-service` 卸载。
 - 清理计划不删除目录。桌面界面通过同一 CLI 认领、更新和预览，不自行改写台账。仅对 JoyStack 自建或确认不受宿主管理的目录，在核对成果采用、未保存文件、保留原因及会话/进程占用后，`close --apply --sessions-clear` 携带预览的 HEAD 与目标 commit 复查现场；来源为 `adopted` 时另加 `--external-ownership-confirmed`。
 
 `JOYSTACK_HOME` 可在明确配置时覆盖数据根目录。受限平台通过 `JOYSTACK_WORKSPACE` 或 `--workspace` 提供允许的路径边界；边界不改变家目录，默认位置不兼容时应报告，而不是静默搬到 cwd。路径检查不代替平台沙箱，也不豁免 Git hooks 等原生副作用。
 
-操作入口见[worktree 生命周期](skills/engineering/joy-worktree/references/worktrees.md)，目录与平台适配见[全局目录约定](skills/engineering/joy-stack/references/global-home.md)。
+操作入口见[worktree 生命周期](skills/engineering/joy-git/references/worktrees.md)，目录与平台适配见[全局目录约定](skills/engineering/joy-stack/references/global-home.md)。
+
+从旧版升级时统一使用 `joy-git` 的工作树和工作台入口，并沿用 SQLite 台账。macOS 保活仍指向旧路径时，按[迁移步骤](skills/engineering/joy-git/references/worktrees.md#本地网页台账)重新挂载。
 
 ## 更新
 
@@ -228,7 +229,7 @@ git pull --ff-only
 python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 -m unittest discover -s skills/engineering/joy-worktree/scripts -p 'test_*.py'
+python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
 ```
 
 校验检查模块元数据、目录一致性、配套资源与公开边界；测试覆盖独立挂载与 worktree 管理。受限平台的测试临时目录遵守其工作区约定。

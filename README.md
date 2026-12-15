@@ -29,10 +29,10 @@ Start a new Codex session in that directory and give it this regression to inves
 
 > Two people open the same task. One removes its delivery link. The other edits the task name in a stale tab. Will saving that name send the deleted link back? Find the code that decides which links the frontend submits, run the smallest relevant test, and tell me what the result covers. Leave the files untouched.
 
-Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-worktree/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs)
+Check the answer yourself. The frontend sends new or changed links, so changing only the task name produces an empty link update list. Run the command below from the repository root with Node.js 18 or later to reproduce both test cases. They exercise the frontend diff. Concurrent saves in two real browsers need separate verification. [Implementation](skills/engineering/joy-git/scripts/worktree_delivery_links.mjs) · [Tests](skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs)
 
 ```bash
-node --test skills/engineering/joy-worktree/scripts/test_worktree_delivery_links.mjs
+node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
 ```
 
 The pinned installation above reproduces 1.0.0. Omit `--pin` to select the latest release. [Browse releases](https://github.com/youngjunning/joystack/releases).
@@ -79,14 +79,13 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-shape](skills/engineering/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map, agent docs, and acceptance criteria |
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted UI evidence that keeps ordinary public links readable, or a private review packet when scan dimensions disagree or indexing fails |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted screenshots and continuous recordings with visible explanations on every output frame. Scan or indexing failures produce a private review packet. |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | A behavioral change needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
-| [joy-git](skills/engineering/joy-git/SKILL.md) | Merge/rebase conflicts, commit, push, PR, or merge is needed | Task-only commits and, when local history includes other work, a separately verified task-only fast-forward push from the target base; Git delivery evidence |
-| [joy-worktree](skills/engineering/joy-worktree/SKILL.md) | Find, resume, isolate, or retire a task directory | Worktrees only for actual isolation needs, evidence-complete creation plans, verified handback, and guarded closeout |
+| [joy-git](skills/engineering/joy-git/SKILL.md) | Git delivery, conflicts, or worktree management | Task-only commits and pushes, worktree inventory and handoff, and guarded cleanup |
 | [joy-continue](skills/engineering/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
@@ -118,7 +117,7 @@ See the [suite contract](skills/engineering/joy-stack/references/stack-contract.
 
 ## Worktree management
 
-`joy-worktree` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library. Install the core `joy-stack` together with each ledger client. Run `python3 skills/engineering/joy-stack/scripts/ledger.py status` for a read-only summary, or append `--json` for an agent.
+`joy-git` covers creation, purpose registration, continuation, and cleanup decisions as one task-directory lifecycle. Its helper uses native Git and the Python 3.9+ standard library. Install the core `joy-stack` together with each ledger client. Run `python3 skills/engineering/joy-stack/scripts/ledger.py status` for a read-only summary, or append `--json` for an agent.
 
 Work in the current checkout by default. A dirty or diverged checkout, a large task, or an expected PR does not justify a new worktree. Propose one only when a person currently asks for it, or when the current checkout is demonstrably unsafe and no existing worktree is reusable. An agent-proposed plan must review every existing worktree and separately rule out exact-path staging, a task branch in the current checkout, patch transfer, and waiting for the current checkout. The preview binds those findings plus the primary checkout, target ref, exact dirty paths, and expected handback route before a person confirms the plan.
 
@@ -152,13 +151,13 @@ $CODEX_HOME/worktrees/
 - The inventory covers registered or explicitly selected repositories, Codex's worktree root, and the old grouped layout under `.joystack/worktrees`. It does not discover legacy flat folders. `scan` saves observed facts in a separate JSON snapshot; unknown purposes, unresolved folders, read failures, and unchecked occupancy remain explicit.
 - Existing directories and Codex-managed worktrees are not automatically moved or claimed. Sharing a directory does not make Codex manage JoyStack-created worktrees. Age alone can prompt review, not deletion.
 - After a repository move, repair linked worktrees with Git. Once a worktree is natively removed and its path is absent, `forget --replacement-repo` verifies that the new repository no longer registers it before retiring a stale record.
-- Run `python3 skills/engineering/joy-worktree/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
-- The local workbench displays redacted Spotlight images as a searchable gallery with a full-size viewer and a download action for the archived image. Images stay in the private local archive and are read through a session-protected loopback endpoint; raw captures and filesystem paths are not exposed. On macOS, `python3 skills/engineering/joy-worktree/scripts/worktree_web.py --install-service` enables a login service that restarts after exit at `http://127.0.0.1:8765/` (`--port` changes the port); `--remove-service` removes it.
+- Run `python3 skills/engineering/joy-git/scripts/worktree_web.py` to open the local web ledger. It groups status by repository, scans an explicit repository, and registers or updates task purpose through the CLI. The server runs in the background; repeat the command to reopen it or add `--stop` to stop it. The page does not create or delete worktrees.
+- The local workbench displays redacted Spotlight images as a searchable gallery with a full-size viewer and a download action for the archived image. Images stay in the private local archive and are read through a session-protected loopback endpoint; raw captures and filesystem paths are not exposed. On macOS, `python3 skills/engineering/joy-git/scripts/worktree_web.py --install-service` enables a login service that restarts after exit at `http://127.0.0.1:8765/` (`--port` changes the port); `--remove-service` removes it.
 - Cleanup plans do not delete directories. A desktop UI can claim, update, and preview through this CLI without editing the ledger itself. Actual cleanup rechecks the reviewed HEAD and target commit, adopted work, unsaved files, retention reasons, and active sessions and processes.
 
 An explicit `JOYSTACK_HOME` configuration can override the data root. Restricted platforms supply an allowed path boundary through `JOYSTACK_WORKSPACE` or `--workspace`. That boundary does not redefine home: an incompatible default location must be reported rather than silently relocated to the working directory. Path checks do not replace the platform sandbox or exempt native side effects such as Git hooks.
 
-See the [worktree lifecycle](skills/engineering/joy-worktree/references/worktrees.md) for operations and the [global directory contract](skills/engineering/joy-stack/references/global-home.md) for paths and platform adaptation.
+See the [worktree lifecycle](skills/engineering/joy-git/references/worktrees.md) for operations and the [global directory contract](skills/engineering/joy-stack/references/global-home.md) for paths and platform adaptation.
 
 ## Updating
 
@@ -201,7 +200,7 @@ After updating, check that the host can discover the required modules. Reload re
 
 **1.x compatibility.** The public contract covers catalogued Skill names, documented CLI commands, existing JSON receipt fields and their meanings, and upgrades of persisted task and capture records. Compatible additions can ship in a minor release. Removing an entrypoint, changing the meaning of an exit code or requiring an incompatible data migration calls for a major release.
 
-**Upgrading from 0.x.** Install core, worktree and Spotlight at the same tag. Keep existing state and private archives. Spotlight callers must handle exit `4` (`cleanup_required`): the redacted record is committed, but private staging cleanup failed. Use the returned record once and clean up the named packet locally. Exit `3` still requests private review. [Spotlight receipts](skills/engineering/joy-spotlight/SKILL.md) · [Storage and migration](skills/engineering/joy-stack/references/global-home.md)
+**Upgrading from 0.x.** Install `joy-stack`, `joy-git`, and `joy-spotlight` at the same tag. The worktree tools and workbench ship with `joy-git`. See the [service migration steps](skills/engineering/joy-git/references/worktrees.md#本地网页台账) when an older service points to the former directory. Keep existing state and private archives. Spotlight callers must handle exit `4` (`cleanup_required`): the redacted record is committed, but private staging cleanup failed. Use the returned record once and clean up the named packet locally. Exit `3` still requests private review. [Spotlight receipts](skills/engineering/joy-spotlight/SKILL.md) · [Storage and migration](skills/engineering/joy-stack/references/global-home.md)
 
 The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
 
@@ -222,7 +221,7 @@ Run these commands in an active Python virtual environment.
 python3 -m pip install Pillow PyYAML==6.0.3
 python3 scripts/validate.py
 python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 -m unittest discover -s skills/engineering/joy-worktree/scripts -p 'test_*.py'
+python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
 ```
 
 Validation checks module metadata, catalog consistency, bundled resources, and the public-content boundary. Tests cover independent mounts and worktree management. On restricted platforms, test temporary directories follow the workspace rules.

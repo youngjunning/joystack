@@ -1,7 +1,7 @@
 ---
 name: joy-spotlight
 license: MIT
-description: During every UI automation task with page operations, use local scripts to capture or import, OCR, redact, rescan, and privately archive screenshots; inspect images with Codex only when the script reports review_required. 操作浏览器或 App 页面时，本地截图、OCR、遮盖、复扫并归档，仅异常时查看图片。
+description: Capture and privately archive UI screenshots with local OCR and redaction. For interaction recordings, capture continuous video using the host recorder and verify explanations on every output frame. 界面截图本机脱敏归档，连续录屏逐帧覆盖动作或状态说明。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -18,6 +18,14 @@ Turn an actual product flow into a screenshot or recording that lets a viewer un
 - **Edited demo video:** choose one representative task and the steps needed to show its result. Set the aspect ratio, duration, and playback format for the intended viewing surface; add captions, a loop, or a final CTA when useful. A useful sequence is starting state → user action → visible system response → result. Keep controls legible at the displayed size. Trim waiting time without changing the order or inventing an outcome; label simulated data and accelerated playback.
 
 Record the product version or environment, capture date, demonstrated task, and the observed result. Mark simulated data and edited demonstrations. A polished reconstruction must be labeled as such; do not present generated UI as a live screenshot.
+
+## Record and explain the entire interaction
+
+When the user asks for a recording of the full flow, start an actual browser, app, or screen recorder before the first action. Keep it running until the final state has been observed. Browser screencasts can emit frames on visual changes. Preserve the capture timestamps and hold the last visible frame while the page is static. Label the capture surface, test fixtures, any gaps, and any edited timing accurately. A slideshow assembled from state screenshots is a separate deliverable. Archive meaningful screenshots separately with the same capture group when available.
+
+Add a visible explanation to **every exported video frame**, including the opening view, idle periods, and the final view. Describe the action, the visible response, or what the current state proves. Keep one caption across consecutive frames with the same meaning and change it when the action or state changes. Write captions from observed evidence and apply the same privacy review to that text. Burn captions into the export and keep them clear of controls, status text, and other evidence. Add a caption area outside the captured content if the interface has no safe space.
+
+Before delivery, confirm that the caption timeline covers the first through the last decoded frame with no uncovered frame or ambiguous overlap. Check the exported pixels at the start and end and on both sides of each caption change. Record the verified coverage with the output. If continuous capture or caption verification is unavailable, report the missing evidence with the artifact.
 
 ## Archive screenshots from every UI automation task
 

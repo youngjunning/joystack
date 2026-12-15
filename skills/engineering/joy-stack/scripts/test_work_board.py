@@ -85,6 +85,8 @@ class BoardTests(unittest.TestCase):
             self.assertEqual(result["counts"]["verify"], 0)
             self.assertEqual(len(result["tasks"]), 1)
             self.assertEqual(result["tasks"][0]["title"], "Standalone")
+            self.assertEqual(result["projects"], ["JoyStack", "Project"])
+            self.assertEqual(work_board.list_board(project="Project")["tasks"], [])
             self.assertEqual(work_board.list_board(search="Review")["tasks"], [])
 
 

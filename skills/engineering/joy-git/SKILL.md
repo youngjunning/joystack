@@ -1,7 +1,7 @@
 ---
 name: joy-git
 license: MIT
-description: 安全处理合并/rebase 冲突并完成 Git 提交、推送、PR 与合并交付；需管理工作树时交接 joy-worktree。普通代码评审与无关只读问答不触发。 Resolve merge conflicts, deliver commits and pull requests.
+description: 处理 Git 提交、推送、PR/MR、合并与冲突复验，管理工作树的盘点、创建、任务台账、交接与安全关闭。普通代码评审与无关只读问答不触发。 Deliver Git changes and manage worktree lifecycles.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -11,17 +11,26 @@ metadata:
 
 跨技能交接按名称使用当前宿主已发现的 Skill，不要求相邻安装目录；缺少所需能力时报告缺项，不猜路径或擅自安装。
 
-负责 Git 提交、推送、合并及成果回收到主 checkout。产生仓库改动时，按项目规则与用户当次要求选择直接提交推送或任务分支 + PR；安全门通过后推进到获准终点。需要隔离、登记、查询或关闭工作树时交给 `joy-worktree`。遇到进行中的 merge/rebase 冲突时读取[合并与 Rebase 冲突](references/merge-conflicts.md)，按双方语义逐块解决并复验；不自动 abort、force push 或发明产品行为。它不替代实现、测试、评审或发布。
+负责 Git 提交、推送、合并及成果回收到主 checkout。产生仓库改动时，按项目规则与用户当次要求选择直接提交推送或任务分支 + PR；安全门通过后推进到获准终点。需要隔离、登记、查询或关闭工作树时读取[工作树生命周期](references/worktrees.md)。遇到进行中的 merge/rebase 冲突时读取[合并与 Rebase 冲突](references/merge-conflicts.md)，按双方语义逐块解决并复验；不自动 abort、force push 或发明产品行为。它不替代实现、测试、评审或发布。
 
-worktree 是工作区隔离手段，不是交付模式或外部变更的授权来源。项目约定复用长期工作分支时，优先在该分支连续提交；完成 worktree、commit 或 push 不自动创建新分支、PR/MR、发布单、变更单或其他平台对象。PR/MR 仍由本模块按项目规则或用户要求以及 head/base、review 门禁处理；发布单、变更单等非 Git 对象由所属领域 Skill 在下一步确实需要且目标对象、环境、风险、回滚与授权可核对时另行创建。`joy-git` 只为后者提供可引用的 Git 事实；平台回读后的交付关联由 `joy-worktree` 登记；它不连接外部平台，也不把缓存状态冒充实时门禁。
+worktree 是工作区隔离手段，不是交付模式或外部变更的授权来源。项目约定复用长期工作分支时，优先在该分支连续提交；完成 worktree、commit 或 push 不自动创建新分支、PR/MR、发布单、变更单或其他平台对象。PR/MR 仍由本模块按项目规则或用户要求以及 head/base、review 门禁处理；发布单、变更单等非 Git 对象由所属领域 Skill 在下一步确实需要且目标对象、环境、风险、回滚与授权可核对时另行创建。`joy-git` 只为后者提供可引用的 Git 事实；平台回读后的交付关联登记到工作树台账；它不连接外部平台，也不把缓存状态冒充实时门禁。
 
 ## 何时进入与交接
 
 Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通过，或用户明确要求 commit、push、PR、merge、Git 收尾时进入。输入是任务边界、项目协议、验证结果与当前仓库状态；输出是 Git 交付结果、提交/远端/PR 证据和保留事项。
 
-默认复用当前 checkout。确需由 JoyStack 自建目录时由 `joy-worktree` 核验已有目录、创建准入与当前计划的人工确认；交付完成后将采用目标、主目录回收和阻塞证据交回该模块。Codex 已托管的目录沿用宿主 Handoff 与清理；用户或项目要求主目录采用时，`joy-git` 仍执行安全的成果合回，不把宿主托管当作跳过依据。旧脚本入口见[工作树兼容说明](references/worktrees.md)。
-
 平台执行权限是上限；项目 `AGENTS.md`、发布协议和用户当次要求在该上限内优先于本模块。它们决定作者身份、默认交付方式、目标分支、PR/merge 门禁，以及 push 或 merge 是否具有发布副作用；本模块不猜测规则，不把安装当授权，也不把 Git 操作当发布或业务验收。受限平台从按名称发现的 `joy-stack` 读取其 `references/global-home.md`，在执行前校验实际路径与 Git common-dir。
+
+## 工作树管理
+
+默认复用当前 checkout。按仓库、精确目录、任务、会话或交付单号盘点 Git 现场、任务用途、关联对象和清理阻塞。沿用 `joy-stack` 的 SQLite 台账，通过[工作树 CLI](scripts/worktrees.py)与[本机工作台](scripts/worktree_web.py)读写。
+
+- 用 `list` 或 `show` 核对事实，确认已有工作树的用途后用 `register` 登记，阶段或交付关联变化用 `update` 回写。
+- 创建准入门要求先核对原地方案和已有工作树。确需 Agent 自建时，展示只读计划并取得对本次计划的明确确认后执行 `create --apply`，随后回读 Git 和台账。
+- 验证完成后核对采用目标，按[主目录合回协议](references/worktrees.md#任务验收后的合回)交接。宿主管理的目录使用宿主 Handoff 和清理，登记时使用 `--source codex-managed`。提交 PR/MR 前先把成果交回主 checkout。
+- 完成采用与占用核对后按授权清理，使用 `cleanup-plan` 或 `close --path` 预览。
+
+[工作树行为检查](references/worktree-checks.md)覆盖复用、创建确认、失败恢复和关闭前置条件。
 
 ## 建立安全边界
 

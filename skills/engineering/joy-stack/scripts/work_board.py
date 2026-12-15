@@ -87,8 +87,17 @@ def list_board(path=None, *, search="", stage="", project="", owner=""):
                         **dict(row), "source": "board"}
                 task["changes"] = json.loads(task.pop("changes_json"))
                 tasks.append(task)
+        repository_names = []
+        if "repositories" in tables:
+            for row in db.execute("SELECT details FROM repositories"):
+                name = json.loads(row[0]).get("name", "")
+                if isinstance(name, str) and name.strip():
+                    repository_names.append(name.strip())
     tasks = [task for task in tasks if task["stage"] in STAGES]
-    projects = sorted({task["project"] for task in tasks if task["project"]}, key=str.casefold)
+    project_names = {task["project"].casefold(): task["project"] for task in tasks if task["project"]}
+    for name in repository_names:
+        project_names.setdefault(name.casefold(), name)
+    projects = sorted(project_names.values(), key=str.casefold)
     owners = sorted({task["owner"] for task in tasks if task["owner"]}, key=str.casefold)
     if project:
         tasks = [task for task in tasks if task["project"] == project]

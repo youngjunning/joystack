@@ -100,14 +100,15 @@ def main():
         work_board.main(args.arguments)
         return
     core = Path(__file__).resolve().parents[1]
-    name, entry = ("worktree", "worktrees.py") if args.domain == "worktrees" else ("spotlight", "archive.py")
-    variable = f"JOYSTACK_{name.upper()}_SKILL_DIR"
+    worktrees = args.domain == "worktrees"
+    name, entry = ("git", "worktrees.py") if worktrees else ("spotlight", "archive.py")
+    variable = "JOYSTACK_WORKTREE_SKILL_DIR" if worktrees else "JOYSTACK_SPOTLIGHT_SKILL_DIR"
     configured = os.environ.get(variable)
     owner = Path(configured).expanduser() if configured else core.parent / f"joy-{name}"
     if not owner.is_absolute():
         cli.error(f"{variable} must be an absolute skill directory")
     script = owner / "scripts" / entry
-    client = "ledger_client.py" if name == "worktree" else "spotlight_ledger_client.py"
+    client = "ledger_client.py" if worktrees else "spotlight_ledger_client.py"
     if not script.is_file() or not (owner / "SKILL.md").is_file() or not (script.parent / client).is_file():
         cli.error(f"Install the matching joy-{name} module or set {variable} to its directory")
     env = {**os.environ, "JOYSTACK_CORE_SKILL_DIR": str(core)}

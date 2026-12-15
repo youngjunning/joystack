@@ -15,7 +15,7 @@ def load_store():
         core = Path(__file__).resolve().parents[2] / "joy-stack"
     source = core / "scripts/worktree_store.py"
     if not source.is_file() or not (core / "SKILL.md").is_file():
-        raise SystemExit("Worktree storage requires joy-stack. Install it alongside joy-worktree "
+        raise SystemExit("Worktree storage requires joy-stack. Install it alongside joy-git "
                          "or set JOYSTACK_CORE_SKILL_DIR to its installed directory.")
     spec = importlib.util.spec_from_file_location("joystack_worktree_store", source)
     sys.path.insert(0, str(source.parent))

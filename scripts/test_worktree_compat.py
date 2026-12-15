@@ -38,7 +38,7 @@ class InstalledWorktreeTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertEqual(index.read_bytes(), before)
 
-    def test_shared_core_old_paths_and_independent_mounts(self):
+    def test_worktrees_live_in_joy_git_with_shared_core_and_independent_mounts(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd() if os.getenv("JOYSTACK_WORKSPACE") else None) as tmp:
             root = Path(tmp).resolve()
             env = {**os.environ, "JOYSTACK_HOME": str(root / "data"), "CODEX_HOME": str(root / "codex")}
@@ -50,7 +50,7 @@ class InstalledWorktreeTests(unittest.TestCase):
                 return subprocess.run([sys.executable, str(skill / "scripts" / script), *args],
                                       cwd=root, env=env, capture_output=True, text=True)
 
-            owner = install("joy-worktree", root / "joy-worktree")
+            owner = install("joy-git", root / "joy-git")
             missing_core = run(owner, "worktrees.py", "init")
             self.assertNotEqual(missing_core.returncode, 0)
             self.assertIn("JOYSTACK_CORE_SKILL_DIR", missing_core.stderr)
@@ -61,12 +61,11 @@ class InstalledWorktreeTests(unittest.TestCase):
             self.assertFalse((root / "data").exists())
             first = run(owner, "worktrees.py", "init")
             self.assertEqual(first.returncode, 0, first.stderr)
-            legacy = install("joy-git", root / "joy-git")
-            second = run(legacy, "worktrees.py", "init")
+            second = run(core, "ledger.py", "worktrees", "init")
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(json.loads(first.stdout), json.loads(second.stdout))
             owner = owner.rename(root / "separate-mount")
-            missing = run(legacy, "worktree_web.py", "--help")
+            missing = run(core, "ledger.py", "worktrees", "init")
             self.assertNotEqual(missing.returncode, 0)
             self.assertIn("JOYSTACK_WORKTREE_SKILL_DIR", missing.stderr)
             env["JOYSTACK_WORKTREE_SKILL_DIR"] = str(owner)
@@ -79,7 +78,7 @@ class InstalledWorktreeTests(unittest.TestCase):
             self.assertEqual(routed.returncode, 0, routed.stderr)
             self.assertEqual(json.loads(routed.stdout), json.loads(first.stdout))
             env["JOYSTACK_CORE_SKILL_DIR"] = str(core)
-            self.assertEqual(run(legacy, "worktree_web.py", "--help").returncode, 0)
-            explicit = run(legacy, "worktrees.py", "init")
+            self.assertEqual(run(owner, "worktree_web.py", "--help").returncode, 0)
+            explicit = run(owner, "worktrees.py", "init")
             self.assertEqual(explicit.returncode, 0, explicit.stderr)
             self.assertEqual(json.loads(first.stdout), json.loads(explicit.stdout))
