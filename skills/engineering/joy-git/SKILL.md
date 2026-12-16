@@ -27,7 +27,7 @@ Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通�
 
 - 用 `list` 或 `show` 核对事实，确认已有工作树的用途后用 `register` 登记，阶段或交付关联变化用 `update` 回写。
 - 默认使用当前工作树。遇到可核实的阻塞，按创建准入门核对已有附加工作树及原地或延后方案。任何新建都先展示只读计划并等待当前用户明确确认，包含用户已经点名要求新建和宿主代建的情况。JoyStack 自建使用 `create --apply`，随后回读 Git 和台账。
-- 验证完成后核对采用目标，按[主工作树合回协议](references/worktrees.md#任务验收后的合回)交接。宿主管理的目录使用宿主 Handoff 和清理，登记时使用 `--source codex-managed`。提交 PR/MR 前先把成果交回主工作树。
+- 验证完成后核对采用目标，按[主工作树合回协议](references/worktrees.md#任务验收后的合回)交接。宿主管理的目录使用宿主 Handoff 和清理，登记时使用 `--source codex-managed`。提交 PR/MR 的执行目录按[变更交付契约](references/pr-delivery.md)确定。
 - 完成采用与占用核对后按授权清理，使用 `cleanup-plan` 或 `close --path` 预览。
 
 [工作树行为检查](references/worktree-checks.md)覆盖复用、创建确认、失败恢复和关闭前置条件。
@@ -64,7 +64,7 @@ Git 交付在 `joy-verify` 已给出相称证据、需要的 `joy-loop` 已通�
 
 ## 选择交付模式
 
-任务采用 PR/MR、接手已有变更、只准备不合并或等待平台门禁时，先读[变更交付契约](references/pr-delivery.md)。提交 PR/MR 前，必须确认任务成果已交回主工作树，并在主工作树核对源版本和执行提交。普通直接提交推送仍沿用项目规则。
+任务采用 PR/MR、接手已有变更、只准备不合并或等待平台门禁时，先读[变更交付契约](references/pr-delivery.md)。提交前按该契约核对执行工作树和源版本。普通直接提交推送仍沿用项目规则。
 
 先从项目约定或用户当次要求确定交付终点，再选择模式；不能从“使用了 worktree”“任务已经完成”或“已有可推送分支”反推出 PR/MR。若项目惯例是在一个工作分支持续开发，且没有 required review、分支保护或明确评审请求，就保留该分支并按获准范围提交/推送，不额外创建评审对象。
 
