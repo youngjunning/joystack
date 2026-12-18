@@ -1,0 +1,146 @@
+# PostgreSQL and Prisma field design
+
+For each table, identify who writes to it, which predicates and joins matter, and what needs to be retained or restored. Document field semantics, nullability, default generation, and the write path responsible for changes. Use PostgreSQL constraints for invariants that every writer must follow.
+
+## Design in this order
+
+| Decision | Question to answer | What to write down |
+| --- | --- | --- |
+| Row meaning | What does exactly one row represent? Which facts can occur more than once? | One sentence per table. Give independently queried or retained occurrences their own rows. |
+| Ownership and relationships | Who owns it? Can the relationship be missing? What happens when a parent is deleted? | Cardinality, FK columns, nullability, and deletion policy. Use an explicit join model when a relationship has fields or its own lifecycle. |
+| Identity and invariants | How do callers refer to a row? What must be unique, even if requests race? | Primary key, scoped business keys, foreign keys, and any required CHECK. Use PostgreSQL's nullable-unique semantics only when multiple missing values are intended. |
+| Fields and writers | What fact does each field represent? Who writes it, and when can it be empty? | Type, nullability, default, writer, and lifecycle. Put fields that are queried, joined, or constrained in typed columns. Use JSONB for genuinely variable payloads. |
+| Query paths | What exact scope, filter, ordering, and pagination does the service need? | A few representative queries and the indexes that serve them. Check whether the primary/unique constraint already supplies an index. |
+| Lifecycle | Can a record be modified, retried, restored, or expired? | State transitions, timestamp semantics, concurrency rules, and retention. Keep inherited table mappings distinct from newly owned schema. |
+
+Design from the data first, express it in Prisma, then compare the approved DDL with the model. Where the chosen Prisma schema or tooling does not express a required database invariant, record it alongside the SQL and verify the actual database object.
+
+## Common field template
+
+### Name new tables and columns
+
+Use lowercase `snake_case` for new PostgreSQL tables and columns. Use `PascalCase` for Prisma model names and `camelCase` for Prisma fields. Map model names to physical table names with `@@map`, and map field names to physical column names with `@map` where they differ. For example, `ExampleRecord` uses `@@map("example_records")`, and `updatedAt` uses `@map("updated_at")`. A field such as `id` already matches its column name.
+
+When mapping an existing table, use its actual physical identifiers. Any rename is a separate migration decision.
+
+### Select the default fields
+
+Use each row whose scope matches the new model.
+
+| Scope | Default fields | Field descriptions |
+| --- | --- | --- |
+| Ordinary mutable business entity | `id`, `created_at`, `updated_at` | `id` is the stable record identifier. `created_at` is when the row was created. `updated_at` is the time of the latest write covered by the update policy, initialized on insert. Use `timestamptz(3)` when millisecond precision fits. |
+| User-managed record | `created_by`, `updated_by` | `created_by` identifies the actor that created the record. `updated_by` identifies the latest actor under the update policy. Use stable IDs from the trusted identity context and define the identity of automated writers. |
+| User-managed record with a normal delete action | `deleted_at`, `deleted_by` | `deleted_at` is when the record was soft-deleted. `deleted_by` identifies the actor that deleted it. Use recoverable deletion where retention and erasure requirements permit it. Both fields start as `NULL`. |
+
+A composite key may identify a pure relationship row. Use `created_at` for the creation timestamp in the common template. Add a separate business timestamp when the domain tracks a distinct event. Append-only events and temporary data choose fields according to their own lifecycle.
+
+For an ordinary user-managed entity with recoverable deletion, the template below assumes every writer has an authenticated user or system identity. Adapt the stable actor ID type to the identity contract and add the required business fields and constraints for the model.
+
+```prisma
+model ExampleRecord {
+  /// Stable record identifier.
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Record creation time.
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Latest write covered by the update policy, initialized on creation.
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Identity of the actor that created the record.
+  createdBy String    @map("created_by")
+  /// Identity of the actor that made the latest covered write.
+  updatedBy String    @map("updated_by")
+  /// Soft-deletion time; NULL means the record is active.
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Identity of the actor that deleted the record; cleared on restore.
+  deletedBy String?   @map("deleted_by")
+
+  @@map("example_records")
+}
+```
+
+Initialize `createdBy` and `updatedBy` from the trusted identity context on creation. Advance `updatedBy` on normal changes, deletion and restoration. Set and clear the paired deletion fields atomically; if every delete has an actor, use a PostgreSQL CHECK to enforce that both fields are NULL or both are populated.
+
+### Document every new field
+
+Describe what the field means in the business domain. Include units, the meaning of `NULL`, or who sets the value when those details matter to a reader. Add a `///` description above the Prisma field and a matching PostgreSQL column comment in the approved DDL. Verify both descriptions when a field's meaning changes.
+
+```prisma
+/// Time of the latest write covered by the record's update policy.
+updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+```
+
+```sql
+COMMENT ON COLUMN public.example_records.updated_at
+  IS 'Time of the latest write covered by the record update policy.';
+```
+
+## Fields driven by the use case
+
+- Use `occurred_at` or `recorded_at` when those events have distinct meanings. Add `expires_at` for a defined deadline with an enforcement or cleanup path.
+- Use `status` for a business state machine. Add `version` for optimistic concurrency, checking the old value and incrementing it in the same update.
+- Use `tenant_id`, `owner_id`, `source`, and `external_id` for ownership, scope, or synchronization. Include scope in the relevant queries and uniqueness constraints. Actor attribution records who acted. Ownership determines whose record it is.
+
+Apply the template to new designs. Evaluate existing fields and indexes against their read and write paths and business contracts before proposing removals.
+
+Use database defaults that everyone inserting the row should receive. For example, SQL `DEFAULT gen_random_uuid()` maps to Prisma `@default(dbgenerated("gen_random_uuid()"))`; Prisma `uuid()` generates the value in the client. `DEFAULT now()` initializes a timestamp on insert. For subsequent writes, use Prisma `@updatedAt` when Prisma owns the write path or define a shared update mechanism for SQL jobs and other services.
+
+For soft deletion, define active queries, related records, authorization, and restoration in the data access layer. Confirm nested operations and raw SQL separately. When eligible business keys can be reused, enforce active-row uniqueness with a PostgreSQL partial unique index and handle restore collisions. Use stable primary keys for references to records. Verify the index predicate and validity after migration.
+
+Write `deleted_at` and `deleted_by` together on deletion. Clear them together on restore. Use an audit record when deletion and restoration history must survive restoration.
+
+### Verify the first model that uses soft deletion
+
+- Check that ordinary detail, list, count, relationship, and raw SQL queries hide deleted rows. Verify that normal updates cannot change deleted rows and that the trash view and restore action enforce the same access scope as the live record.
+- Delete and restore with a single conditional update per action. Include authorized scope and the expected deletion state in the predicate, and update both deletion fields atomically. If all deleters have an identity, a database check can require the two fields to be null or populated together.
+- On real PostgreSQL, verify repeated deletion, concurrent state transitions, and restoration. If an active unique key can be reused, verify that a new record can take the key and that restoring the old record reports a conflict without altering either record.
+- Decide how related records are exposed while a parent is deleted, who can purge records, and how long they are retained. Exercise the entity's actual service or API against the target schema before describing the mechanism as ready.
+
+## Worked example: a task and its runs
+
+Assume users list their task definitions and can start a task more than once. Each execution has its own status and history. Retrying the same submission must return the same run; a deliberate new execution uses a new request key. Runs remain available for investigation.
+
+```prisma
+enum TaskRunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+
+  @@map("task_run_status")
+}
+
+model Task {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId   String    @map("owner_id")
+  title     String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  runs      TaskRun[]
+
+  @@index([ownerId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("tasks")
+}
+
+model TaskRun {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId      String        @map("task_id") @db.Uuid
+  requestKey  String        @map("request_key")
+  status      TaskRunStatus @default(QUEUED)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startedAt   DateTime?     @map("started_at") @db.Timestamptz(3)
+  finishedAt  DateTime?     @map("finished_at") @db.Timestamptz(3)
+  task        Task          @relation(fields: [taskId], references: [id], onDelete: Restrict)
+
+  @@unique([taskId, requestKey])
+  @@index([taskId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("task_runs")
+}
+```
+
+- The FK binds every run to an existing task, and `Restrict` requires an explicit retention decision before deleting a task with history. Here `ownerId` is an external identity; if ownership is managed in this database, design the appropriate FK and match the owner's ID type.
+- The task list filters by `ownerId`; the run history filters by `taskId`. Both sort by descending creation time and ID, with ID breaking timestamp ties for pagination. The idempotency constraint has a different purpose: it protects concurrent requests that submit the same key for the same task.
+- `created_at` tells when the run was queued. The nullable `started_at` and `finished_at` record separate facts. A worker should update the status and its timestamp in the same write, conditioned on the prior state if workers can race. The enum limits valid values; the write rules control transitions.
+- Treat `requestKey` as part of the API contract. Authorize access to the parent task before creating or looking up a run. If the same key arrives with a different payload, define whether the request is rejected or resolves to the original run.
+
+See [Prisma Schema API](https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference), [PostgreSQL UUID functions](https://www.postgresql.org/docs/current/functions-uuid.html), and [partial indexes](https://www.postgresql.org/docs/current/indexes-partial.html).

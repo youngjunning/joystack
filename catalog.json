@@ -42,6 +42,12 @@
     "summary": "承接测试策略、TDD、受影响测试选测与执行、Web/API 目标环境、AI/Agent 对照评测、失败分类与质量治理"
   },
   {
+    "name": "joy-pg",
+    "category": "engineering",
+    "path": "skills/engineering/joy-pg",
+    "summary": "PostgreSQL 与 Prisma 建模、软删除、SQL 迁移、环境与权限验收，按平台选择 RDS/DMS 等专项指南"
+  },
+  {
     "name": "joy-spotlight",
     "category": "engineering",
     "path": "skills/engineering/joy-spotlight",
