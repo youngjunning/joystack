@@ -1,0 +1,54 @@
+# PostgreSQL migration and environment evidence
+
+Use this workflow for self-managed PostgreSQL or any managed provider. Establish the actual database and schema before preparing SQL. For Alibaba Cloud DMS, also follow the [platform guide](aliyun/README.md).
+
+## Prepare a change
+
+1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.
+2. Separate fresh-schema initialization from migration of existing data. For a required field on a populated table, expand compatibly, deploy compatible writers when necessary, backfill in bounded ranges, verify rows, and then enforce constraints. Remove obsolete fields after consumers have switched. Keep each schema or data change and readback separately reviewable.
+3. For large DML, decide on a stable range or key, a pending condition, progress checkpoint, stopping count and concurrent-write strategy. Consider locks, replication lag and downtime budget. Use a transaction where supported by the intended operation; a partial outcome or retry requires readback and a fresh plan.
+4. `CREATE INDEX CONCURRENTLY` needs execution outside a transaction block and can leave an invalid index if interrupted. For suitable foreign key or CHECK constraints, consider `NOT VALID` followed by `VALIDATE CONSTRAINT`. Check the server version, actual lock behavior, supported syntax and the deployment's change mechanism. See [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) and [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
+5. Test SQL semantics and migration ordering on matching PostgreSQL and an appropriate dataset. Prepare the approved execution mechanism or a manual checklist. Never infer actual database state from a schema file, pending directory or change request alone.
+
+## Read-only schema checks
+
+Replace `app` and `example_items` with the verified target. Confirm the session and table exist before interpreting an empty column, constraint or index result.
+
+```sql
+SELECT current_database() AS database_name, current_schema() AS search_path_schema,
+       session_user AS login_role, current_user AS effective_role,
+       to_regclass('app.example_items') AS target_table;
+
+SELECT column_name, udt_schema, udt_name, is_nullable, column_default
+FROM information_schema.columns
+WHERE table_schema = 'app' AND table_name = 'example_items'
+ORDER BY ordinal_position;
+
+SELECT attname AS column_name, col_description(attrelid, attnum) AS description
+FROM pg_attribute
+WHERE attrelid = to_regclass('app.example_items') AND attnum > 0 AND NOT attisdropped
+ORDER BY attnum;
+
+SELECT conname, convalidated, pg_get_constraintdef(oid) AS definition
+FROM pg_constraint
+WHERE conrelid = to_regclass('app.example_items')
+ORDER BY conname;
+
+SELECT indexrelid::regclass AS index_name, indisready, indisvalid,
+       pg_get_indexdef(indexrelid) AS definition
+FROM pg_index
+WHERE indrelid = to_regclass('app.example_items')
+ORDER BY index_name;
+```
+
+Add a data check with the actual predicate or key, such as remaining nulls, duplicates, or missing parent rows. Run large validation scans within the target's read workload budget. Verify role and TLS using the [session probes](session-checks.md). Compare the deployed ORM schema and run the relevant business smoke test when authorized.
+
+## Link SQL to the actual database
+
+Maintain one discoverable status record next to the migration files for each change and target environment. Record the exact SQL revision, target instance/database/schema, stage, approval or execution ID if applicable, timestamp, execution outcome, PostgreSQL readback including expected and observed results and relevant counts, application acceptance, and remaining recovery work. Preserve historical evidence if a later readback reveals drift.
+
+Archive a pending environment-specific SQL file once successful execution and matching readback are established. If the object exists but its execution provenance is missing, record the observed state and mark provenance unverified. Directory names describe repository organization; the verification record and current database evidence determine whether another action is needed.
+
+## Recover using observed state
+
+If precheck fails before execution, diagnose the precheck mechanism. If a task fails after starting, identify committed statements or batches before retrying. For incorrect DML, review the reverse operation or verified backup and account for legitimate later writes. For incorrect DDL or row loss, compare historical schema and actual backup/PITR coverage; reversing schema changes cannot reconstruct lost rows. Choose resume, compensation, or restore under the approved change process. Reread schema and data after recovery.
