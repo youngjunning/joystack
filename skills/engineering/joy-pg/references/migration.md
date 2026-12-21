@@ -2,6 +2,8 @@
 
 Use this workflow for self-managed PostgreSQL or any managed provider. Establish the actual database and schema before preparing SQL. For Alibaba Cloud DMS, also follow the [platform guide](aliyun/README.md).
 
+Follow the [schema selection rules](modeling.md#choose-the-schema): default new application-owned tables to `public`, introduce dedicated schemas for defined isolation requirements, and preserve the physical schema of existing tables. Verify the chosen schema and effective privileges in the target database before executing DDL.
+
 ## Prepare a change
 
 1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.
@@ -9,6 +11,14 @@ Use this workflow for self-managed PostgreSQL or any managed provider. Establish
 3. For large DML, decide on a stable range or key, a pending condition, progress checkpoint, stopping count and concurrent-write strategy. Consider locks, replication lag and downtime budget. Use a transaction where supported by the intended operation; a partial outcome or retry requires readback and a fresh plan.
 4. `CREATE INDEX CONCURRENTLY` needs execution outside a transaction block and can leave an invalid index if interrupted. For suitable foreign key or CHECK constraints, consider `NOT VALID` followed by `VALIDATE CONSTRAINT`. Check the server version, actual lock behavior, supported syntax and the deployment's change mechanism. See [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) and [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
 5. Test SQL semantics and migration ordering on matching PostgreSQL and an appropriate dataset. Prepare the approved execution mechanism or a manual checklist. Never infer actual database state from a schema file, pending directory or change request alone.
+
+### Batch field renames from an administrative SQL editor
+
+An administrative workbench can accept a bounded batch of independent column renames on a single verified table. Parse PostgreSQL syntax into structured rename operations, resolve the schema explicitly, validate distinct source and target names, check source existence and target absence, and retain the precheck snapshot. Generate quoted, canonical SQL from the structured input. Use the existing authorized schema-change workflow for review, confirmation, execution and readback. Bind the approval to the exact target and reviewed operation set, recheck structure before execution, and execute the approved related renames atomically where supported. Reject mixed statement types, ambiguous chains, cross-table batches, protected objects and unsupported operations; review them through their specific workflows. Do not treat a workbench's SQL preview as authorization to run DDL, and verify all application readers and writers for old column-name dependencies before approving a rename.
+
+### Visual database administration
+
+Prefer structured table, field, index, constraint and row forms that generate a change draft and show the SQL, target, expected effect and risks for confirmation. Keep the SQL editor available as a separate entry. Use visual selection of the table and every primary-key column. If results are formatted or truncated for rendering, provide trustworthy editability metadata or a separate exact key; never reconstruct a mutation key from truncated presentation text. Database-generated keys and ordinary defaults should be supported with an operation identity that remains stable during retries, a transactional deduplication record when required, and explicit readback after an ambiguous result. Include actual column typmod (precision or length) and relevant constraints/defaults in reviewed structure snapshots. Ordinary length, conversion, constraint and lock risks can be advisory with confirmation; database authorization, environment identity, execution scope and platform approvals still apply. Effects that cannot be bounded by the selected operation need their appropriate reviewed workflow.
 
 ## Read-only schema checks
 

@@ -16,6 +16,7 @@ Own PostgreSQL data design, migration semantics and database evidence. Identify 
 | Task | Reference | Output |
 | --- | --- | --- |
 | Schema and model design, field defaults, constraints, indexes, timestamps, soft deletion and Prisma | [Modeling](references/modeling.md) | Model, physical identifiers, business invariants, write rules and representative queries |
+| Prisma 8 adoption, contract generation, centralized data access, runtime and soft deletion | [Prisma 8](references/prisma8.md) | Version-compatible contract, client and repository boundaries, upgrade checks and local integration evidence |
 | Application connection, version, TLS and effective privileges | [Session checks](references/session-checks.md) | Per-environment connection and role evidence |
 | New or existing schema migration, DDL, DML, backfill, recovery and verification | [Migration workflow](references/migration.md) | Ordered change SQL, verification queries, recovery plan and environment-specific execution evidence |
 | Alibaba Cloud RDS for PostgreSQL or Data Management (DMS) | [Alibaba Cloud platform guide](references/aliyun/README.md) | RDS configuration, DMS registration, ticket selection, precheck, troubleshooting and readback |
@@ -25,8 +26,9 @@ For other managed services or self-managed PostgreSQL, use the same database wor
 ## Design a model
 
 - Establish row meaning, relationships, ownership, required invariants and query paths. Use PostgreSQL constraints to enforce invariants across writers, and verify Prisma mappings against the physical schema.
+- Place new application-owned tables in `public` by default. Create a dedicated schema when there is a defined ownership, namespace or access-isolation requirement. Preserve existing schema mappings and follow the [schema selection rules](references/modeling.md#choose-the-schema).
 - For ordinary mutable business entities default to a stable primary key, `created_at`, `updated_at` and required business fields. User-managed records default to `created_by` and `updated_by`; ordinary recoverable deletion defaults to paired `deleted_at` and `deleted_by`. Add optional `expires_at` when a defined expiry and enforcement or cleanup path exist. Use `snake_case` for new PostgreSQL tables and columns, `camelCase` for Prisma fields and `@map` / `@@map` as needed. Document model fields and physical column comments.
-- Use `timestamptz` for instants, database insert defaults where appropriate, and agree which writers maintain update time and actor. `@updatedAt` is maintained by Prisma; direct SQL and other clients need a shared policy. Keep existing physical mappings until their rename is independently approved.
+- Use `timestamptz` for instants and database insert defaults where appropriate. Inspect the Prisma version and contract authoring format. Prisma 7 `@updatedAt` and Prisma 8 `@onUpdate(now())` are ORM-managed; direct SQL and other clients need a shared update policy. Keep existing physical mappings until their rename is independently approved.
 - For soft deletion, concentrate scoped reads, updates, atomic deletion and restoration in the data access layer. Hide deleted rows from ordinary queries and validate relationship operations, raw SQL, concurrent state changes and restore collisions on real PostgreSQL. Use an active-row partial unique index when a business key can be reused; choose retention and purge based on the record lifecycle.
 
 ## Verify each environment
