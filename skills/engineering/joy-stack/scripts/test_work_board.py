@@ -89,6 +89,15 @@ class BoardTests(unittest.TestCase):
             self.assertEqual(work_board.list_board(project="Project")["tasks"], [])
             self.assertEqual(work_board.list_board(search="Review")["tasks"], [])
 
+    def test_project_options_match_exact_project_filters(self):
+        with tempfile.TemporaryDirectory() as home, patch.dict(os.environ, {"JOYSTACK_HOME": home}):
+            first = work_board.save_task({"title": "First task", "project": "JoyStack", "stage": "backlog"})
+            second = work_board.save_task({"title": "Second task", "project": "joystack", "stage": "backlog"})
+            self.assertEqual(work_board.list_board()["projects"], ["JoyStack", "joystack"])
+            for task in (first, second):
+                filtered = work_board.list_board(project=task["project"])
+                self.assertEqual([row["id"] for row in filtered["tasks"]], [task["id"]])
+
 
 if __name__ == "__main__":
     unittest.main()

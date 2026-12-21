@@ -208,9 +208,11 @@ git pull --ff-only
 
 ## 版本与发布
 
-**1.x 兼容范围。** 公开契约包括目录内的 Skill 名、文档列出的 CLI 命令、已有 JSON 回执字段及其含义，以及任务记录和截图记录的升级路径。兼容的新增能力使用次版本发布；移除公开入口、改变退出码含义或要求不兼容的数据迁移时使用主版本。
+**公开兼容范围。** 公开契约包括目录内的 Skill 名、文档列出的 CLI 命令、已有 JSON 回执字段及其含义，以及任务记录和截图记录的升级路径。兼容的新增能力使用次版本发布；移除公开入口、改变退出码含义或要求不兼容的数据迁移时使用主版本。
 
-**从 0.x 升级。** 将核心、worktree 和 Spotlight 模块装到同一标签，保留现有台账和私有截图目录。调用 Spotlight 的自动化需处理退出码 `4`（`cleanup_required`）：脱敏图已归档，私有暂存清理失败。复用返回的归档记录，在本地处理回执指定的暂存包；退出码 `3` 仍表示需要私有复核。[Spotlight 回执](skills/engineering/joy-spotlight/SKILL.md) · [存储与升级](skills/engineering/joy-stack/references/global-home.md)
+**从带有 `joy-worktree` 的版本升级。** 安装同一标签的 `joy-stack`、`joy-git` 和 `joy-spotlight`。使用 `joy-git` 中的 CLI 和工作台入口，沿用现有 SQLite 台账和私有归档。macOS 保活服务仍指向旧目录时，按[服务迁移步骤](skills/engineering/joy-git/references/worktrees.md#本地网页台账)重新挂载。
+
+**从 0.x 升级。** 调用 Spotlight 的自动化需处理退出码 `4`（`cleanup_required`）：脱敏图已归档，私有暂存清理失败。复用返回的归档记录，在本地处理回执指定的暂存包；退出码 `3` 仍表示需要私有复核。[Spotlight 回执](skills/engineering/joy-spotlight/SKILL.md) · [存储与升级](skills/engineering/joy-stack/references/global-home.md)
 
 [`main` 的发布工作流](.github/workflows/release.yml)通过仓库校验和测试后，自动为验证过的提交创建 `vX.Y.Z` tag，并在 [GitHub Releases](https://github.com/youngjunning/joystack/releases) 发布说明。稳定版本以 tag 为准，不另存手工版本号；首版为 `v0.1.0`。
 

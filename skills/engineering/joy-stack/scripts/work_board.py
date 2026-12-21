@@ -94,10 +94,9 @@ def list_board(path=None, *, search="", stage="", project="", owner=""):
                 if isinstance(name, str) and name.strip():
                     repository_names.append(name.strip())
     tasks = [task for task in tasks if task["stage"] in STAGES]
-    project_names = {task["project"].casefold(): task["project"] for task in tasks if task["project"]}
-    for name in repository_names:
-        project_names.setdefault(name.casefold(), name)
-    projects = sorted(project_names.values(), key=str.casefold)
+    project_names = {task["project"] for task in tasks if task["project"]}
+    project_names.update(repository_names)
+    projects = sorted(project_names, key=lambda name: (name.casefold(), name))
     owners = sorted({task["owner"] for task in tasks if task["owner"]}, key=str.casefold)
     if project:
         tasks = [task for task in tasks if task["project"] == project]

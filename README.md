@@ -199,9 +199,11 @@ After updating, check that the host can discover the required modules. Reload re
 
 ## Versions and releases
 
-**1.x compatibility.** The public contract covers catalogued Skill names, documented CLI commands, existing JSON receipt fields and their meanings, and upgrades of persisted task and capture records. Compatible additions can ship in a minor release. Removing an entrypoint, changing the meaning of an exit code or requiring an incompatible data migration calls for a major release.
+**Public compatibility.** The public contract covers catalogued Skill names, documented CLI commands, existing JSON receipt fields and their meanings, and upgrades of persisted task and capture records. Compatible additions can ship in a minor release. Removing an entrypoint, changing the meaning of an exit code or requiring an incompatible data migration calls for a major release.
 
-**Upgrading from 0.x.** Install `joy-stack`, `joy-git`, and `joy-spotlight` at the same tag. The worktree tools and workbench ship with `joy-git`. See the [service migration steps](skills/engineering/joy-git/references/worktrees.md#本地网页台账) when an older service points to the former directory. Keep existing state and private archives. Spotlight callers must handle exit `4` (`cleanup_required`): the redacted record is committed, but private staging cleanup failed. Use the returned record once and clean up the named packet locally. Exit `3` still requests private review. [Spotlight receipts](skills/engineering/joy-spotlight/SKILL.md) · [Storage and migration](skills/engineering/joy-stack/references/global-home.md)
+**Upgrading from a version with `joy-worktree`.** Install `joy-stack`, `joy-git`, and `joy-spotlight` at the same tag. Use the CLI and workbench entrypoints in `joy-git` and keep your existing SQLite ledger and private archives. If an existing macOS service points to the old directory, follow the [service migration steps](skills/engineering/joy-git/references/worktrees.md#本地网页台账).
+
+**Upgrading from 0.x.** Spotlight callers must handle exit `4` (`cleanup_required`): the redacted record is committed, but private staging cleanup failed. Use the returned record once and clean up the named packet locally. Exit `3` still requests private review. [Spotlight receipts](skills/engineering/joy-spotlight/SKILL.md) · [Storage and migration](skills/engineering/joy-stack/references/global-home.md)
 
 The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
 
