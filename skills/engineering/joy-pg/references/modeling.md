@@ -17,6 +17,14 @@ Design from the data first, express it in Prisma, then compare the approved DDL 
 
 ## Common field template
 
+### Choose the schema
+
+Use `public` for new application-owned tables by default, including the common Prisma Model template. Qualify physical names in migration SQL, such as `public.example_records`, and verify that the Prisma contract targets the same schema. Preserve the actual schema when mapping existing tables.
+
+Create a dedicated schema when the application has a defined isolation requirement, such as separate module ownership, different role access to a collection of objects, or independently managed namespaces for multiple applications. Specify the owner, permitted roles, `USAGE` and `CREATE` grants, object privileges, Prisma mapping, and migration workflow before adopting it.
+
+`public` is a schema name; `PUBLIC` is the grant recipient representing all roles. Schema access and table access are separate privileges. Check effective privileges, ownership, role membership and default privileges in each environment. A dedicated schema adds a namespace-level privilege boundary; per-user row isolation requires an appropriate application access policy or row-level security. For PostgreSQL 15 and later, verify the actual `public` schema grants, especially on upgraded or managed databases. See [PostgreSQL schemas](https://www.postgresql.org/docs/current/ddl-schemas.html) and [privileges](https://www.postgresql.org/docs/current/ddl-priv.html).
+
 ### Name new tables and columns
 
 Use lowercase `snake_case` for new PostgreSQL tables and columns. Use `PascalCase` for Prisma model names and `camelCase` for Prisma fields. Map model names to physical table names with `@@map`, and map field names to physical column names with `@map` where they differ. For example, `ExampleRecord` uses `@@map("example_records")`, and `updatedAt` uses `@map("updated_at")`. A field such as `id` already matches its column name.

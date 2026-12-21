@@ -2,6 +2,8 @@
 
 Use this workflow for self-managed PostgreSQL or any managed provider. Establish the actual database and schema before preparing SQL. For Alibaba Cloud DMS, also follow the [platform guide](aliyun/README.md).
 
+Follow the [schema selection rules](modeling.md#choose-the-schema): default new application-owned tables to `public`, introduce dedicated schemas for defined isolation requirements, and preserve the physical schema of existing tables. Verify the chosen schema and effective privileges in the target database before executing DDL.
+
 ## Prepare a change
 
 1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.
