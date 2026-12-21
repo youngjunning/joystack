@@ -84,7 +84,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-build](skills/engineering/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
 | [joy-pg](skills/engineering/joy-pg/SKILL.md) | PostgreSQL / Prisma 建模、软删除、SQL 迁移、实际连接与权限验收 | 数据库字段与约束、分阶段变更 SQL、环境回读及 RDS/DMS 等平台专项指南 |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键状态及操作流程 | 本地脱敏截图和逐帧带说明的连续录屏。扫描或索引异常时返回私有复核包。 |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键状态及操作流程 | 本地脱敏截图和逐帧带说明的连续录屏，普通公开链接保持可读。扫描或索引异常时返回私有复核包。 |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要证明某项结果成立 | 测试或验收证据及未覆盖的边界 |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
@@ -136,7 +136,7 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
 
-PR/MR 必须从仓库主工作树提交。JoyStack 自建或宿主管理的附加工作树都要先把成果交回主工作树，并核对源提交。
+PR/MR 默认从仓库主工作树提交。附加工作树先把成果交回主工作树并核对源提交。平台允许且用户当次明确指定时，可从指定的附加工作树提交。
 
 JoyStack 自建 worktree 的成果进入采用目标后，还需安全回收到项目日常主工作树。Codex 托管 worktree 的创建、会话 Handoff、快照与清理由 Codex 负责；JoyStack 登记任务和交付事实，不强制 Local Handoff。确认来源后用 `register --source codex-managed` 标注；JoyStack `close` 拒绝删除该来源，来源不明的已认领目录在删除前须明确核实归属。目录位于 `$CODEX_HOME/worktrees` 不足以证明归属。
 

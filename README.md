@@ -80,7 +80,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-build](skills/engineering/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |
 | [joy-test](skills/engineering/joy-test/SKILL.md) | Testing strategy, TDD, affected test selection, Web/API acceptance or Agent evals | Test implementation, selection rationale, execution evidence, failure classification and quality governance; not overall delivery approval |
 | [joy-pg](skills/engineering/joy-pg/SKILL.md) | PostgreSQL or Prisma model design, soft deletion, schema/data migration, and runtime database checks | Database invariants, scoped SQL and migration evidence; provider-specific RDS/DMS guidance |
-| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted screenshots and continuous recordings with visible explanations on every output frame. Scan or indexing failures produce a private review packet. |
+| [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | Browser or app interactions | Locally redacted screenshots that keep ordinary public links readable and continuous recordings with visible explanations on every output frame. Scan or indexing failures produce a private review packet. |
 | [joy-verify](skills/engineering/joy-verify/SKILL.md) | A result needs evidence | Test or acceptance evidence and uncovered boundaries |
 | [joy-debug](skills/engineering/joy-debug/SKILL.md) | Something fails, behaves unexpectedly, or regresses in performance | Reproduction, root cause, a fix, and regression protection |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | A change needs independent inspection | Findings and a review verdict against the original goal |
@@ -124,7 +124,7 @@ Work in the current checkout by default. A dirty or diverged checkout, a large t
 
 Decide worktrees, working branches, PRs/MRs, and non-Git release or change objects separately. Keep using a long-lived working branch when that is the project convention; completing a worktree, commit, or push does not create a PR/MR or platform change object by default. PRs/MRs still follow project or user requirements plus head/base and review gates. Non-Git release or change objects also require a separately verified target, ownership, environment, risk, rollback path, and authorization.
 
-Submit a PR or MR from the repository's main worktree. Hand off work from a linked worktree, including a host-managed one, and verify the source commit in the main worktree before submitting.
+Submit a PR or MR from the repository's main worktree by default. Hand off work from a linked worktree and verify the source commit in the main worktree before submitting. A linked worktree can submit when the platform allows it and the user explicitly designates it for that submission.
 
 For a JoyStack-created worktree, verify adoption into the target and hand the result back to the project's main worktree. For a Codex-managed worktree, Codex owns creation, chat Handoff, snapshots, and cleanup; JoyStack records task and delivery facts without requiring a Local handoff. Mark it with `register --source codex-managed`. JoyStack `close` rejects that source, and adopted worktrees need explicit ownership verification before removal. A path under `$CODEX_HOME/worktrees` does not establish who manages it.
 
