@@ -86,7 +86,7 @@ def record(options):
         raise ValueError("purpose must be a single-line description of 1-120 characters")
     result = json.load(sys.stdin)
     if not isinstance(result, dict) or result.get("status") not in ("ready", "ok", "skipped"):
-        raise ValueError("stdin must be one Ollama adapter JSON result")
+        raise ValueError("stdin must be one local model result object")
     status = result["status"]
     attempted = result.get("attempted") is True
     if result.get("attempted") not in (None, True, False):

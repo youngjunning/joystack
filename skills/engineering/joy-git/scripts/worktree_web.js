@@ -184,7 +184,7 @@ async function refreshLocalModel() {
     const usage = `${data.prompt_eval_count?.toLocaleString() ?? '未知'} / ${data.eval_count?.toLocaleString() ?? '未知'}`;
     const savings = data.codex_paired_samples ? `${data.codex_measured_net_tokens.toLocaleString()} Token` : '待校准';
     $('local-model-summary').replaceChildren(metric(data.attempts, '生成调用'),
-      metric(data.accepted, '已采纳'), metric(usage, 'Ollama 输入 / 输出 Token'),
+      metric(data.accepted, '已采纳'), metric(usage, '模型输入 / 输出 Token'),
       metric(savings, `Codex 配对净差 · ${data.codex_paired_samples} 组`));
     const estimates = data.calibrated_estimates || [];
     $('local-model-estimates').replaceChildren(...(estimates.length ? estimates.map(item =>
@@ -203,7 +203,7 @@ async function refreshLocalModel() {
       return card;
     });
     $('local-model-content').replaceChildren(...cards);
-    $('local-model-message').textContent = cards.length ? `显示最近 ${cards.length} 条决定` : '尚无本地模型委派记录。';
+    $('local-model-message').textContent = cards.length ? `显示最近 ${cards.length} 条决定` : '尚无历史本地模型记录。';
   } catch (error) { if (id === localModelRefreshId) showStatus('local-model-message', error.message, true); }
 }
 

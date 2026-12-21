@@ -51,7 +51,6 @@ jobs:
           python3 -m unittest discover -s skills/engineering/joy-spotlight/tests
           python3 scripts/validate.py
           python3 -m unittest discover -s scripts -p 'test_*.py'
-          python3 -m unittest discover -s skills/engineering/joy-token/scripts -p 'test_*.py'
           python3 -m unittest discover -s skills/engineering/joy-arch/tests -p 'test_*.py'
           python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
           node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
