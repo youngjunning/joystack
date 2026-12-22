@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调工程工作流，提供独立于工作树的任务看板及应用变更快照；项目筛选包含已登记仓库，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
+    "summary": "协调跨项目工程工作流，在会话内按项目固定工作树并汇报交付事实；提供独立于工作树的任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
   },
   {
     "name": "joy-token",
@@ -87,7 +87,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按授权小步提交、推送和解决 Git 冲突；负责工作树盘点、交接和清理；PR/MR 从主工作树提交"
+    "summary": "按授权小步提交、推送和解决 Git 冲突；负责工作树盘点、新会话交接和清理；在已确定的任务工作树核验源版本后提交获准的 PR/MR"
   },
   {
     "name": "joy-continue",

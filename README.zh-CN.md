@@ -135,11 +135,13 @@ joy-test 是主栈的测试入口：承接测试策略、test-first、受影响�
 
 默认使用当前工作树。遇到具体阻塞时，先检查已有附加工作树能否安全复用，再核对按路径暂存、当前目录任务分支、补丁转移和等待释放。只有新建能解除阻塞，或用户明确要求新建时，才展示只读计划；待用户确认这次的路径、分支、基线、合回目标与清理条件后再执行。创建后回读 Git 和台账，并立即告知用户。详见[创建准入门](skills/engineering/joy-git/references/worktrees.md#创建准入门)。
 
+一个会话可以处理多个项目。每个项目首次确定的工作树在该会话内固定。可以只读盘点其他工作树；需要在同一项目的另一工作树继续任务时，须在目标目录开启新会话。最终回复列出本轮实际使用的 Skill，并按仓库报告已核验的 Git 状态。
+
 worktree、工作分支、PR/MR 和非 Git 发布/变更对象分别判断。项目约定长期复用一个工作分支时继续沿用；worktree、commit 或 push 完成不会自动创建 PR/MR 或平台变更对象。PR/MR 仍按项目规则或用户要求及 head/base、review 门禁处理，发布单、变更单等非 Git 对象还需单独核对目标、归属、环境、风险、回滚与授权。
 
-PR/MR 默认从仓库主工作树提交。附加工作树先把成果交回主工作树并核对源提交。平台允许且用户当次明确指定时，可从指定的附加工作树提交。
+获准的 PR/MR 在该项目已确定的工作树中核对源提交与远端 head 后提交。平台若要求使用其他工作树，交接到目标目录的新会话。
 
-JoyStack 自建 worktree 的成果进入采用目标后，还需安全回收到项目日常主工作树。Codex 托管 worktree 的创建、会话 Handoff、快照与清理由 Codex 负责；JoyStack 登记任务和交付事实，不强制 Local Handoff。确认来源后用 `register --source codex-managed` 标注；JoyStack `close` 拒绝删除该来源，来源不明的已认领目录在删除前须明确核实归属。目录位于 `$CODEX_HOME/worktrees` 不足以证明归属。
+JoyStack 自建 worktree 的成果进入采用目标后，还需安全回收到项目日常主工作树。需要写入主工作树时，在绑定该目录的新会话执行。Codex 托管 worktree 的创建、快照与清理由 Codex 负责；JoyStack 登记任务和交付事实，不强制回收至 Local。确认来源后用 `register --source codex-managed` 标注；JoyStack `close` 拒绝删除该来源，来源不明的已认领目录在删除前须明确核实归属。目录位于 `$CODEX_HOME/worktrees` 不足以证明归属。
 
 台账等持久状态默认放在**当前运行环境解析出的用户家目录下的 `.joystack/state`**；新建工作树默认放在 Codex 的 `$CODEX_HOME/worktrees`（未配置时为 `~/.codex/worktrees`）。家目录由环境决定，不写死账号路径，也不从 cwd 或工作区推断。
 
