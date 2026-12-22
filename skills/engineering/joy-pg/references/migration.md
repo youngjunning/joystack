@@ -19,6 +19,22 @@ Follow the [schema selection rules](modeling.md#choose-the-schema): default new 
 4. `CREATE INDEX CONCURRENTLY` needs execution outside a transaction block and can leave an invalid index if interrupted. For suitable foreign key or CHECK constraints, consider `NOT VALID` followed by `VALIDATE CONSTRAINT`. Check the server version, actual lock behavior, supported syntax and the deployment's change mechanism. See [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) and [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
 5. Test SQL semantics and migration ordering on matching PostgreSQL and an appropriate dataset. Prepare the approved execution mechanism or a manual checklist. Never infer actual database state from a schema file, pending directory or change request alone.
 
+### Preserve instants when changing timestamp types
+
+Read the actual column type, precision and default in each target before choosing DDL. If the physical column already has the intended type, align the ORM contract to its existing precision. If the table is absent, handle initialization separately.
+
+For a stored `timestamp without time zone`, establish the original wall-clock zone from historical writers, database session settings and samples tied to trusted instants. A current session setting or a bare wall-clock value alone cannot establish that history. Check for mixed writer conventions and ambiguous times around daylight-saving transitions before applying a single conversion.
+
+Use an explicit `USING` expression so the conversion is independent of the migration session's zone. This example assumes the existing column has millisecond precision and all historic values were written as Shanghai wall time. Use `'UTC'` for values verified to represent UTC wall time. [PostgreSQL `AT TIME ZONE`](https://www.postgresql.org/docs/current/functions-datetime.html#FUNCTIONS-DATETIME-ZONECONVERT)
+
+```sql
+ALTER TABLE public.example_events
+  ALTER COLUMN occurred_at TYPE timestamptz(3)
+  USING (occurred_at AT TIME ZONE 'Asia/Shanghai');
+```
+
+Capture expected epoch values by stable key before migration and compare them afterward. Preserve nullability and verify the precision, default, indexes and application reads and writes. Account for locking, any table rewrite, and ORM compatibility during rollout. Validate the conversion under more than one session zone before execution.
+
 ### Preserve transaction boundaries across SQL entry points
 
 Confirm whether the chosen console, change-ticket workflow or migration runner accepts explicit `BEGIN` and `COMMIT`, and whether it groups the submitted statements atomically. If the console rejects transaction control, preserve the transactional migration for a supported, approved runner. Removing the wrappers is safe for dependent DDL only when the replacement workflow guarantees a single transaction. Test a failure in a later statement and verify that earlier changes roll back.

@@ -15,6 +15,13 @@ For each table, identify who writes to it, which predicates and joins matter, an
 
 Design from the data first, express it in Prisma, then compare the approved DDL with the model. Where the chosen Prisma schema or tooling does not express a required database invariant, record it alongside the SQL and verify the actual database object.
 
+## Choose time types and conversion boundaries
+
+- Use `timestamptz(3)` for new instants such as creation, execution, completion and expiry when millisecond precision fits. Use `timestamp without time zone` only for a deliberate wall-clock date and time whose meaning is local. Preserve the actual type and precision when mapping an existing column. [PostgreSQL date/time types](https://www.postgresql.org/docs/current/datatype-datetime.html#DATATYPE-TIMESTAMPS)
+- Accept API instants with an explicit offset and serialize them as UTC ISO 8601 with `Z`. Format for the user's or business's named time zone at the presentation boundary. Compare database epoch values with parsed API times to distinguish a display difference from a shifted instant. Treat an offset-free legacy value according to its verified source zone at the data-access boundary. Avoid fixed hour arithmetic and appending `Z` to an offset-free value of unknown origin.
+- Keep recurring schedules as a cron expression plus an IANA time zone. Use the same zone for scheduling and preview. Actual executions and a calculated next execution can be represented as instants.
+- Where a project enforces this convention in CI, check newly added instant fields in both the generated ORM contract and migration DDL. Keep legacy exceptions specific to the affected columns. In integration tests, write a known instant, read it through the application's normal API, and compare it with the stored epoch under different process or database session zones.
+
 ## Common field template
 
 ### Choose the schema
