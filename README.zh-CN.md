@@ -67,6 +67,8 @@ npx skills add youngjunning/joystack -g
 
 Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或独立 reviewer 时，应明确说明，不把未执行的检查当作通过。
 
+可以在用户或项目指令中持续授权小步 commit 和 push。JoyStack 把每批独立验证通过的改动交给 [joy-git](skills/engineering/joy-git/SKILL.md)，按任务范围提交、推送到获准的远端分支并回读，逐仓报告结果。项目规则和当次要求优先。
+
 执行中可以随时补充要求、纠错或询问进度。JoyStack 会根据新消息重排剩余工作；回答临时问题后继续仍开放的原任务。明确暂停、取消或替换时才停止原任务。具体判断见[任务连续性契约](skills/engineering/joy-stack/references/task-continuity.md)。
 
 计划、原型和代码变更可以接受定位到具体产物版本的人工批注。批注默认异步：没有反馈时继续已有授权的工作；需要人决定的具体步骤才等待。批注入口由宿主或产品提供，JoyStack 负责将反馈交给对应工程模块处理并复验，详情见[审阅契约](skills/engineering/joy-stack/references/plannotator-integration.md)。

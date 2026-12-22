@@ -66,6 +66,8 @@ There is no need to memorize or invoke each module. Describe the task and its co
 
 The agent selects from the Skills available in its host. Missing modules, tools, permissions, or an independent reviewer must be reported; checks that were not run must not be presented as passed.
 
+Give the agent standing permission in your user or project instructions to commit and push verified changes in small increments. JoyStack hands each independently verified change to [joy-git](skills/engineering/joy-git/SKILL.md), which commits only task changes, checks the approved remote branch after pushing, and reports the result for each repository. Project rules and instructions for the current task still apply.
+
 You can add constraints, correct a requirement, or ask for progress while work is in flight. JoyStack replans the remaining work and resumes open goals after answering a side question. An explicit pause, cancellation, or replacement stops the original goal. See the [task continuity contract](skills/engineering/joy-stack/references/task-continuity.md).
 
 ## Engineering capabilities
