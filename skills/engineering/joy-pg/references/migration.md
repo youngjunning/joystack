@@ -4,6 +4,13 @@ Use this workflow for self-managed PostgreSQL or any managed provider. Establish
 
 Follow the [schema selection rules](modeling.md#choose-the-schema): default new application-owned tables to `public`, introduce dedicated schemas for defined isolation requirements, and preserve the physical schema of existing tables. Verify the chosen schema and effective privileges in the target database before executing DDL.
 
+## Discover required and pending migrations
+
+1. Pin the code revision being delivered, including the upstream service when a client depends on it. Compare schema, SQL and read/write paths with the baseline to identify new DDL or backfills and existing prerequisites. For a project inventory, include handwritten SQL, ORM migrations and init or upgrade alternatives. Exclude superseded scripts after verifying the replacement. Report unrelated pending changes separately from release prerequisites.
+2. For each target environment, resolve the exact database and schema from deployment configuration. Read the migration ledger, change ticket or execution receipt for the same SQL and environment. Use authorized read-only queries to verify live types, defaults, constraints, indexes or backfill invariants. File placement, build results and receipts from another environment are discovery clues. Use the target database to settle current state.
+3. Report each migration and environment as **applied** when the receipt and current effects agree, **effects present, provenance unverified** when effects match without a receipt, **required** when a necessary change is absent, **partial or drifted** when only some effects match, **not applicable** when the target revision excludes it, or **unverified** when evidence is unavailable. A change that adds zero SQL can still depend on existing migrations.
+4. Give the target, artifact or revision, evidence and remaining decision for each relevant item. Compare a partial application with the exact SQL before preparing recovery. Run database writes through the target's approved workflow with execution authorization.
+
 ## Prepare a change
 
 1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.

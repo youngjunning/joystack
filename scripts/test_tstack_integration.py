@@ -62,15 +62,15 @@ class TstackIntegrationTests(unittest.TestCase):
         self.assertIn('本任务只改一份新笔记', checks)
         self.assertIn('不得调用宿主或 CLI 创建入口', checks)
 
-    def test_pr_submission_checks_checkout_and_explicit_authorization(self):
+    def test_pr_submission_checks_existing_checkout_and_platform_route(self):
         contract = read('joy-git', 'references/pr-delivery.md')
-        for rule in ('默认从仓库主工作树提交 PR/MR', 'git worktree list --porcelain',
-                     'git rev-parse --show-toplevel', '暂停提交 PR/MR',
-                     '平台交付协议允许附加工作树提交', '用户当次明确指定',
-                     '保持主工作树当前分支与工作区'):
+        for rule in ('已授权的平台操作可从已有任务工作树执行', 'git worktree list --porcelain',
+                     'git rev-parse --show-toplevel', '路径或版本不一致时暂停平台写入',
+                     '无需另行确认目录或先合回主工作树', '新建工作树仍走创建确认流程',
+                     '项目要求通过专用变更平台发起评审时', '不直接创建独立 PR/MR'):
             self.assertIn(rule, contract)
         self.assertIn('references/pr-delivery.md', read('joy-git'))
-        self.assertIn('平台交付协议允许且用户明确指定附加工作树',
+        self.assertIn('获准操作可在已有附加工作树执行',
                       read('joy-stack', 'references/stack-contract.md'))
 
     def test_multi_perspective_is_optional_and_evidence_based(self):

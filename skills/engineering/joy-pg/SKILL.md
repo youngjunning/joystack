@@ -18,10 +18,13 @@ Own PostgreSQL data design, migration semantics and database evidence. Identify 
 | Schema and model design, field defaults, constraints, indexes, timestamps, soft deletion and Prisma | [Modeling](references/modeling.md) | Model, physical identifiers, business invariants, write rules and representative queries |
 | Prisma 8 adoption, contract generation, centralized data access, runtime and soft deletion | [Prisma 8](references/prisma8.md) | Version-compatible contract, client and repository boundaries, upgrade checks and local integration evidence |
 | Application connection, version, TLS and effective privileges | [Session checks](references/session-checks.md) | Per-environment connection and role evidence |
+| Whether a code change needs SQL or existing migrations remain unapplied | [Migration discovery](references/migration.md#discover-required-and-pending-migrations) | Per-environment decision with artifact, execution record and read-only database evidence |
 | New or existing schema migration, DDL, DML, backfill, recovery and verification | [Migration workflow](references/migration.md) | Ordered change SQL, verification queries, recovery plan and environment-specific execution evidence |
 | Alibaba Cloud RDS for PostgreSQL or Data Management (DMS) | [Alibaba Cloud platform guide](references/aliyun/README.md) | RDS configuration, DMS registration, ticket selection, precheck, troubleshooting and readback |
 
 For other managed services or self-managed PostgreSQL, use the same database workflow and verify the provider's actual version, privileges, TLS, connection and change-control mechanisms against its current documentation. If platform-specific details are unavailable, report the unknowns and proceed with portable design and authorized read-only checks.
+
+Own migration discovery when a change or release might depend on database changes. Check both whether the current change adds SQL and whether the target still lacks an existing prerequisite. Use authorized read-only probes before handing off to implementation, verification or release.
 
 ## Design a model
 
