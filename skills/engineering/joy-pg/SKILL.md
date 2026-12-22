@@ -16,7 +16,7 @@ Own PostgreSQL data design, migration semantics and database evidence. Identify 
 | Task | Reference | Output |
 | --- | --- | --- |
 | Schema and model design, field defaults, constraints, indexes, timestamps, soft deletion and Prisma | [Modeling](references/modeling.md) | Model, physical identifiers, business invariants, write rules and representative queries |
-| Prisma 8 adoption, contract generation, centralized data access, runtime and soft deletion | [Prisma 8](references/prisma8.md) | Version-compatible contract, client and repository boundaries, upgrade checks and local integration evidence |
+| Prisma 8 adoption, contract generation, model-backed data access, runtime and soft deletion | [Prisma 8](references/prisma8.md) | Version-compatible contract, client and repository boundaries, upgrade checks and local integration evidence |
 | Application connection, version, TLS and effective privileges | [Session checks](references/session-checks.md) | Per-environment connection and role evidence |
 | Whether a code change needs SQL or existing migrations remain unapplied | [Migration discovery](references/migration.md#discover-required-and-pending-migrations) | Per-environment decision with artifact, execution record and read-only database evidence |
 | New or existing schema migration, DDL, DML, backfill, recovery and verification | [Migration workflow](references/migration.md) | Ordered change SQL, verification queries, recovery plan and environment-specific execution evidence |
@@ -28,6 +28,7 @@ Own migration discovery when a change or release might depend on database change
 
 ## Design a model
 
+- In a Prisma project, map every application-owned table and every fixed shared table used by the service to a Prisma Model, including audit, history, and authorization tables. Route application reads and writes through the model-backed data access layer. Follow the [Prisma access rules](references/prisma8.md#central-data-access-layer) for transactions that also require PostgreSQL locks, catalog queries, or DDL.
 - Establish row meaning, relationships, ownership, required invariants and query paths. Use PostgreSQL constraints to enforce invariants across writers, and verify Prisma mappings against the physical schema.
 - Place new application-owned tables in `public` by default. Create a dedicated schema when there is a defined ownership, namespace or access-isolation requirement. Preserve existing schema mappings and follow the [schema selection rules](references/modeling.md#choose-the-schema).
 - For ordinary mutable business entities default to a stable primary key, `created_at`, `updated_at` and required business fields. User-managed records default to `created_by` and `updated_by`; ordinary recoverable deletion defaults to paired `deleted_at` and `deleted_by`. Add optional `expires_at` when a defined expiry and enforcement or cleanup path exist. Use `snake_case` for new PostgreSQL tables and columns, `camelCase` for Prisma fields and `@map` / `@@map` as needed. Document model fields and physical column comments.

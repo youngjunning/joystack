@@ -45,7 +45,7 @@
     "name": "joy-pg",
     "category": "engineering",
     "path": "skills/engineering/joy-pg",
-    "summary": "PostgreSQL 与 Prisma 建模、Prisma 8 数据访问层和升级、软删除、新增与待执行 SQL 迁移核对、环境与权限验收，按平台选择 RDS/DMS 等专项指南"
+    "summary": "PostgreSQL 与 Prisma 建模、基于 Model 的数据访问与 Prisma 8 升级、软删除、新增与待执行 SQL 迁移核对、环境与权限验收，按平台选择 RDS/DMS 等专项指南"
   },
   {
     "name": "joy-spotlight",
