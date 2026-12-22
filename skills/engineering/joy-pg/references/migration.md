@@ -13,6 +13,8 @@ Follow the [schema selection rules](modeling.md#choose-the-schema): default new 
 
 ## Prepare a change
 
+Generate migration SQL files and their companion readback SQL without `--` line comments or `/* ... */` block comments. Put prerequisites, execution order, expected results and recovery instructions in the accompanying migration record. Include executable `COMMENT ON` statements when the requested schema uses database object descriptions.
+
 1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.
 2. Separate fresh-schema initialization from migration of existing data. For a required field on a populated table, expand compatibly, deploy compatible writers when necessary, backfill in bounded ranges, verify rows, and then enforce constraints. Remove obsolete fields after consumers have switched. Keep each schema or data change and readback separately reviewable.
 3. For large DML, decide on a stable range or key, a pending condition, progress checkpoint, stopping count and concurrent-write strategy. Consider locks, replication lag and downtime budget. Use a transaction where supported by the intended operation; a partial outcome or retry requires readback and a fresh plan.
