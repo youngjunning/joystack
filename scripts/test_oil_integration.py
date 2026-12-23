@@ -5,6 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = ROOT / 'skills/engineering/joy-stack/SKILL.md'
+SOURCE_INDEX = ENTRY.parent / 'references/integration-sources.md'
 RECORD = ROOT / 'skills/engineering/joy-stack/references/oil-dev-integration.md'
 
 
@@ -15,7 +16,8 @@ class OilIntegrationContractTests(unittest.TestCase):
         self.assertIn('不安装、不调用', text)
         self.assertIn('不作为可选执行实现或缺失能力的降级依赖', text)
         self.assertNotIn('安装了上游套件时', text)
-        self.assertIn('不安装或调用该套件', ENTRY.read_text())
+        self.assertIn('](references/integration-sources.md)', ENTRY.read_text())
+        self.assertIn('](oil-dev-integration.md)', SOURCE_INDEX.read_text())
 
     def test_source_and_license_attribution_are_preserved(self):
         text = RECORD.read_text()
