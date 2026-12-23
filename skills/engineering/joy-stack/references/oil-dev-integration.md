@@ -1,5 +1,11 @@
 # oil dev skills 融合记录
 
+## 2026-12-23 增量核对
+
+从 `d911ea9ef26bf53b7c16e12786bd5704a6fa58c6` 到 `f27d042afea561b67231034894e18c2b568d4b25`。[完整比较](https://github.com/oil-oil/oil-dev-skills/compare/d911ea9ef26bf53b7c16e12786bd5704a6fa58c6...f27d042afea561b67231034894e18c2b568d4b25) [本批验证](integration-sources.md#2026-12-23-批次)
+
+一个提交修改 oil-plan 与 oil-code-review。Loop 区分原样执行已审流程与改变发布行为，前者仍核验执行结果。保留本地风险判断、独立评审触发和项目审批，不沿用固定等级与重复确认。
+
 ## 2026-12-12 增量核对
 
 从 `9bcd9000cfd08ef40546420f403e04a4df1c31f2` 到 `d911ea9ef26bf53b7c16e12786bd5704a6fa58c6`。[完整比较](https://github.com/oil-oil/oil-dev-skills/compare/9bcd9000cfd08ef40546420f403e04a4df1c31f2...d911ea9ef26bf53b7c16e12786bd5704a6fa58c6) [本批验证](integration-sources.md#2026-12-12-批次)

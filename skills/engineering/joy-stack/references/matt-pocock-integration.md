@@ -1,5 +1,11 @@
 # Matt Pocock Skills 融合记录
 
+## 2026-12-23 增量核对
+
+从 `8497ce434abe59d36dc159ef47d46b4f84912c4f` 到 `6634aff3416b6cd9cc6ac825ab68349096ff35eb`。[完整比较](https://github.com/mattpocock/skills/compare/8497ce434abe59d36dc159ef47d46b4f84912c4f...6634aff3416b6cd9cc6ac825ab68349096ff35eb) [本批验证](integration-sources.md#2026-12-23-批次)
+
+15 个提交，32 个路径。按 wayfinder 的变化补入 Shape 决策地图，调研解除事实阻塞，空 frontier 还要检查 fog。复用已有的任务范围核对，不按整个会话收集并行提交。工具安装、命令、助理更名、配置向导及教学引用规则不直接迁移。
+
 ## 2026-12-12 主干增量
 
 对照 [11 月全量快照到本次提交的 46 个提交](https://github.com/mattpocock/skills/compare/abeeaf95660ba9e8b7c753eb38f441ca707a8823...8497ce434abe59d36dc159ef47d46b4f84912c4f)。中途的 `bbadaa6` 核对针对 loop-me。下表按最终源码取舍；当前固定提交为 `8497ce434abe59d36dc159ef47d46b4f84912c4f`，[许可证](https://github.com/mattpocock/skills/blob/8497ce434abe59d36dc159ef47d46b4f84912c4f/LICENSE)为 MIT。以下方法在现有模块中独立表述。

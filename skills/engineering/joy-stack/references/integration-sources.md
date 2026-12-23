@@ -8,6 +8,12 @@
 2. 在上游 checkout 用 `git log BASE..HEAD_SHA` 阅读提交，用 `git diff BASE HEAD_SHA` 查看最终变化。命令的计数覆盖整个上游仓库；有 `path` 时只甄选该目录及影响它的共享协议、许可与依赖。大范围比较用完整 Git 历史核对，避免网页/API 截断。
 3. 在该来源的融合记录写明旧基线、目标 SHA、范围、采用和跳过的理由及验证结果。已完成评审但无适用变化也可推进；只查看 HEAD、只抽查一个文件或仍有未评估范围时保留基线。提交前回读基线，若已被他人推进则重新确定剩余区间。来源记录、合入改动和新 `base_commit` 一起提交。只读查询不会改动基线。
 
+## 2026-12-23 批次
+
+[Matt](matt-pocock-integration.md)、[pstack](pstack-integration.md)、[tstack](tstack-integration.md)、[oil](oil-dev-integration.md) 和 [Plannotator](plannotator-integration.md) 的端点均通过 Git 祖先检查。HERO 与 codex-token-skills 的远端 HEAD 等于基线。[gstack](gstack-integration.md) 首次限定到发布观测、回归与性能比较三个入口。
+
+复核方法见[验收案例](https://github.com/youngjunning/joystack/blob/main/docs/quality.md)。仓库校验与维护测试检查结构和基线记录。按契约推演时，调研已完但仍有未定方案的地图保持开放，发布后首次测得超限保留失败且无法判断变化。尚未测量真实宿主执行率。
+
 ## 2026-12-12 批次
 
 Matt 和 codex-token-skills 的固定目标等于各自基线，无待审提交。其余四个来源已分别记录旧基线、目标和取舍：[pstack](pstack-integration.md)、[tstack](tstack-integration.md)、[oil dev skills](oil-dev-integration.md)、[Plannotator](plannotator-integration.md)。
@@ -32,6 +38,7 @@ HERO 是本批之后单独核对的新来源：首次基线、能力卡、模块
 | oil dev skills | oil-oil/oil-dev-skills 维护者 | [oil dev skills 融合记录](oil-dev-integration.md) | 六类方法已独立表述；只作来源，不安装、调用或作为可选执行/降级依赖 |
 | Plannotator | backnotprop/plannotator 维护者 | [Plannotator 审阅方法融合](plannotator-integration.md) | 异步、定点、版本化反馈进入既有模块契约；不引入上游界面或运行时 |
 | codex-token-skills | lokikill123/codex-token-skills 维护者 | [Token 来源与适配记录](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-token/references/sources.md) | 固定快照的方法参考，独立表述为 joy-token；不引入上游运行流程，不采用其节省比例或取消验证规则 |
+| gstack | Garry Tan | [发布验收方法](gstack-integration.md) | Verify 分项核验发布基线与性能波动，仅跟踪 canary、qa-only 和 benchmark 的相关方法 |
 | HERO-Anti-OverDefense | Ruofeng Yang | [HERO 融合记录](hero-integration.md) | 范围判断补入现有 Build、Review、Verify 与任务连续性；不引入定时器或独立交接格式 |
 
 新增记录不表示新增能力或安装上游。上游版本为每次实际核对所得，未知的最初版本保持未知；重新融合前核对原始内容、许可证、差异和真实目标任务，不自动同步上游变更。安装了其它独立专业 Skills，也不改变 JoyStack 基础能力不依赖这些来源套件的事实。

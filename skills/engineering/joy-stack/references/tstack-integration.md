@@ -1,5 +1,11 @@
 # tstack 融合记录与验收边界
 
+## 2026-12-23 增量核对
+
+从 `1b7c50ecfdd85154180fa0282a75a7f635ea451e` 到 `b4260d887cf22bd26617cdf86847138577d46414`。[完整比较](https://github.com/t3dotgg/tstack/compare/1b7c50ecfdd85154180fa0282a75a7f635ea451e...b4260d887cf22bd26617cdf86847138577d46414) [本批验证](integration-sources.md#2026-12-23-批次)
+
+一个提交涉及 babysit-pr、council、full-send、full-stop、modernize 和 sol-loop。Git 在声明 ready 前独立确认目标分支进展，避免将无冲突误读为已同步。已有评审预算和范围控制继续有效。跳过供应商绑定、评分驱动、自动改写历史和按时间忽略旧意见的做法。
+
 ## 2026-12-12 增量核对
 
 从 `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` 到 `1b7c50ecfdd85154180fa0282a75a7f635ea451e`。[完整比较](https://github.com/t3dotgg/tstack/compare/11e37a74d0a6868c121cd0910ab2b3bd9873b92a...1b7c50ecfdd85154180fa0282a75a7f635ea451e) [本批验证](integration-sources.md#2026-12-12-批次)

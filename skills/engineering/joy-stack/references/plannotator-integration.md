@@ -1,5 +1,11 @@
 # Plannotator 审阅方法融合
 
+## 2026-12-23 增量核对
+
+从 `c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5` 到 `caa8f672b25929433b0fd341868fa05723ac6c33`。[完整比较](https://github.com/backnotprop/plannotator/compare/c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5...caa8f672b25929433b0fd341868fa05723ac6c33) [本批验证](integration-sources.md#2026-12-23-批次)
+
+两个端点间 6,875 个提交、4,320 个路径。按定点反馈、审阅交接和人工决定范围核对核心 Skill、审阅与批注指南、Inbox 决策和版本协议。Shape 吸收可独立阅读的问题和按版本核对答复。切换决策渠道仍保持待决。跳过平台适配、界面、运行服务及依赖消息反应推断批准的规则。
+
 ## 2026-12-12 增量核对
 
 从 `8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f` 到 `c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5`。[完整比较](https://github.com/backnotprop/plannotator/compare/8e5bc9b15b48cd2cc8cc5b8523049fb66b66af7f...c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5) [本批验证](integration-sources.md#2026-12-12-批次)

@@ -13,7 +13,8 @@ class UpstreamDiffTests(unittest.TestCase):
                    "tstack": "tstack-integration.md", "oil-dev-skills": "oil-dev-integration.md",
                    "plannotator": "plannotator-integration.md",
                    "codex-token-skills": "../../joy-token/references/sources.md",
-                   "hero-anti-overdefense": "hero-integration.md"}
+                   "hero-anti-overdefense": "hero-integration.md",
+                   "gstack": "gstack-integration.md"}
         self.assertEqual(set(records), set(sources))
         for name, filename in records.items():
             with self.subTest(name=name):

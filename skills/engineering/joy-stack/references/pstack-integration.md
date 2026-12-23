@@ -1,5 +1,11 @@
 # pstack 融合记录
 
+## 2026-12-23 增量核对
+
+从 `c6a1d764ee9eb0308ee099e17c04e566c76128b9` 到 `48669ee2546d78385e7ef9373fa389050f03b910`。[完整比较](https://github.com/cursor/plugins/compare/c6a1d764ee9eb0308ee099e17c04e566c76128b9...48669ee2546d78385e7ef9373fa389050f03b910) [本批验证](integration-sources.md#2026-12-23-批次)
+
+85 个提交，590 个路径。588 个在 third_party，其余为根 README 和市场目录。pstack 目录、入口约定、共享依赖及许可没有适用变化，仅更新基线。
+
 ## 2026-12-12 增量核对
 
 从 `7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9` 到 `c6a1d764ee9eb0308ee099e17c04e566c76128b9`。[完整比较](https://github.com/cursor/plugins/compare/7a583913eb1b8d1a0ee76753d1a2cf072e7b54f9...c6a1d764ee9eb0308ee099e17c04e566c76128b9) [本批验证](integration-sources.md#2026-12-12-批次)

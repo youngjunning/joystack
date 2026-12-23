@@ -30,6 +30,8 @@
 
 等待任务读取[平台观察协议](pr-observation.md)。通知、green、机器人 done、观察器 exit 0 或 ready 都不是合并许可。每次 push/head/base 变化后，旧结果只作历史证据。
 
+观察器未报告冲突时，仍可能落后于目标分支。声明 ready 或执行合并前回读当前 base tip，与上次验证的基线比较。目标前进时检查重叠改动、依赖及已有合并结果检查覆盖的版本，按项目门禁补验。落后本身不授权 rebase 或强推。
+
 已获合并授权时，本模块回查完整当前门禁：仓库/变更身份、head/base、冲突和目标分支状态、项目 required checks/reviews、阻断意见、签名/队列等配置、允许的合并方式与本次 diff 的独立验证。保护规则不可读、列表截断、旧 head 结果、人工 requests-changes 或必需门禁缺失均不能通过。保留工具返回的 freshness/completeness；没返回则记未知，使用已获准的其它权威读取补齐，无法补齐则等待/交接。
 
 动作前重新读 head；支持 expected-head/lease 的工具绑定已观察 head，不支持则紧贴动作回查并说明竞态窗口，不声称消除竞态。队列/auto-merge 受理不等于 merged；回读平台终态、merge/result commit 与目标成果后才完成。平台拒绝、lease 失配或权限不足时保留现场并更新证据，不 bypass、改写共享历史或改投其它分支。

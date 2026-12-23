@@ -1,28 +1,32 @@
 {
   "matt": {
     "repository": "mattpocock/skills",
-    "base_commit": "8497ce434abe59d36dc159ef47d46b4f84912c4f"
+    "base_commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb"
   },
   "pstack": {
     "repository": "cursor/plugins",
-    "base_commit": "c6a1d764ee9eb0308ee099e17c04e566c76128b9",
+    "base_commit": "48669ee2546d78385e7ef9373fa389050f03b910",
     "path": "pstack"
   },
   "tstack": {
     "repository": "t3dotgg/tstack",
-    "base_commit": "1b7c50ecfdd85154180fa0282a75a7f635ea451e"
+    "base_commit": "b4260d887cf22bd26617cdf86847138577d46414"
   },
   "oil-dev-skills": {
     "repository": "oil-oil/oil-dev-skills",
-    "base_commit": "d911ea9ef26bf53b7c16e12786bd5704a6fa58c6"
+    "base_commit": "f27d042afea561b67231034894e18c2b568d4b25"
   },
   "plannotator": {
     "repository": "backnotprop/plannotator",
-    "base_commit": "c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5"
+    "base_commit": "caa8f672b25929433b0fd341868fa05723ac6c33"
   },
   "codex-token-skills": {
     "repository": "lokikill123/codex-token-skills",
     "base_commit": "f198d5f57bebf7ade10abb3d84a2078eb1d97261"
+  },
+  "gstack": {
+    "repository": "garrytan/gstack",
+    "base_commit": "1baa1ea26c48afbbd44f41b061c48cc3ffe61e69"
   },
   "hero-anti-overdefense": {
     "repository": "wanshuiyin/HERO-Anti-OverDefense",

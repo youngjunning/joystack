@@ -27,7 +27,7 @@
     "name": "joy-shape",
     "category": "engineering",
     "path": "skills/engineering/joy-shape",
-    "summary": "收敛开放决定、问卷、规格、纵向 tickets、决策地图、Agent 文档、领域/模块设计与原型，形成可实施契约"
+    "summary": "收敛开放决定、问卷、规格、纵向 tickets、区分调研与决定的决策地图、Agent 文档、领域/模块设计与原型，形成可实施契约"
   },
   {
     "name": "joy-build",
@@ -57,7 +57,7 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",
-    "summary": "针对仍未解决的不确定性建立相称证据，区分测试、构建、部署与真实业务验收"
+    "summary": "针对仍未解决的不确定性建立相称证据，区分测试、构建、部署与真实业务验收，按项判断发布前后可比性"
   },
   {
     "name": "joy-debug",
@@ -75,7 +75,7 @@
     "name": "joy-loop",
     "category": "engineering",
     "path": "skills/engineering/joy-loop",
-    "summary": "对行为代码和安全敏感平台配置，以固定变更集、轮次与时间预算协调独立评审、修正及复验"
+    "summary": "对行为代码和安全敏感平台配置，区分发布逻辑变更与原样执行，以固定变更集、轮次与时间预算协调独立评审、修正及复验"
   },
   {
     "name": "joy-govern",
@@ -87,7 +87,7 @@
     "name": "joy-git",
     "category": "engineering",
     "path": "skills/engineering/joy-git",
-    "summary": "按授权小步提交、推送和解决 Git 冲突；负责工作树盘点、新会话交接和清理；在已确定的任务工作树核验源版本后提交获准的 PR/MR"
+    "summary": "按授权小步提交、推送和解决 Git 冲突，核对目标分支进展；负责工作树盘点、新会话交接和清理；在已确定的任务工作树核验源版本后提交获准的 PR/MR"
   },
   {
     "name": "joy-continue",
