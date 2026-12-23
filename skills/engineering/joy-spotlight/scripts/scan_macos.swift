@@ -43,6 +43,12 @@ let personField = try! NSRegularExpression(pattern: #"(?i)^(?:full name|name|姓
 let personValue = try! NSRegularExpression(pattern: #"^(?:\p{Han}{2,4}|[\p{Lu}][\p{Ll}'’-]+(?: [\p{Lu}][\p{Ll}'’-]+){1,3})$"#)
 let alreadyMasked = try! NSRegularExpression(pattern: #"^[•●*…]{2,}\d{0,4}$"#)
 let inlineNumericIdentity = try! NSRegularExpression(pattern: "^(?i:(?:\(identityLabel)))\\s+(\\d{4,18})$")
+let productLabelPattern = #"^(.+?\b(?:sandbox|studio|toolkit|runtime|console|dashboard|browser|editor|platform))"#
+let productDocumentationTitle = try! NSRegularExpression(pattern: productLabelPattern +
+    #"(?:\s+(?:documentation|user guide)|\s*(?:使用文档|使用指南|产品文档|技术文档))\s*$"#,
+    options: [.caseInsensitive])
+let clippedDocumentationTitle = try! NSRegularExpression(pattern: productLabelPattern +
+    #"\s*(?:使用文|使用指|产品文|技术文)\p{Han}?\s*$"#, options: [.caseInsensitive])
 
 let request = VNRecognizeTextRequest()
 request.recognitionLevel = .accurate
@@ -120,6 +126,28 @@ let recognized = (request.results ?? []).compactMap { observation -> (candidate:
     let text = candidate.string.folding(options: [.widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     return (candidate, text, observation.boundingBox)
 }
+let recognizedLabels = Set(recognized.map { $0.text.trimmingCharacters(in: .whitespaces) })
+
+func corroboratedProductLabel(in text: String, box: CGRect) -> NSRange? {
+    let complete = match(productDocumentationTitle, in: text)
+    let clipped = box.maxX >= 0.98 ? match(clippedDocumentationTitle, in: text) : nil
+    guard let title = complete ?? clipped,
+          let range = Range(title.range(at: 1), in: text) else { return nil }
+    let label = String(text[range])
+    // A separate product label corroborates the documentation context.
+    // A name recognized on its own still needs protection there and in the title.
+    guard recognizedLabels.contains(label), personalNames(in: label).isEmpty else { return nil }
+    if complete == nil {
+        // At the right edge OCR can substitute or omit the final character.
+        // Another complete heading must corroborate that clipped observation.
+        guard recognizedLabels.contains(where: { other in
+            guard let match = match(productDocumentationTitle, in: other),
+                  let prefix = Range(match.range(at: 1), in: other) else { return false }
+            return other[prefix] == label
+        }) else { return nil }
+    }
+    return title.range(at: 1)
+}
 
 for (index, item) in recognized.enumerated() {
     maxTextLength = max(maxTextLength, item.text.count)
@@ -137,7 +165,11 @@ for (index, item) in recognized.enumerated() {
     }
     let isURL = match(ordinaryURL, in: item.text) != nil
     if !isURL && matches.isEmpty {
-        matches.append(contentsOf: personalNames(in: item.text))
+        let names = personalNames(in: item.text)
+        if !names.isEmpty {
+            let productLabel = corroboratedProductLabel(in: item.text, box: item.box)
+            matches.append(contentsOf: names.filter { $0 != productLabel })
+        }
     }
     for range in Set(matches) {
         // Match normalized punctuation while asking Vision for the original
@@ -184,7 +216,7 @@ let result: [String: Any] = ["width": image.width, "height": image.height,
                              "coverage": ["sensitive_text", "personal_names",
                                           "label_values", "faces", "barcodes"],
                              "max_text_length": maxTextLength,
-                             "scanner_version": 5]
+                             "scanner_version": 6]
 guard let bytes = try? JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]),
       let output = String(data: bytes, encoding: .utf8) else {
     fputs("Could not serialize masks\n", stderr)

@@ -63,6 +63,8 @@ When importing an older screenshot, pass its known original date with `--capture
 5. Let the pipeline rescan the exported pixels. A clean rescan archives without Codex visual inspection. Scanner warnings, invalid output, residual regions, or local tool failures must return `review_required`; inspect only that private packet and widen masks, replace the source with safe demo data, or withhold the capture.
 6. Before publishing or sharing an archived item, separately validate current relevance, dimensions, legibility, captions, and source-specific restrictions. The private automatic archive is writing source material, not proof that an image is ready for external distribution.
 
+When a documentation heading is mistaken for a person's name, compare it with the separate product label visible in the same capture. The scanner uses that match for supported product-title shapes and checks a complete heading elsewhere before trusting a clipped heading at the right edge. Credential and field-value checks still apply. Re-capture to replace a previously masked screenshot.
+
 Image generation may create decorative illustrations or clearly labeled mockups. For evidence screenshots, use pixel-preserving crop and opaque masks: generative edits can silently change visible text, URLs, counts, or controls. Keep raw captures and manifests out of published artifacts. The exported file contains newly encoded pixels and no source metadata; verify the actual output rather than relying on the rendering command alone.
 
 ## Manual helper mode

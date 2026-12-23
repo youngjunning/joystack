@@ -449,6 +449,45 @@ try! png.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
                 self.assertNotIn((244, 248, 255), colors, text)
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
+    def test_real_scanner_preserves_corroborated_documentation_titles(self):
+        source = self.stack / "product-docs.png"
+        image = Image.new("RGB", (980, 700), "#121b29")
+        font = ImageFont.truetype("/System/Library/Fonts/Hiragino Sans GB.ttc", 32)
+        draw = ImageDraw.Draw(image)
+        clipped = "Sample Sandbox 使用文存"  # Simulate OCR's last-character substitution at the right edge.
+        clipped_x = image.width - int(draw.textlength(clipped, font=font)) - 2
+        visible = [
+            (30, 25, "Sample Sandbox"),
+            (30, 100, "Sample Sandbox 使用文档"),
+            (clipped_x, 160, clipped),
+            (30, 220, "镜像与快速模板"),
+        ]
+        sensitive = [
+            (30, 290, "Michael Smith"),
+            (30, 365, "alice@example.com"),
+            (30, 440, "Token: synth42tokenvalue"),
+            (30, 510, "Michael Smith 使用文档"),
+            (30, 585, "Token: Sample Sandbox"),
+        ]
+        for x, y, text in visible + sensitive:
+            draw.text((x, y), text, fill="#f4f8ff", font=font)
+        image.save(source)
+
+        result = pipeline.process(self.args(self.stack, source))
+        self.assertEqual(result["status"], "archived", result.get("reason_codes"))
+        with Image.open(result["record"]["image"]) as output:
+            for x, y, text in visible:
+                box = draw.textbbox((x, y), text, font=font)
+                self.assertEqual(output.crop(box).tobytes(), image.crop(box).tobytes(), text)
+            for x, y, text in sensitive:
+                prefix = "Token: " if text.startswith("Token: ") else ""
+                box = draw.textbbox((x + int(draw.textlength(prefix, font=font)), y),
+                                    text.removeprefix(prefix), font=font)
+                crop = output.crop(box)
+                colors = {color for _, color in crop.getcolors(crop.width * crop.height)}
+                self.assertIn((233, 237, 241), colors, text)
+
+    @unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "macOS Vision unavailable")
     def test_real_scanner_warns_on_unclassified_long_text(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("JOYSTACK_WORKSPACE") or None) as directory:
             source = Path(directory) / "long-text.png"
