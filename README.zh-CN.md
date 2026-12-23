@@ -104,7 +104,7 @@ Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄�
 
 ### 测试工作
 
-joy-test 是主栈的测试入口：承接测试策略、test-first、受影响测试的安全选测、单元/集成/契约与关键 E2E、Web/API/辅助技术目标环境、性质/fuzz/变异、AI/Agent evals 和测试质量治理。按当前风险选择分支，不为普通功能强制全仓审计；joy-build 管产品实现，joy-verify 汇总交付证据，joy-loop 保留同一评审闭环。缺少 joy-test 时仅以现有工具取得当前任务能证明的结果，必要测试门禁未覆盖必须明示，不自动安装或用构建通过冒充测试通过。
+joy-test 负责测试策略、test-first、受影响测试选测、单元/集成/契约与关键 E2E、Web/API/辅助技术目标环境、性质/fuzz/变异测试、AI/Agent evals 和测试质量治理。默认运行足以覆盖改动和风险的最小检查。仅在用户要求、当前操作适用的门禁或具体风险需要时扩大至完整套件。joy-build 管产品实现，joy-verify 汇总交付证据，joy-loop 保留同一评审闭环。缺少 joy-test 时仅以现有工具取得当前任务能证明的结果，必要测试门禁未覆盖必须明示，不自动安装或用构建通过冒充测试通过。
 
 该模块于 2026-11-24 从 joyally-test 迁入，安装入口使用 joy-test；原有五份测试参考与来源归属随包保留，不需要另装旧入口。来源和许可见[测试来源复核](skills/engineering/joy-test/references/source-review.md)。
 
