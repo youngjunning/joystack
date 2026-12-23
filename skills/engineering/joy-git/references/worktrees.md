@@ -82,7 +82,7 @@ python3 "$SKILL_DIR/scripts/worktree_web.py"
 
 升级旧版独立的 `joy-worktree` 后，从 `joy-git` 执行原工作树和工作台命令，并沿用现有 SQLite 和私有归档。独立挂载时，`JOYSTACK_WORKTREE_SKILL_DIR` 指向 `joy-git` 的目录。若 macOS 保活仍指向旧入口，在新入口执行 `--remove-service` 后按原端口和数据目录执行 `--install-service`，再回读工作台和台账。
 
-`#board` 显示已登记的任务，`#timeline` 回看项目的工作树、变更快照、交付关联与近期会话，`#local-model` 展示历史本地模型记录，`#evidence` 检索 Spotlight 脱敏图册。
+`#board` 显示已登记的任务，`#timeline` 回看项目的工作树、变更快照、交付关联与近期会话，`#evidence` 检索 Spotlight 脱敏图册。
 
 网页按仓库显示 Git 状态、用途、外部交付关联、保留原因与清理阻塞项；未记录用途的目录明确标记为未知。首次登记时选择已核实的目录来源；已有记录只显示来源，修正来源用 CLI 重新登记同一任务。登记与更新经过本 Skill 的 CLI 和台账锁，使用观察时的 HEAD 防止过期页面覆盖变化。表单按项填写平台、类型、单号、状态、链接和带时区的观测时间。保存失败时可就地纠正。页面只维护任务记录，不提供创建、删除或绕过会话占用核对的入口。服务仅在本机响应，API 写入要求同源请求与临时会话令牌；不要把端口转发或代理到公共网络。`--index` 与 `--workspace` 传给底层 CLI，工作区边界仍生效。
 

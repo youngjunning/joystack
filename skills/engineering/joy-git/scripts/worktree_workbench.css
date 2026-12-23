@@ -23,14 +23,10 @@
 #evidence-large { display:block; max-width:100%; max-height:70dvh; margin:18px auto; object-fit:contain; }
 .evidence-text { margin: 10px 0 0; line-height: 1.5; overflow-wrap: anywhere; }
 #evidence-message { min-height: 20px; color: #597077; font-size: 13px; }
-#local-model-summary { margin-top: 24px; flex-wrap: wrap; }
-#local-model-summary .metric { flex: 1; }
-#local-model-message { min-height: 20px; color: #597077; font-size: 13px; }
-.local-model-purpose { margin: 9px 0 5px; color: #20343b; font-size: 14px; overflow-wrap: anywhere; }
 #board-message { min-height: 20px; color: #597077; font-size: 13px; }
 #timeline-message { min-height: 20px; color: #597077; font-size: 13px; margin-bottom: 15px; }
 #message:not(.is-error) { color: #597077; }
-#message.is-error, #board-message.is-error, #timeline-message.is-error, #evidence-message.is-error, #local-model-message.is-error { color: #b42318; font-weight: 700; }
+#message.is-error, #board-message.is-error, #timeline-message.is-error, #evidence-message.is-error { color: #b42318; font-weight: 700; }
 .timeline { display: grid; gap: 20px; }
 .timeline-overview { margin: 4px 0 16px; }
 .timeline-overview-inner { background: #eaf3ef; border: 1px solid #d4e5dd; border-radius: 16px; padding: 20px 22px; }
