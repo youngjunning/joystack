@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "协调跨项目工程工作流，在会话内按项目固定工作树并汇报交付事实；提供独立于工作树的任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
+    "summary": "按当前用例选择最小设计与验证路径，协调跨项目工程工作流，在会话内按项目固定工作树并汇报交付事实；提供独立于工作树的任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
   },
   {
     "name": "joy-token",
