@@ -57,7 +57,7 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",
-    "summary": "针对仍未解决的不确定性建立相称证据，区分测试、构建、部署与真实业务验收，按项判断发布前后可比性"
+    "summary": "核对上线条件并报告证据缺口，区分测试、构建、部署与真实业务验收，按项判断发布前后可比性"
   },
   {
     "name": "joy-debug",

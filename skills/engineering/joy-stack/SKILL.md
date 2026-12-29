@@ -26,7 +26,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 - PostgreSQL / Prisma 建模、字段与软删除、索引、SQL 迁移及待执行项核对、数据库运行连接及权限核验：`joy-pg`；按目标平台进入专项指南。缺项时报告并限定在当前能力已验证的范围，内网平台操作继续由已授权的内部 Skill 承接；
 - 浏览器或 App 页面操作由 `joy-spotlight` 归档关键状态。仅发现旧名 `joyally-spotlight` 时，先确认其包内有 `scripts/local_pipeline.py`，再走本地脱敏流程一次。缺少管线时报告归档缺口，禁止将原图交给旧版 `archive.py save`。
 - 复用或维护 Joyally Skills 候选时，`joy-govern` 主动判断是否值得升格并给出归属。
-- 需要证明交付是否真的成立：`joy-verify`；
+- 需要判断能否上线或证明交付结果：`joy-verify`；
 - 复现、定位和修复异常：`joy-debug`；
 - 在合入或交付前检查遗漏：`joy-review`；
 - 代码行为改动及公网接入、权限等安全敏感平台配置需要独立评审、修正与复验闭环：`joy-loop`；

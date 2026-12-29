@@ -1,7 +1,7 @@
 ---
 name: joy-verify
 license: MIT
-description: 为工程交付建立相称证据并报告尚未覆盖的边界；用于测试、构建、部署、目标设备或真实业务验收。 Verify delivery against acceptance criteria and report which outcomes still lack evidence.
+description: 为工程交付建立相称证据并报告尚未覆盖的边界；用于上线前检查、测试、构建、部署、目标设备或真实业务验收。 Check release readiness, verify delivery against acceptance criteria, and report evidence gaps.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -10,6 +10,8 @@ metadata:
 # JoyStack · Verify
 
 跨技能交接按名称使用当前宿主已发现的 Skill，不要求相邻安装目录；缺少所需能力时报告缺项，不猜路径或擅自安装。
+
+判断某个版本能否上线或正式发布前还缺什么时，按[上线前检查](references/release-readiness.md)核对候选、生产基线和必要证据。平台查询和执行交由对应专项 Skill 按授权办理。
 
 用同次 Browser/App 观测、DOM/辅助功能状态或目标断言验证页面行为，再用 `joy-spotlight` 的归档回执关联截图。`archived` 表示脱敏图已归档且该次暂存已清理；`cleanup_required` 已有归档记录，只跟进私有暂存清理。两者均无需模型看图。`outcome` 和 `what_proves` 是调用方的描述，远端落库和发布分别取证。
 
