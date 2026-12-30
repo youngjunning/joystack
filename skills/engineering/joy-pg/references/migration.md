@@ -21,6 +21,12 @@ Generate migration SQL files and their companion readback SQL without `--` line 
 4. `CREATE INDEX CONCURRENTLY` needs execution outside a transaction block and can leave an invalid index if interrupted. For suitable foreign key or CHECK constraints, consider `NOT VALID` followed by `VALIDATE CONSTRAINT`. Check the server version, actual lock behavior, supported syntax and the deployment's change mechanism. See [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) and [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
 5. Test SQL semantics and migration ordering on matching PostgreSQL and an appropriate dataset. Prepare the approved execution mechanism or a manual checklist. Never infer actual database state from a schema file, pending directory or change request alone.
 
+### Verify indexes for request-path queries
+
+For lookups on a growing table, capture the generated SQL, predicate, casts, representative row count, statistics, and plans for both a present and a missing key. A json/jsonb text extraction used for equality lookup may need a matching expression index. Compare the plan and buffer usage at realistic cardinality. Start with plain `EXPLAIN`. Use `EXPLAIN (ANALYZE, BUFFERS)` only when authorized to execute the statement and its load is acceptable. [PostgreSQL EXPLAIN](https://www.postgresql.org/docs/current/sql-explain.html)
+
+For concurrent index creation, verify that the runner can execute outside a transaction and check the write workload and lock budget. Ordinary creation can block writers. After the change, read back `pg_get_indexdef` and `pg_index.indisvalid` in the target database. `IF NOT EXISTS` can accept a same-name index with the wrong definition or an invalid one. An index that accelerates lookup does not establish uniqueness. Compare the actual application plan and end-to-end latency before calling the incident resolved. [PostgreSQL CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html)
+
 ### Preserve instants when changing timestamp types
 
 Read the actual column type, precision and default in each target before choosing DDL. If the physical column already has the intended type, align the ORM contract to its existing precision. If the table is absent, handle initialization separately.
