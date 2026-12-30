@@ -1,0 +1,4 @@
+interface:
+  display_name: "JoyStack BullMQ"
+  short_description: "开发与排查 BullMQ 队列、Worker、任务重试和停机接管"
+  default_prompt: "请用 $joy-bullmq 设计、实现并验证这条后台任务，核对 BullMQ 版本、业务幂等和停机恢复。"

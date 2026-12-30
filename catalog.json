@@ -48,6 +48,12 @@
     "summary": "PostgreSQL 与 Prisma 建模、基于 Model 的数据访问与 Prisma 8 升级、软删除、新增与待执行 SQL 迁移核对、环境与权限验收，按平台选择 RDS/DMS 等专项指南"
   },
   {
+    "name": "joy-bullmq",
+    "category": "engineering",
+    "path": "skills/engineering/joy-bullmq",
+    "summary": "按已安装版本接入、评审和排查 BullMQ 的队列、Worker、调度、全局并发、重试和停机恢复，核对业务幂等与运行证据"
+  },
+  {
     "name": "joy-spotlight",
     "category": "engineering",
     "path": "skills/engineering/joy-spotlight",

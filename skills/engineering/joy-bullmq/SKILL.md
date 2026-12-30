@@ -1,0 +1,22 @@
+---
+name: joy-bullmq
+license: MIT
+description: 设计、开发、审查和排查 Node.js 或 TypeScript 的 BullMQ 后台任务。用于 Queue、Job、Worker、QueueEvents、Flows、Job Schedulers、Redis 连接、幂等、重试、全局并发、积压和停机接管。纯 Redis 缓存与其他消息系统走各自的专项流程。
+metadata:
+  author: 杨俊宁
+  email: luozhu2021@gmail.com
+---
+
+# JoyStack · BullMQ
+
+从提交到可查询的业务结果定义任务契约。区分 Job 状态、业务库状态和外部副作用。先核对锁文件、实际后端、连接方式和 [BullMQ 官方文档](https://docs.bullmq.io/llms.txt)，使用当前安装版本支持的原生能力。
+
+| 任务 | 参考 | 输出 |
+| --- | --- | --- |
+| 学习 Job、Queue、Worker、QueueEvents 和 FlowProducer | [核心概念](references/concepts.md) | 对象职责、任务状态和原生能力边界 |
+| 实现生产者、Worker、重试、调度或部署 | [开发与验收](references/development.md) | 可运行链路、业务幂等、连接与并发配置、回归方式 |
+| 排查提交超时、积压、重复执行、断连或看板差异 | [排障](references/troubleshooting.md) | 同环境同 Job 的可验证根因、恢复条件和覆盖缺口 |
+
+按正常入口定位业务记录、`Queue.add`、Worker、结果查询、通知和关闭。优先使用 BullMQ 的分发、Job 锁、stalled 检查、限流和全局并发。需要应用层逻辑时，明确它保护的业务约束，以及原生能力未覆盖的失败场景。复用部署平台已有的 Worker 生命周期管理。
+
+只读审查按影响给发现、触发条件、位置和证据。通用根因定位交 `joy-debug`，数据库执行计划和约束交 `joy-pg`，故障注入和回归交 `joy-test`，环境验收交 `joy-verify`。队列暂停、重试、清理和发布遵循项目协议与授权。分别报告本地验证、部署版本和实际业务结果。
