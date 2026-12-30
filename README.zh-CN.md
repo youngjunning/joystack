@@ -113,6 +113,8 @@ joy-test 负责测试策略、test-first、受影响测试选测、单元/集成
 
 2026-11-24 起持续维护的[方法补强与入口收敛](skills/engineering/joy-stack/references/matt-method-completion.md)把双轴评审、诊断、领域/模块设计、决策发现、规格拆票、tracker 治理、Agent 文档、冲突解决、研究与架构体检接入既有模块。2026-12-12 又把 `teach` 的完整长期教学契约合入 `joy-stack` 的[显式教学工作区](skills/engineering/joy-stack/references/teaching-workspace.md)。这些原入口不再是运行依赖；普通解释不会自动创建教学状态。
 
+获准写入项目后，[工程记录](skills/engineering/joy-stack/references/stack-contract.md#工程记录)优先沿用项目约定。没有约定时，`joy-understand` 把可复用的调研结论和来源写入 `docs/research/YYYY-MM-DD-slug.md`。澄清过程中，`joy-shape` 把已确认的领域术语写入 `GLOSSARY.md`，与 `joy-arch` 一起记录改选成本高、原因不显然且有真实取舍的架构决定（ADR），从 `docs/adr/0001-slug.md` 开始编号。首次有内容才建档，普通答疑和只读评审不写文件。
+
 需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
 
 - **先确定任务范围。** 当前代码、配置与运行状态是事实来源，历史摘要只作定位线索。其他任务的文件和未提交改动保持原样。

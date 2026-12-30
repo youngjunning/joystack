@@ -1,6 +1,10 @@
 # Business, product, and architecture decision
 
-Use for a requested ADR, decision memo, or durable project decision. Retain only fields that affect this choice. Place it in the project's existing location.
+Use for a requested ADR, decision memo, or durable project decision. Retain only fields that affect this choice. Follow the project's location, format, numbering and approval rules.
+
+In authorized project work, record a confirmed decision when changing it would be costly, its rationale is hard to infer, and the alternatives involve a real tradeoff. Keep ordinary advice and read-only work in chat. Label requested drafts as proposals. Check the audience and exclude sensitive material.
+
+Reuse the same decision's record. Link a replacement to its predecessor and preserve history. With no project convention, start at `docs/adr/0001-slug.md` using a short topic. Increment the highest number, padding to at least four digits. Recheck for concurrent changes before creation and retry on collision without overwriting another record. Read back the context, choice, rationale, status and references. Report the verified path or explain why the record could not be saved.
 
 ## Decision and status
 

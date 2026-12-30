@@ -128,7 +128,9 @@ Track engineering readiness, production availability, actual adoption, and busin
 
 Lead with the recommendation or provisional judgment and its reason. Explain the relevant business value, user journey, technical choice, evidence, and next move in connected prose. A brief question may need only a paragraph; a consequential decision may benefit from an options table and a small diagram. Use the user's language. Select sections appropriate to the task rather than filling a universal report.
 
-For a review, lead with the highest-impact finding: evidence → affected actor/outcome → failure mechanism → smallest fix. For discussion, expose assumptions and disagreements, ask only what materially changes the next step, and converge when the user is ready. Save an ADR or implementation plan only when requested or required by the project, in its existing location.
+For a review, lead with the highest-impact finding: evidence → affected actor/outcome → failure mechanism → smallest fix. For discussion, expose assumptions and disagreements, ask only what materially changes the next step, and converge when the user is ready. Keep consultation and read-only work in chat.
+
+When an authorized project decision is confirmed, pass its context, alternatives, rationale and research links to `joy-shape` to record a qualifying ADR within the project's write scope. If working standalone, apply the [decision template](references/decision-template.md) directly. Hand off any existing ADR path to avoid duplicate records. Save implementation plans only on request or when required by the project.
 
 When maintaining this skill, use [behavior-checks.md](references/behavior-checks.md) for independent scenario testing and its evidence limits.
 

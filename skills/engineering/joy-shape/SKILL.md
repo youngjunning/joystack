@@ -1,7 +1,7 @@
 ---
 name: joy-shape
 license: MIT
-description: 将模糊目标、开放决定、规格与工作项收敛成可实施、可验收的结果；承接决策发现、工作流规格、领域/模块设计、tracker 规划、Agent 文档与原型。明确实施交 Build。 Turn an unclear goal into a scoped plan with acceptance criteria, open decisions, and implementable tasks.
+description: 将模糊目标、开放决定、规格与工作项收敛成可实施、可验收的结果；承接决策发现、工作流规格、领域/模块设计、词表与 ADR、tracker 规划、Agent 文档与原型。明确实施交 Build。 Scope plans, clarify decisions, and maintain a domain glossary and ADRs.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -14,6 +14,8 @@ metadata:
 跨技能交接按名称使用当前宿主已发现的 Skill，不要求相邻安装目录；缺少所需能力时报告缺项，不猜路径或擅自安装。
 
 把“想做什么”变成一个足够实施的任务契约：目标用户或使用场景、可观察结果、明确不做的范围、已有约束、失败与恢复边界，以及验收证据。
+
+在获准写入的项目里，每轮澄清或接收架构结论时，按[领域建模](references/domain-modeling.md)及时更新已确认的术语和符合条件的 ADR。只读讨论不写文件。
 
 让契约的重量匹配任务：明确、低风险的单模块改动用几句话直接对齐；常规功能在对话中讲清外部变化、范围、取舍与验证；跨系统、数据格式、发布链路或高风险改造才写入项目既有的规格位置。不要用评分表或长模板制造“就绪”的假象。
 

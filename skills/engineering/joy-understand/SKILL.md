@@ -1,7 +1,7 @@
 ---
 name: joy-understand
 license: MIT
-description: 在改动前还原代码、产品行为与历史决定，或从一手资料研究待解决的工程问题；用于事实、原因、版本或影响范围未知时。区分证据、推断与读取失败，不默认派生后台 Agent。 Trace current behavior and impact in code or primary sources before making a change.
+description: 在改动前还原代码、产品行为与历史决定，或从一手资料研究工程问题并在获准项目中保存调研报告。区分证据、推断与读取失败，不默认派生后台 Agent。 Trace behavior and impact, research primary sources, and document engineering findings.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -13,7 +13,7 @@ metadata:
 
 先找到正在发生什么，再决定是否改。阅读与检索按问题收敛：从用户可见现象或目标入口出发，沿调用、数据和状态边界追到能解释结论的位置；必要时核对历史、配置、日志、文档或一手资料。
 
-依赖仓库外的官方资料、固定源码或研究证据时读取[一手资料研究](references/primary-research.md)，按版本与主张核对来源；纯局部代码定位不展开研究流程，写报告或 delegation 仍遵循当前授权。
+承担工程调研、比较实现或依赖仓库外的官方资料与固定源码时读取[一手资料研究](references/primary-research.md)。先只读取证，再将可复用的调研结果写入获准项目。纯局部定位、临时查证和只读问答不生成报告。
 
 按未知范围选择最轻的探索深度：
 

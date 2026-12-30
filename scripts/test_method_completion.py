@@ -9,6 +9,7 @@ from validate import ROOT, validate_skill_bundle
 
 MODULES = ROOT / 'skills/engineering'
 BRANCHES = {
+    'joy-arch': ('decision-template.md',),
     'joy-review': ('review-axes.md',),
     'joy-debug': ('diagnosis-loop.md',),
     'joy-shape': ('decision-discovery.md', 'domain-modeling.md',
@@ -58,6 +59,34 @@ class MethodCompletionTests(unittest.TestCase):
         for phrase in ('GLOSSARY-MAP.md', '不写实现细节', '拟议', '不可逆',
                        '真实取舍', '延续项目原目录', '并发', '授权'):
             self.assertIn(phrase, text)
+
+    def test_documentation_routes_preserve_scope_and_defaults(self):
+        stack = (MODULES / 'joy-stack/SKILL.md').read_text()
+        self.assertIn('](references/stack-contract.md#工程记录)', stack)
+        contract = self.read('joy-stack', 'stack-contract.md').split('### 工程记录\n')[-1].split('\n### ')[0]
+        for phrase in ('只读', '项目约定', '回读', '不预建', '受众'):
+            self.assertIn(phrase, contract)
+        for module, reference, fallback in (
+                ('joy-understand', 'primary-research.md', 'docs/research/YYYY-MM-DD-slug.md'),
+                ('joy-shape', 'domain-modeling.md', 'GLOSSARY.md'),
+                ('joy-shape', 'domain-modeling.md', 'docs/adr/0001-slug.md'),
+                ('joy-arch', 'decision-template.md', 'docs/adr/0001-slug.md')):
+            with self.subTest(module=module, fallback=fallback):
+                self.assertIn(fallback, contract)
+                self.assertIn(fallback, self.read(module, reference))
+
+    def test_confirmed_choices_flow_to_one_record(self):
+        discovery = self.read('joy-shape', 'decision-discovery.md')
+        self.assertIn('](domain-modeling.md)', discovery)
+        domain = self.read('joy-shape', 'domain-modeling.md')
+        for phrase in ('首个', '同一决定', '最高编号', '不覆盖', '只读'):
+            self.assertIn(phrase, domain)
+        arch = (MODULES / 'joy-arch/SKILL.md').read_text()
+        self.assertNotIn('Save an ADR or implementation plan only when requested', arch)
+        self.assertIn('joy-shape', arch)
+        research = self.read('joy-understand', 'primary-research.md')
+        for phrase in ('同一问题', '只读', '回读', '不覆盖', '调研任务'):
+            self.assertIn(phrase, research)
 
     def test_deepening_does_not_authorize_blind_test_deletion(self):
         text = self.read('joy-shape', 'module-design.md')

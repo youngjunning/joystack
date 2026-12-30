@@ -9,10 +9,10 @@
 | code-review | joy-review 的 review-axes.md | 比较对象与工作区、规格定位、Standards/Spec 独立结论和 12 类维护性线索；不强制两名 reviewer，不覆盖项目标准 |
 | diagnosing-bugs | joy-debug 的 diagnosis-loop.md | 红灯反馈、缩小、竞争假设、实验、性能证据、原场景回验和临时资源清理；不带上游 HITL runner、无限重试或线上授权 |
 | tdd | joy-test 的 test-methods.md 与主栈入口 | 已迁入的测试 seam、独立 oracle、有效 Red/Green 和保护质量；不照搬每次强制询问或禁止所有 refactor 的默认值 |
-| domain-modeling、grill-with-docs | joy-shape 的 domain-modeling.md | 主动校准术语、场景、代码差异，lazy glossary/ADR 与上下文映射；按项目格式和写入权限，不为小事开完整质询会 |
+| domain-modeling、grill-with-docs | joy-shape 的 domain-modeling.md | 逐轮维护已确认的词表和 ADR，复用 joy-arch 的决定与已有记录。无约定时按需创建 GLOSSARY.md 和 docs/adr/ |
 | codebase-design | joy-shape 的 module-design.md | caller 全部约定、深度/locality、seam、依赖类别、adapter、方案比较和保护迁移；不强制词汇替换、多模型或删除内部测试 |
 | prototype | joy-shape 的 prototypes.md | 逻辑/UI 分支、状态可见、可操作场景、原页面同内容 variant、键盘、生产隔离与结果留存；UI 交设计专业能力，不削减用户视觉与交互要求 |
-| research | joy-understand 的 primary-research.md | 问题到一手证据、固定版本、逐项归属、失败边界与需要时的仓库研究；不默认后台 Agent 或记忆写入 |
+| research | joy-understand 的 primary-research.md | 获准项目中保存可复用的一手证据、版本和限制。无约定时使用 docs/research/ 是 JoyStack 的默认选择。普通问答不写文件 |
 | improve-codebase-architecture | joy-govern 的 architecture-audit.md → joy-shape | 范围/热点、真实摩擦、候选 before/after、实际收益/风险、选择后再设计；HTML/图表交专业能力，不默认 CDN 或全仓改造 |
 | teach | joy-stack 的 teaching-workspace.md | 显式长期学习意图、MISSION/资源/术语/学习记录、短课与复用资产、最近发展区、检索/间隔/交错练习；普通答疑不建持久状态，工程实践仍交专业模块验收 |
 
