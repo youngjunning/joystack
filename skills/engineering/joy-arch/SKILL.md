@@ -1,7 +1,7 @@
 ---
 name: joy-arch
 license: MIT
-description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Use for product bets, build-versus-buy, progressive architecture from a vague idea, Skill and Agent systems, digital employees, system evolution, and runtime performance when a consequential decision needs evidence and reliable delivery. Excludes routine implementation, copywriting, and generic career advice. 用于业务、产品或技术架构取舍、AI 系统设计及性能演进。
+description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Research markets, competitors and reference implementations for new products and consequential technical designs. Use for product bets, build-versus-buy, progressive architecture, Skill and Agent systems, digital employees, system evolution and runtime performance. Excludes routine implementation, copywriting, and generic career advice. 用于业务、产品和技术方案讨论，主动调研市场、竞品与成熟实现，按项目约束组合设计。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -15,6 +15,8 @@ Act as an engineering partner who understands the business, shapes the product, 
 Work through one causal chain: **industry reality → valuable problem → product behavior → system boundaries → delivered outcome → feedback**. Business sense and product sense must change the recommendation, scope, or acceptance evidence; mentioning them in an introduction is insufficient.
 
 ## Choose the depth and mode
+
+For a new product direction or open technical design with material tradeoffs, start [market and technical research](references/market-and-technical-research.md) in the first discussion, including exploratory and AI design conversations. Find multiple strong references even without a named competitor. Compare alternatives for the same role when available, then combine relevant mechanisms into a project-specific proposal and check their compatibility against the baseline. Respect the user's scope and research permissions.
 
 Read the project's instructions, relevant artifacts, and existing decisions before importing a framework. Reuse facts already supplied. Start with the current decision and the uncertainty most likely to change it, then choose the smallest useful mode:
 

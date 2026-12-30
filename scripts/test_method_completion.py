@@ -9,7 +9,7 @@ from validate import ROOT, validate_skill_bundle
 
 MODULES = ROOT / 'skills/engineering'
 BRANCHES = {
-    'joy-arch': ('decision-template.md',),
+    'joy-arch': ('decision-template.md', 'market-and-technical-research.md'),
     'joy-review': ('review-axes.md',),
     'joy-debug': ('diagnosis-loop.md',),
     'joy-shape': ('decision-discovery.md', 'domain-modeling.md',
@@ -87,6 +87,24 @@ class MethodCompletionTests(unittest.TestCase):
         research = self.read('joy-understand', 'primary-research.md')
         for phrase in ('同一问题', '只读', '回读', '不覆盖', '调研任务'):
             self.assertIn(phrase, research)
+
+    def test_open_product_and_technical_choices_route_to_research(self):
+        stack = (MODULES / 'joy-stack/SKILL.md').read_text()
+        for phrase in ('竞品', '市场', '技术方案', '主动', 'joy-arch'):
+            self.assertIn(phrase, stack)
+        guide = 'market-and-technical-research.md'
+        for source in ('business-product.md', 'discussion-guide.md', 'systems-delivery.md'):
+            self.assertIn(f']({guide})', self.read('joy-arch', source))
+        self.assertIn('技术方案', self.read('joy-understand', 'primary-research.md'))
+        self.assertIn(guide, self.read('joy-stack', 'stack-contract.md'))
+
+    def test_research_guide_covers_comparability_and_limits(self):
+        guide = self.read('joy-arch', 'market-and-technical-research.md')
+        for phrase in ('direct competitors', 'substitutes', 'market size', 'denominator',
+                       'open-source', 'managed services', 'version', 'same workload', 'same role',
+                       'failure', 'migration', 'first-hand', 'read-only', 'offline',
+                       'joy-understand', 'joy-shape'):
+            self.assertIn(phrase, guide.lower())
 
     def test_deepening_does_not_authorize_blind_test_deletion(self):
         text = self.read('joy-shape', 'module-design.md')

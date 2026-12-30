@@ -12,6 +12,8 @@ Use it to understand an industry workflow, grow a vague idea through explicit ar
 
 ## Use
 
+Bring an open product or technical decision without a shortlist. The skill [researches competing approaches](references/market-and-technical-research.md), identifies the strongest mechanisms for your constraints and explains how to verify the combined design. For example, ask how a small team should handle interrupted background jobs.
+
 Invoke it explicitly:
 
 ```text

@@ -4,6 +4,8 @@ Use when the user wants to explore before choosing. Improve the shared model wit
 
 ## Start with a provisional view
 
+For product opportunities and consequential technical proposals, run [market and technical research](market-and-technical-research.md) as part of the discussion. Bring back concrete evidence and a tailored combination of useful mechanisms before asking the user to choose. Refresh only the facts affected by later turns.
+
 State the understood decision, current evidence, most consequential unknown, and a tentative judgment. Add the strongest counterexample or alternative when useful. Business, product, and technical reasoning should appear where it changes the choice, not as three repeated reports.
 
 For a new opportunity, a useful first distinction is whether the bottleneck is problem value, adoption, economic viability, or execution. For a technical issue with an established goal, start from the relevant boundary or measurement.

@@ -1,5 +1,7 @@
 # Systems and reliable delivery
 
+For open system design, component selection or migration choices with material consequences, use [market and technical research](market-and-technical-research.md) to compare mature implementations and available services before fixing the architecture. Trace the combined design through normal operation and recovery.
+
 Use for consequential architecture, AI/Agent execution, stateful/distributed workflows, migration, or operating delivery. Relate choices to the product promise and domain constraints. Apply relevant sections; a single-process tool may need only ownership, failure handling, and reproducible delivery.
 
 ## Domain, boundaries, and state

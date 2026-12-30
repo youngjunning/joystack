@@ -1,7 +1,7 @@
 ---
 name: joy-stack
 license: MIT
-description: 默认工程工作流与显式长期学习底座：工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付；用户明确要求系统学习一个概念或技能时，维护有使命、来源、课件、练习和学习记录的教学工作区。 Route engineering tasks across skills, resume work after interruptions, or start a teaching workspace on request.
+description: 默认工程工作流与显式长期学习底座：产品与技术方案讨论主动调研市场、竞品和参考实现；工程任务遇到跨项目设计、边界模糊、用户插话、验证或续接时，协调理解、构建、验证与交付；用户明确要求系统学习一个概念或技能时，维护有使命、来源、课件、练习和学习记录的教学工作区。 Route engineering tasks across skills, resume work after interruptions, or start a teaching workspace on request.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -18,7 +18,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 按用户需要的结果选择主导模块。只读解释从 Understand 开始；明确要求修复时进入 Build 或 Debug；询问某项结果能否成立时由 Verify 核对证据。授权范围与当前状态随交接保留。例如“截图已归档但暂存清理失败”交接已有记录和清理告警，避免重复采集。
 
 - 不清楚现状、行为、历史原因或影响范围：`joy-understand`；
-- 业务、产品或技术架构有实质取舍，尤其涉及 AI 系统、Skill、Agent、数字员工或运行性能：`joy-arch` 主导比较方案与决策；缺少该模块时按现有 `joy-understand`、`joy-shape` 能力给出有边界的判断并报告缺项；
+- 新产品方向、定位、MVP 或有实质取舍的业务与技术方案（含 AI 系统、Skill、Agent、数字员工和性能演进）从讨论阶段就由 `joy-arch` 主导[方案决策检查](references/stack-contract.md#方案决策检查)。即使用户没点名竞品，也主动调研市场、同类产品或成熟实现，从多个优秀案例中提取适用做法，结合项目约束提出定制方案。缺少该模块时按现有 `joy-understand`、`joy-shape` 能力给出有边界的判断并报告缺项；
 - 目标、边界、术语、开放决定或验收条件尚未清楚：`joy-shape`；
 - 决策发现/问卷、重复工作流、领域建模、模块接口、规格/拆票/决策地图、Agent 文档或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
 - 实现一个已经清楚的改变：`joy-build`；

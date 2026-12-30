@@ -4,6 +4,8 @@ Use for industry workflows, opportunity selection, product scope and priorities,
 
 ## Understand how the business works
 
+For new product directions, positioning and MVP choices, begin [market and technical research](market-and-technical-research.md) before settling scope. Use evidence from competing workflows to shape the first user journey.
+
 Model one transaction or workflow before generalizing to an industry:
 
 | Lens | Evidence to seek | Consequence for a decision |

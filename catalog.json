@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "按当前用例选择设计与验证路径，在实质取舍进入实现前核对方案证据，协调依赖方检查、工程记录、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
+    "summary": "按当前用例选择设计与验证路径，讨论方案时主动调研并在实现前核对证据，协调依赖方检查、工程记录、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
   },
   {
     "name": "joy-token",
@@ -15,13 +15,13 @@
     "name": "joy-understand",
     "category": "engineering",
     "path": "skills/engineering/joy-understand",
-    "summary": "还原当前事实和影响，用一手资料研究工程问题，在获准项目中保存有来源的调研报告，并在回答失配时重建共同上下文"
+    "summary": "还原当前事实和影响，用一手资料核查市场、竞品和技术实现，在获准项目中保存有来源的调研报告，并在回答失配时重建共同上下文"
   },
   {
     "name": "joy-arch",
     "category": "engineering",
     "path": "skills/engineering/joy-arch",
-    "summary": "基于业务、产品与技术证据同口径比较实质方案取舍，交接 ADR 依据、关键假设、验收和改选条件，渐进设计 AI 系统"
+    "summary": "讨论产品和技术方案时主动比较竞品与成熟实现，结合业务约束选取互补做法，交接 ADR 依据、关键假设、验收和改选条件，渐进设计 AI 系统"
   },
   {
     "name": "joy-shape",

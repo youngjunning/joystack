@@ -115,6 +115,8 @@ joy-test 负责测试策略、test-first、受影响测试选测、单元/集成
 
 获准写入项目后，[工程记录](skills/engineering/joy-stack/references/stack-contract.md#工程记录)优先沿用项目约定。没有约定时，`joy-understand` 把可复用的调研结论和来源写入 `docs/research/YYYY-MM-DD-slug.md`。澄清过程中，`joy-shape` 把已确认的领域术语写入 `GLOSSARY.md`，与 `joy-arch` 一起记录改选成本高、原因不显然且有真实取舍的架构决定（ADR），从 `docs/adr/0001-slug.md` 开始编号。首次有内容才建档，普通答疑和只读评审不写文件。
 
+讨论产品方向或有实质取舍的技术方案时，即使没提供竞品名单，`joy-arch` 也会主动开展[市场、竞品与技术调研](skills/engineering/joy-arch/references/market-and-technical-research.md)。它会比较同类产品或实现，说明哪些做法可以组合、要按项目约束调整什么，以及如何与现状对照验证。明确的局部修复直接推进。
+
 需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。
 
 - **先确定任务范围。** 当前代码、配置与运行状态是事实来源，历史摘要只作定位线索。其他任务的文件和未提交改动保持原样。
