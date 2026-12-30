@@ -33,6 +33,8 @@ npx skills add youngjunning/joystack --skill joy-arch -g
 
 ## 设计
 
+[混合架构](references/hybrid-architecture.md)用于判断哪些步骤需要确定性执行、模型判断、其他能力提供方或人工介入。引入故障切换前，先核对会话归属和恢复条件。
+
 - `SKILL.md`：触发边界、分析深度与业务 → 产品 → 系统 → 证据 → 交付流程。
 - `references/business-product.md`：行业流程、激励、产品承诺、优先级、采用、经济性与有界验证。
 - `references/progressive-architecture.md`：紧凑架构状态、局部决策切片、Walking Skeleton、稳定子图折叠与实现反馈。

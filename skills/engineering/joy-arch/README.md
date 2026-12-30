@@ -33,6 +33,8 @@ For a shared source checkout and local links, see the JoyStack repository README
 
 ## Design
 
+Use [hybrid architecture](references/hybrid-architecture.md) to decide which steps require deterministic execution, model judgment, another provider or human intervention. Check session ownership and recovery before introducing failover.
+
 - `SKILL.md`: invocation, depth selection, and the business → product → system → evidence → delivery workflow.
 - `references/business-product.md`: industry workflows, incentives, product promise, prioritization, adoption, economics, and bounded validation.
 - `references/progressive-architecture.md`: compact architecture state, local decision slices, walking skeletons, stable-subgraph folding, and implementation feedback.

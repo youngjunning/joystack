@@ -9,7 +9,8 @@ from validate import ROOT, validate_skill_bundle
 
 MODULES = ROOT / 'skills/engineering'
 BRANCHES = {
-    'joy-arch': ('decision-template.md', 'market-and-technical-research.md'),
+    'joy-arch': ('decision-template.md', 'market-and-technical-research.md',
+                 'hybrid-architecture.md'),
     'joy-review': ('review-axes.md',),
     'joy-debug': ('diagnosis-loop.md',),
     'joy-shape': ('decision-discovery.md', 'domain-modeling.md',
@@ -97,6 +98,19 @@ class MethodCompletionTests(unittest.TestCase):
             self.assertIn(f']({guide})', self.read('joy-arch', source))
         self.assertIn('技术方案', self.read('joy-understand', 'primary-research.md'))
         self.assertIn(guide, self.read('joy-stack', 'stack-contract.md'))
+
+    def test_hybrid_architecture_routes_and_recovery_boundaries(self):
+        guide = 'hybrid-architecture.md'
+        self.assertIn('混合架构', (MODULES / 'joy-stack/SKILL.md').read_text())
+        self.assertIn(guide, self.read('joy-stack', 'stack-contract.md'))
+        for source in ('ai-engineering.md', 'systems-delivery.md', 'review-checklist.md'):
+            self.assertIn(f']({guide})', self.read('joy-arch', source))
+        text = self.read('joy-arch', guide).lower()
+        for phrase in ('single provider', 'deterministic', 'local', 'asynchronous',
+                       'human', 'port', 'adapter', 'registry', 'capability', 'policy',
+                       'router', 'orchestrator', 'session', 'idempotency', 'reconcile',
+                       'unknown', 'isolation', 'authoritative'):
+            self.assertIn(phrase, text)
 
     def test_research_guide_covers_comparability_and_limits(self):
         guide = self.read('joy-arch', 'market-and-technical-research.md')

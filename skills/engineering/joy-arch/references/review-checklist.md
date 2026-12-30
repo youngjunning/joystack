@@ -2,6 +2,8 @@
 
 Review material consequences rather than completeness for its own sake. Select applicable questions; record evidence or unknowns. For each finding give severity, affected actor/outcome, evidence, mechanism, smallest useful fix, and verification. Retain the existing product direction unless the assignment asks to reconsider it or evidence exposes a blocking premise.
 
+For a [hybrid architecture](hybrid-architecture.md), walk a failure through the proposed fallback. Check where sensitive data could go, what effect may already have happened, and who can still change the authoritative state.
+
 ## Business and opportunity
 
 - Who benefits, uses, pays/sponsors, approves, and operates? Where do incentives conflict?

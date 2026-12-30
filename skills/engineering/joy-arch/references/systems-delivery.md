@@ -6,6 +6,8 @@ Use for consequential architecture, AI/Agent execution, stateful/distributed wor
 
 ## Domain, boundaries, and state
 
+For multiple providers, execution locations or handoffs, trace a [hybrid architecture](hybrid-architecture.md) through failure and recovery. Identify who can still commit after a switch.
+
 - Identify domain terms, business invariants, authoritative records, state transitions, and who can authorize each transition. Model expiry, cancellation, correction, reconciliation, and partial completion where needed.
 - Choose module, process, service, and deployment boundaries separately. Use coupling, ownership, failure containment, scaling, trust, and change cadence to justify separation. A bounded context can begin as a module.
 - Give public APIs, events, schemas, packages, and tools explicit contracts: versioning, compatibility, ordering, cancellation, errors, and ownership.

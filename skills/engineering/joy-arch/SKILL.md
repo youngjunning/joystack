@@ -1,7 +1,7 @@
 ---
 name: joy-arch
 license: MIT
-description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Research markets, competitors and reference implementations for new products and consequential technical designs. Use for product bets, build-versus-buy, progressive architecture, Skill and Agent systems, digital employees, system evolution and runtime performance. Excludes routine implementation, copywriting, and generic career advice. 用于业务、产品和技术方案讨论，主动调研市场、竞品与成熟实现，按项目约束组合设计。
+description: Discuss, grow, decide, or review business, product, and technical architecture for software and AI systems. Research markets, competitors and reference implementations for new products and consequential technical designs. Use for product bets, build-versus-buy, progressive and hybrid architecture, Skill and Agent systems, digital employees, system evolution and runtime performance. Excludes routine implementation, copywriting, and generic career advice. 用于业务、产品和技术方案讨论，主动调研市场、竞品与成熟实现，按项目约束设计和评审混合架构。
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -22,6 +22,7 @@ Read the project's instructions, relevant artifacts, and existing decisions befo
 
 | Request | Work to perform | Read when applicable |
 | --- | --- | --- |
+| Design or review work spanning rules and models, providers, local and cloud execution, queues or human takeover | Trace ownership, data movement and safe recovery across paths. Check whether a single path suffices. | [Hybrid architecture](references/hybrid-architecture.md) |
 | Explore an opportunity, industry workflow, or product direction | Understand actors, economics, unmet job, and adoption; propose a bounded learning step. | [Business and product](references/business-product.md) |
 | Grow a vague idea or long-running architecture through successive decisions | Maintain explicit facts, unresolved choices, deferred ideas, contracts, and implementation evidence; focus on the smallest decision that can unlock an end-to-end slice. | [Progressive architecture](references/progressive-architecture.md) |
 | Decide scope, priorities, build/buy/partner, or architecture | Compare credible alternatives on the same outcome, constraints, total cost, and evidence. | [Business and product](references/business-product.md); [decision template](references/decision-template.md) only for a durable memo |

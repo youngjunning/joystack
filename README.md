@@ -112,6 +112,8 @@ In a project where the agent may write, [engineering records](skills/engineering
 
 When discussing a product direction or consequential technical design, `joy-arch` starts [market and technical research](skills/engineering/joy-arch/references/market-and-technical-research.md) without waiting for a shortlist. It compares competing workflows or implementations, explains which mechanisms fit together and proposes a test against the current approach. Routine fixes stay local.
 
+When a task spans models, deterministic actions, multiple providers or human review, [hybrid architecture](skills/engineering/joy-arch/references/hybrid-architecture.md) traces who owns each decision and what can safely resume after failure. A stable single path can stay simple.
+
 For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.
 
 JoyStack uses the [HERO scope review](skills/engineering/joy-stack/references/hero-integration.md) when building, reviewing, and verifying changes. Report defects reachable through supported use, then keep fixes proportional to their trigger. Each new state, abstraction, or compatibility layer needs a current use case. Keep control ownership and progress distinct from the business lifecycle. See the [minimal design guidance](skills/engineering/joy-stack/references/stack-contract.md#最小设计). Project-required security, migrations, and review still apply. Task continuity keeps authorized work moving when a detail does not block it.

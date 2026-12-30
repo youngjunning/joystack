@@ -18,6 +18,8 @@ The [Agent Skills format](https://agentskills.io/home) supports instructions wit
 
 ## Choose the smallest useful automation
 
+When steps need different guarantees, use [hybrid architecture](hybrid-architecture.md) to assign model judgment, deterministic actions and human control. Check state ownership before switching models or tools.
+
 Compare existing software, deterministic workflow, assistive generation/recommendation, bounded Agent execution, and ongoing role-based service where credible. Use error severity, ambiguity, frequency, workflow variability, latency, full handling cost, and human control to choose. A fixed task may need only a script; an adaptive task may need a model loop; ongoing business responsibility adds operating obligations beyond either.
 
 Trace one job through intake → context/data → capability selection → action → independent acceptance → handoff/support. Define eligible inputs, authoritative records, required outputs, completion evidence, excluded cases, permissions, budget, and terminal states. Preserve the current application and runtime unless they fail a concrete requirement.
