@@ -117,6 +117,8 @@ joy-test 负责测试策略、test-first、受影响测试选测、单元/集成
 
 讨论产品方向或有实质取舍的技术方案时，即使没提供竞品名单，`joy-arch` 也会主动开展[市场、竞品与技术调研](skills/engineering/joy-arch/references/market-and-technical-research.md)。它会比较同类产品或实现，说明哪些做法可以组合、要按项目约束调整什么，以及如何与现状对照验证。明确的局部修复直接推进。
 
+推荐开源项目或选择依赖前，用[开源选型检查](skills/engineering/joy-arch/references/market-and-technical-research.md#open-source-selection)核对采用度、维护状态、实现质量、场景适配、许可与供应链，以及改选成本。
+
 任务涉及模型判断、确定性操作、多供应商或人工复核时，按[混合架构](skills/engineering/joy-arch/references/hybrid-architecture.md)逐步判断谁能做决定、谁持有状态、失败后从哪里安全恢复。单一路径足够时保持简单。
 
 需要设计反复运行的工作时，`joy-shape` 的[重复工作流设计](skills/engineering/joy-shape/references/recurring-workflows.md)按需确定触发、状态、必要的人审、失败恢复与可实施条件。它处理工作流规格；`joy-loop` 仍处理代码行为与安全敏感平台配置的独立评审闭环。

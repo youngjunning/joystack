@@ -18,6 +18,8 @@ Work through one causal chain: **industry reality → valuable problem → produ
 
 For a new product direction or open technical design with material tradeoffs, start [market and technical research](references/market-and-technical-research.md) in the first discussion, including exploratory and AI design conversations. Find multiple strong references even without a named competitor. Compare alternatives for the same role when available, then combine relevant mechanisms into a project-specific proposal and check their compatibility against the baseline. Respect the user's scope and research permissions.
 
+When selecting or recommending an open-source project or dependency, apply the [open-source selection checks](references/market-and-technical-research.md#open-source-selection), including for small integrations.
+
 Read the project's instructions, relevant artifacts, and existing decisions before importing a framework. Reuse facts already supplied. Start with the current decision and the uncertainty most likely to change it, then choose the smallest useful mode:
 
 | Request | Work to perform | Read when applicable |

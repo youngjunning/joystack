@@ -21,6 +21,19 @@ Start in the first substantive discussion of a new product, positioning, MVP or 
 - Pin versions or commits. Trace a representative request through public contracts, source code, tests and incident reports where available. Compare under the same workload, data scale, runtime and failure assumptions. Check compatibility, correctness, latency, throughput, resource cost, observability, recovery, team ownership, migration and rollback where they affect the decision. Keep published benchmarks separate from local measurements.
 - Inspect the decisive mechanism, including its prerequisites and failure behavior. For a queue design, compare what happens if a worker crashes after a side effect but before acknowledgment. Check redelivery, deduplication and replay against the application's storage guarantees before combining patterns.
 
+## Open-source selection
+
+Check the official repository, ownership and release channel for the exact version under consideration. Use archived or explicitly discontinued repositories only as historical references. A repository move creates a candidate at the new home once the official handoff, maintenance and release continuity are verified. Direct readers to that maintained source.
+
+- **Adoption.** Record Stars with the observation date and compare among peers. Check downloads, dependents or credible production use when available. Use these as adoption evidence alongside source and maintenance evidence.
+- **Maintenance.** Check recent substantive releases or fixes, the response to issues that matter to the use case, maintainer concentration and the upgrade path. Use release history and code changes to interpret the last activity date.
+- **Code quality.** Read the source path that matters to the integration. Check API clarity, validation and failure handling, relevant tests and whether CI runs them. Exercise a representative success path and a realistic failure or edge case.
+- **Fit and cost.** Check supported runtimes, APIs and target environments. Compare performance, dependency footprint, integration effort and operating cost under the same expected workload. Include the existing approach when it can meet the goal.
+- **License and supply chain.** Check license compatibility, publisher and artifact provenance, transitive dependencies and relevant security advisories for the pinned version. Resolve material gaps against the project's adoption requirements before recommending it.
+- **Ownership and exit.** Identify who will maintain the integration, what happens if releases stop, and how to migrate, replace or roll back without losing supported data and behavior.
+
+Keep the depth proportional to the change. For each shortlisted option, cite the dated or versioned evidence, show which checks affected the decision, and label unknowns. When a material adoption requirement remains unverified, record the missing evidence and the smallest check that could resolve it before recommending adoption.
+
 ## Design for this project
 
 For each useful mechanism show the reference and dated or versioned evidence, what it does well, the prerequisite, what to borrow or reject, and the local adaptation. Link claims to the original sources. Transfer design principles within applicable license and attribution terms. Never assume permission to copy code, assets or private material.

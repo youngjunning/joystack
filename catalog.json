@@ -21,7 +21,7 @@
     "name": "joy-arch",
     "category": "engineering",
     "path": "skills/engineering/joy-arch",
-    "summary": "主动比较竞品与成熟实现，按业务约束组合方案，设计和评审 AI 混合架构中的执行路径、状态归属与故障恢复，交接 ADR 依据、关键假设、验收和改选条件"
+    "summary": "主动比较竞品与成熟实现，核验开源项目及依赖的维护、采用和质量，按业务约束组合方案，设计和评审 AI 混合架构，交接 ADR 依据、关键假设、验收和改选条件"
   },
   {
     "name": "joy-shape",

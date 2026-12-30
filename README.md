@@ -112,6 +112,8 @@ In a project where the agent may write, [engineering records](skills/engineering
 
 When discussing a product direction or consequential technical design, `joy-arch` starts [market and technical research](skills/engineering/joy-arch/references/market-and-technical-research.md) without waiting for a shortlist. It compares competing workflows or implementations, explains which mechanisms fit together and proposes a test against the current approach. Routine fixes stay local.
 
+For [open-source selection](skills/engineering/joy-arch/references/market-and-technical-research.md#open-source-selection), it checks current adoption, maintenance, implementation quality, fit, license and supply chain, and replacement cost before recommending a project or dependency.
+
 When a task spans models, deterministic actions, multiple providers or human review, [hybrid architecture](skills/engineering/joy-arch/references/hybrid-architecture.md) traces who owns each decision and what can safely resume after failure. A stable single path can stay simple.
 
 For work that runs repeatedly, joy-shape's [recurring workflow design](skills/engineering/joy-shape/references/recurring-workflows.md) defines triggers, states, necessary human decisions, recovery, and an implementation-ready specification. joy-loop continues to own the independent review cycle for code changes.

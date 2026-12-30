@@ -20,6 +20,7 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 - 不清楚现状、行为、历史原因或影响范围：`joy-understand`；
 - 规则与模型协作、多 Provider 切换、端云分工、同步与异步衔接或人工接管影响结果时，由 `joy-arch` 按[混合架构](references/stack-contract.md#混合架构)检查每步职责、状态归属与故障恢复。单一路径足够时保持简单；
 - 新产品方向、定位、MVP 或有实质取舍的业务与技术方案（含 AI 系统、Skill、Agent、数字员工和性能演进）从讨论阶段就由 `joy-arch` 主导[方案决策检查](references/stack-contract.md#方案决策检查)。即使用户没点名竞品，也主动调研市场、同类产品或成熟实现，从多个优秀案例中提取适用做法，结合项目约束提出定制方案。缺少该模块时按现有 `joy-understand`、`joy-shape` 能力给出有边界的判断并报告缺项；
+- 推荐开源项目、新选或替换开源依赖时，按名称发现 `joy-arch`，使用其 `references/market-and-technical-research.md` 的开源选型检查，实施规模较小时做定向核验；
 - 目标、边界、术语、开放决定或验收条件尚未清楚：`joy-shape`；
 - 决策发现/问卷、重复工作流、领域建模、模块接口、规格/拆票/决策地图、Agent 文档或原型需要决定：`joy-shape` 的对应按需分支；一手资料待查交 `joy-understand`；
 - 实现一个已经清楚的改变：`joy-build`；
