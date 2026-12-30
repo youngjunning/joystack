@@ -1,7 +1,7 @@
 ---
 name: joy-debug
 license: MIT
-description: 系统化复现、缩小并定位异常根因，形成回归保护；用于故障、性能回退或验证不符合预期时。 Reproduce a failure, isolate its root cause, and protect the fix with a regression test.
+description: 系统化复现、缩小并定位异常根因，形成回归保护；用于故障、性能回退、日志采集缺口、构建与部署耗时异常或验证不符合预期时。 Reproduce failures, investigate missing logs and performance regressions, and verify the fix.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -16,6 +16,8 @@ metadata:
 多项测试或批处理集中失败、难复现或间歇性故障、性能回退，或测试通过但真实页面、App、设备仍失败时读取[可运行诊断](references/diagnosis-loop.md)，固定已执行的红灯反馈、区分实验、原场景回验与资源清理；没有可运行证据时保留假设，不用源码猜测宣称修复成功。
 
 接口超时或异步受理率下降时，先用[接口延迟分段](references/diagnosis-loop.md#接口延迟分段)定位调用方截止时间、同步请求和异步执行的耗时，再决定针对哪个阶段修复。
+
+盘点日志是否采全或诊断日志查空时，按[日志采集覆盖与回验](references/log-collection-coverage.md)从写入端核对规则、下发和新记录。构建或部署耗时异常时，按[构建与部署耗时诊断](references/build-deploy-performance.md)对齐实际运行、源码快照和制品，再定位关键路径。
 
 原因不明时先保持产品行为不变，只增加可回收的诊断观察或失败用例；能测试复现就先确认它确实失败，不能本地复现则明确依赖的日志、环境和结论把握。以前正常的问题优先缩小引入变更，错误值沿数据边界反向追踪，有正常对照时做受控差异实验。
 

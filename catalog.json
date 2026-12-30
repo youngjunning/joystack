@@ -63,13 +63,13 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",
-    "summary": "核对上线条件和方案选择目标，区分实现行为、构建、部署与真实业务验收，按项报告可比结果和证据缺口"
+    "summary": "核对上线条件、公网 API 和方案选择目标，报告实现、构建、部署与真实业务的可比结果和证据缺口"
   },
   {
     "name": "joy-debug",
     "category": "engineering",
     "path": "skills/engineering/joy-debug",
-    "summary": "用可运行反馈和真实目标环境取证定位根因，建立回归、重载原场景并清理临时资源"
+    "summary": "用真实反馈定位根因，盘点日志采集缺口和构建部署耗时，建立回归并验证原场景"
   },
   {
     "name": "joy-review",

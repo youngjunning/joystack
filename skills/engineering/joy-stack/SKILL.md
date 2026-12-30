@@ -28,8 +28,8 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 - BullMQ 队列、Worker、调度、重试、并发与积压恢复：`joy-bullmq`；负责队列接入和故障分诊，慢 SQL 和业务数据约束交给 `joy-pg`，跨系统因果定位交给 `joy-debug`；
 - 浏览器或 App 页面操作由 `joy-spotlight` 归档关键状态。仅发现旧名 `joyally-spotlight` 时，先确认其包内有 `scripts/local_pipeline.py`，再走本地脱敏流程一次。缺少管线时报告归档缺口，禁止将原图交给旧版 `archive.py save`。
 - 复用或维护 Joyally Skills 候选时，`joy-govern` 主动判断是否值得升格并给出归属。
-- 需要判断能否上线或证明交付结果：`joy-verify`；
-- 复现、定位和修复异常：`joy-debug`；
+- 需要判断能否上线或证明交付结果，包括公网 API 接入与权限回验：`joy-verify`；
+- 复现、定位和修复异常，包括日志采集缺口和构建部署耗时：`joy-debug`；
 - 在合入或交付前检查遗漏：`joy-review`；
 - 代码行为改动及公网接入、权限等安全敏感平台配置需要独立评审、修正与复验闭环：`joy-loop`；
 - 阶段性治理文档、测试、tracker 配置/分流、确定性检查、分支或 worktree：`joy-govern`；

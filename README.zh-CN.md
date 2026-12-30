@@ -87,8 +87,8 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-pg](skills/engineering/joy-pg/SKILL.md) | PostgreSQL / Prisma 建模、软删除、SQL 迁移、实际连接与权限验收 | 数据库字段与约束、分阶段变更 SQL、环境回读及 RDS/DMS 等平台专项指南 |
 | [joy-bullmq](skills/engineering/joy-bullmq/SKILL.md) | 开发、评审或排查 BullMQ 队列与 Worker | 可运行任务链路、原生并发与重试、业务幂等和恢复证据 |
 | [joy-spotlight](skills/engineering/joy-spotlight/SKILL.md) | 浏览器或 App 的关键状态及操作流程 | 本地脱敏截图和逐帧带说明的连续录屏，普通公开链接保持可读。扫描或索引异常时返回私有复核包。 |
-| [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要判断能否上线或证明交付结果 | 上线条件、测试或验收证据，以及逐项基线或覆盖缺口 |
-| [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、失败、性能回退或真实目标环境与测试不一致 | 真实现场复现、根因、修复、回归与原场景回验 |
+| [joy-verify](skills/engineering/joy-verify/SKILL.md) | 需要判断能否上线、验收公网 API 或证明交付结果 | 上线条件、路由与权限回验，以及逐项证据缺口 |
+| [joy-debug](skills/engineering/joy-debug/SKILL.md) | 出现异常、日志漏采或构建部署变慢 | 真实场景复现、采集覆盖或耗时归因、修复与回归 |
 | [joy-review](skills/engineering/joy-review/SKILL.md) | 需要独立检查当前变更 | 对照原目标的 finding 与评审结论 |
 | [joy-loop](skills/engineering/joy-loop/SKILL.md) | 代码行为改动（含发布逻辑）或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/engineering/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
