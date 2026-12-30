@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/engineering/joy-stack",
-    "summary": "按当前用例选择最小设计与验证路径，协调依赖方检查、项目文档同步和跨项目交付，在会话内按项目固定工作树并汇报交付事实；提供独立于工作树的任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
+    "summary": "按当前用例选择设计与验证路径，在实质取舍进入实现前核对方案证据，协调依赖方检查、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
   },
   {
     "name": "joy-token",
@@ -21,7 +21,7 @@
     "name": "joy-arch",
     "category": "engineering",
     "path": "skills/engineering/joy-arch",
-    "summary": "基于业务、产品与技术证据判断重大架构取舍，渐进设计 AI 系统并交接可验收结果"
+    "summary": "基于业务、产品与技术证据同口径比较实质方案取舍，交接关键假设、验收和改选条件，渐进设计 AI 系统"
   },
   {
     "name": "joy-shape",
@@ -33,7 +33,7 @@
     "name": "joy-build",
     "category": "engineering",
     "path": "skills/engineering/joy-build",
-    "summary": "沿实施票回读父规格和验收入口，按受支持用法的真实边界实现最小可反馈切片"
+    "summary": "沿实施票回读父规格和验收入口，核对实质设计选择的依据，按受支持用法的真实边界实现最小可反馈切片"
   },
   {
     "name": "joy-test",
@@ -57,7 +57,7 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/engineering/joy-verify",
-    "summary": "核对上线条件并报告证据缺口，区分测试、构建、部署与真实业务验收，按项判断发布前后可比性"
+    "summary": "核对上线条件和方案选择目标，区分实现行为、构建、部署与真实业务验收，按项报告可比结果和证据缺口"
   },
   {
     "name": "joy-debug",
