@@ -13,13 +13,19 @@ Follow the [schema selection rules](modeling.md#choose-the-schema): default new 
 
 ## Prepare a change
 
-Generate migration SQL files and their companion readback SQL without `--` line comments or `/* ... */` block comments. Put prerequisites, execution order, expected results and recovery instructions in the accompanying migration record. Include executable `COMMENT ON` statements when the requested schema uses database object descriptions.
+Generate migration SQL files and their companion readback SQL without `--` line comments or `/* ... */` block comments. Put prerequisites, execution order, expected results and recovery instructions in the accompanying migration record. Add executable `COMMENT ON TABLE` for each new table and `COMMENT ON COLUMN` for each new column. When a column's meaning changes, update its description. Bare `CREATE TABLE` or `ADD COLUMN` is incomplete.
 
 1. Record the exact target endpoint or instance, database, schema, PostgreSQL version, environment, change purpose, SQL revision, expected affected rows, rollout window and recovery plan. Capture the existing columns, comments, owner, grants, constraints and indexes plus data invariants relevant to the change. Use the actual DML predicate and joins in a read-only estimate.
 2. Separate fresh-schema initialization from migration of existing data. For a required field on a populated table, expand compatibly, deploy compatible writers when necessary, backfill in bounded ranges, verify rows, and then enforce constraints. Remove obsolete fields after consumers have switched. Keep each schema or data change and readback separately reviewable.
 3. For large DML, decide on a stable range or key, a pending condition, progress checkpoint, stopping count and concurrent-write strategy. Consider locks, replication lag and downtime budget. Use a transaction where supported by the intended operation; a partial outcome or retry requires readback and a fresh plan.
 4. `CREATE INDEX CONCURRENTLY` needs execution outside a transaction block and can leave an invalid index if interrupted. For suitable foreign key or CHECK constraints, consider `NOT VALID` followed by `VALIDATE CONSTRAINT`. Check the server version, actual lock behavior, supported syntax and the deployment's change mechanism. See [CREATE INDEX](https://www.postgresql.org/docs/current/sql-createindex.html) and [ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html).
 5. Test SQL semantics and migration ordering on matching PostgreSQL and an appropriate dataset. Prepare the approved execution mechanism or a manual checklist. Never infer actual database state from a schema file, pending directory or change request alone.
+
+### Verify database comments
+
+1. Inventory the tables and columns introduced or changed by the SQL, including columns added with `ALTER TABLE`. Match every expected description to a schema-qualified `COMMENT ON` statement, preserving exact identifier case. For an already-applied migration, prepare a separately reviewable metadata change for missing or outdated descriptions.
+2. Apply the change in an isolated database and read back `obj_description(oid, 'pg_class')` for tables and `col_description(attrelid, attnum)` for columns. Assert the expected tables and columns exist and that their descriptions are present and accurate. Include missing descriptions in the read-only target check. A successful DDL run or the presence of a table alone is insufficient evidence.
+3. For an ORM-backed table, match physical comments to its model descriptions. For a library-owned schema, derive field meanings from the locked dependency's storage contract and write the descriptions in SQL. Preserve the library's expected types, identifiers and constraints.
 
 ### Verify indexes for request-path queries
 

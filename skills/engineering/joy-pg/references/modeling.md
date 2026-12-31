@@ -119,7 +119,7 @@ Initialize `createdBy` and `updatedBy` from the trusted identity context on crea
 
 ### Document every new field
 
-Describe what the field means in the business domain. Include units, the meaning of `NULL`, or who sets the value when those details matter to a reader. Add a `///` description above the Prisma field and a matching PostgreSQL column comment in the approved DDL. Verify both descriptions when a field's meaning changes.
+Describe what the field means in the business domain. Include units, the meaning of `NULL`, or who sets the value when those details matter to a reader. Add a PostgreSQL column comment in the DDL and, when the table has a Prisma Model, a matching `///` description above the field. For library-owned tables without a Prisma Model, use the locked dependency's storage contract to describe each physical column. Verify the physical comments when a field's meaning changes.
 
 ```prisma
 /// Time of the latest write covered by the record's update policy.

@@ -76,4 +76,8 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 
 On 2026-12-30, two independent, read-only Codex evaluations used the same editor and sort requests. Both versions routed the editor choice to architecture and the sort directly to implementation. The updated instructions produced explicit comparison scenarios, a condition for reopening the probe decision, and separate checks for implementation and comparative outcomes. The runs assessed proposed actions and performed no application edits or deployments.
 
+### PostgreSQL descriptions on library-owned tables
+
+Prepare handwritten DDL for a library-owned table without an ORM model, including a column added by `ALTER TABLE`. A migration that runs successfully but omits a table or column description fails the [database comment check](../skills/engineering/joy-pg/references/migration.md#verify-database-comments). Apply the corrected DDL in a disposable PostgreSQL database and read back every table and column description. Repeat with one description omitted to confirm the readback identifies the missing object. This checks the SQL contract and catalog result. Prompt adherence in another agent host requires a separate trial.
+
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.

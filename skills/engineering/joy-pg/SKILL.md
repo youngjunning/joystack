@@ -37,6 +37,8 @@ Own migration discovery when a change or release might depend on database change
 
 ## Verify each environment
 
+- Treat table and column descriptions as part of the migration contract. Cover every new table and every new or changed column in executable PostgreSQL `COMMENT ON` statements, including handwritten migrations and library-managed tables initialized by the project. Follow the [migration verification gate](references/migration.md#verify-database-comments) before handing off SQL.
+
 1. Confirm the intended endpoint, database, schema, version and deployed application. In the authorized runtime, use the business client and injected configuration to read the current session; if opening a fresh probe connection, close it and distinguish that evidence from an existing connection. Keep credentials inside the runtime.
 2. Record database name, server version, login and effective roles, TLS, schema rights and relevant table rights. Compare environments and deployments and record the sample size.
 3. Check each hop through any proxy. PostgreSQL reports encryption for the connection it receives; verify client-to-proxy encryption and hostname validation at the client separately. Budget connections across replicas, workers and deployment overlap.
