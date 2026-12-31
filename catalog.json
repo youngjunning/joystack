@@ -51,7 +51,7 @@
     "name": "joy-bullmq",
     "category": "engineering",
     "path": "skills/engineering/joy-bullmq",
-    "summary": "按已安装版本接入和排查 BullMQ，评审重复的调度、并发、重试与恢复机制，并核对业务幂等和故障证据"
+    "summary": "按已安装版本接入和排查 BullMQ，评审重复调度、并发、重试、恢复和脱离队列的后置任务，并核对业务幂等与故障证据"
   },
   {
     "name": "joy-spotlight",

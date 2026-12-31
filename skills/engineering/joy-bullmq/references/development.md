@@ -32,25 +32,37 @@
 | --- | --- |
 | 并发、取单与锁 | 以 Worker `concurrency` 或队列全局并发控制活跃 Job，由 BullMQ 持锁、续锁及回收。仅为限制同一批 Job 而新增数据库并发槽、进程抢占锁或定时清理活跃 Job，列为阻断项。 |
 | 重试和终态 | 可重试错误抛给 Worker，由有限的 `attempts` 和 backoff 管理。永久失败或原生重试耗尽后，按业务契约写入终态。把所有异常统一转为 `UnrecoverableError`，或在自动重试还有余量时写入会阻断同轮执行的终态，列为阻断项。 |
-| 同轮接管 | 模拟 Worker 在写入 `running` 后退出。同一 Job 被 BullMQ 重新领取时，处理器按业务轮次和已持久化的进度决定安全续跑或对账。仅凭业务行是 `running` 就成功返回，或仅凭业务 `updated_at` 就判定活跃 Job 已失败，列为阻断项。若副作用结果未知且无法幂等，进入可回查的待核对状态。 |
-| 入队与写回补偿 | 仅处理可证明的跨系统缺口，例如业务已落库但未成功入队，或 Job 已终态但结果未写回。按同一环境、队列、jobId 和业务轮次查证，再用条件更新或幂等操作补齐。对确认缺失的 Job 使用原稳定 ID 补投。现有终态 Job 使用适用版本的 `Job.retry(state)` 需要先确认业务允许，并保持重试预算可追溯。定时删 Job 再重新 `add`，重置原生重试预算，或重投仍在等待、延迟、暂停或活跃的 Job，列为阻断项。 |
+| 同轮接管 | 模拟 Worker 在写入 `running` 后退出。同一 Job 被 BullMQ 重新领取时，处理器按业务轮次和已持久化的检查点决定安全续跑或对账。可用版本支持的 Job 领取代次（如 `attemptsStarted`）配合业务轮次校验写入，阻止旧 Worker 迟到覆盖。仅凭业务行是 `running` 就成功返回，或仅凭 `updated_at` 就判定活跃 Job 失败，列为阻断项。执行前保存外部副作用检查点，无法确认结果且无法幂等时标为待核对。 |
+| 入队与写回补偿 | 按同一环境、队列、jobId 和业务轮次查证跨系统缺口，再用条件更新或幂等操作补齐。区分读取失败、Job 缺失和 Job 已终态。缺失时结合保留策略与业务执行记录确认可安全补投，再复用稳定 ID。用 `Job.retry(state)` 重试现有终态 Job 前先确认业务允许，并保持预算可追溯。定时删 Job 再 `add`、重置预算或重投仍在等待、延迟、暂停或活跃的 Job，列为阻断项。 |
+| 周期对账 | 保留补齐漏投与将队列终态写回业务库的逻辑。版本支持时，用稳定 Scheduler ID 触发同一环境及队列的同一项对账。每副本 `setInterval` 加本地防重只约束各自进程。定时与手工入口都需要有界、幂等，并实测两轮重叠。 |
+| 结果分析、汇总与通知 | 追查处理器返回前后的每一项用户承诺。有恢复要求的后置动作要等待结果持久化，或持久化后续意图并交给独立 Job。父 Job 成功后仅用 `void promise.catch(log)`、本地计时器或未持久化的事件回调交付结果，列为阻断项。 |
 
 提出应用层例外时，评审必须看到具体失败点、原生机制无法覆盖的证据，以及复现和回读结果。至少验证改动所涉及的同轮接管、暂态失败或写入与入队之间的故障。使用多 Worker 的改动应验证两个恢复者同时操作时，Job 和业务副作用各发生几次。
+
+### 让后置结果可恢复
+
+先定义父 Job 的成功条件。线性步骤可以在处理器内等待并写回，父 Job 重试时验证它会复用已成功的检查点。分析、导出、通知需要独立重试、资源或完成状态时，给它们独立的 Job，按业务 ID、执行轮次和步骤生成稳定键。业务先写终态再向 Redis 写后置 Job 时，要覆盖两步之间的进程退出。可用同一业务事务内的后续意图、已有外盒或可重放的对账补齐。保存结果时校验业务轮次，防止旧结果覆盖新一轮。
+
+让后置服务暂停，观察父 Job 是否提前完成。分别中断写库后入队前、外部调用成功后写回前的流程，检查恢复后能否查询正确结果以及是否重复产生副作用。产品若允许尽力交付，明确该契约和失败的可见性。
 
 ## 按需求挑选原生能力
 
 | 需求 | 能力与边界 |
 | --- | --- |
 | 单个 Worker 的并发 | Worker 的 `concurrency` 约束该 Worker 实例的在途 Job。同一进程可创建多个 Worker，按实际数量核算进程和部署副本的浏览器、数据库连接及 CPU。 |
-| 所有 Worker 的总并发 | 使用 `queue.setGlobalConcurrency` 并回读配置，确认已确认的上限在 Worker 开始消费前生效。跨实例测活跃 Job 总数。上限限制队列活跃 Job，外部副作用仍由业务保证幂等。 |
-| 每时间窗口的调用频率 | 根据版本使用全局限流或 Worker limiter，并按共享队列的语义核对作用范围。验证下游 429 和等待时长。并发与速率需要分别设定。 |
+| 所有 Worker 的总并发 | 使用 `queue.setGlobalConcurrency` 并回读配置，确认上限在 Worker 开始消费前生效。若上限是硬约束，核验失败时保持停止取单。跨实例测活跃 Job 总数，滚动期间检查旧副本是否写回另一值。外部副作用仍由业务保证幂等。 |
+| 每时间窗口的调用频率 | 根据版本使用全局限流或 Worker limiter，核实它约束的 Job 范围。一个 Job 可发多次模型请求。模型 QPM、在途请求数、Token 配额和 429 冷却按实际请求核对，进程内计数的作用域限于本进程。跨进程硬配额复用下游或共享网关，验证真实出站请求和冷却行为。 |
 | 同一作业重复提交 | 保留期内复用固定 jobId。只需抑制在途重复、短期合并或保留最新输入时再考虑原生 deduplication，与业务幂等分别验证。 |
-| 短暂依赖故障 | 在业务允许重做的前提下设置有限的 `attempts`、backoff 和保留策略。`attempts` 包含首次执行。永久无效的输入可用 `UnrecoverableError` 结束。外部副作用未确认时先回读业务，避免批量重试。 |
+| 短暂依赖故障 | 在业务允许重做的前提下设置有限的 `attempts`、backoff 和保留策略。`attempts` 包含首次执行。把尝试次数、退避、单次执行时长和 SDK 内部重试换算为业务等待预算。永久无效的输入可用 `UnrecoverableError` 结束。外部副作用未确认时先回读业务，避免批量重试。 |
 | 手工重试 | 先读业务状态。原业务仍待执行并且输入有效时，可以补投或用 `job.retry('failed')` 重试原 Job。业务已终态时，按业务契约创建后继执行，保留原结果、重跑关系和调用方关联。管理员独立发起的执行需要自己的结果读取路径，避免向原任务调用方发送它无法匹配的通知。界面承诺重试当前失败记录时，核对 `attemptsMade`、`finishedOn`，并用业务约束阻止并发请求重复建单。 |
-| 固定时间或重复窗口 | 单次使用 delay，周期运行优先核对版本是否支持 `upsertJobScheduler`。调度器 ID 稳定，回读模板和频率，迁移旧 repeat 配置时核对已有调度。滚动期间新旧 Worker 都可能领取新模板生成的 Job。先验证所有消费者兼容，再启用模板。回滚前移除调度器，处理已有的执行，并核对业务恢复仍可继续。压力大时检查实际调度间隔。 |
+| 固定时间或重复窗口 | 单次使用 delay，周期运行优先核对 `upsertJobScheduler`。调度器 ID 稳定，回读模板和频率。启用前确认新旧消费者兼容，迁移时确认旧 repeat 或进程内定时器退出。调度器在上一份 Job 开始执行时生成下一份，积压可拉长间隔，两次执行也可能重叠。按恢复时限选择队列并实测间隔和幂等。回滚时停用新调度、处理已有执行，再验证恢复路径。 |
 | 父任务等待子任务 | 需要依赖及失败传播时使用 `FlowProducer`。明确子任务失败时父任务是继续、失败还是需要人工处置。普通线性步骤可以先保留在一个处理器中。 |
 
 下游有严格的同时在途配额时，先把 Job 和外部调用对齐。只有共享同一队列、每个 Job 同时最多持有一个外部请求，且等待外部实际完成后才退出 active，队列上限才能约束这条消费链的正常在途数量。多队列、同一 Job 内并发、其他调用方，或 Worker 崩溃后远端仍执行，均可能绕过这一对应关系。必须严格覆盖这些情况时，由下游或既有共享网关执行配额，并在确认外部操作已结束后释放额度。
+
+### 停取、取消和关闭
+
+普通发布用 `Worker.close()` 停止取单并等待在途。Job 时长超过平台宽限期时，核对所装版本的本地暂停、取消和关闭语义。先停止本 Worker 领取新 Job，再把原生 `AbortSignal` 传到外部调用，在有限宽限内完成清理，最后关闭 Worker 和依赖。`cancelAllJobs()` 只通知当前执行，验证宽限期间也没有新 Job 被领走。核对所用版本的 `close(true)` 是否通知处理器，以及首次调用 `close()` 后能否切换关闭方式。仅停止续锁时，旧处理器或远端调用仍可能在新 Worker 接管后继续运行。复验迟到写入与外部副作用。
 
 ## 适用的验收路径
 
@@ -64,6 +76,6 @@
 
 ## 参考来源
 
-- API 与版本语义优先读官方 [文档索引](https://docs.bullmq.io/llms.txt)、[连接](https://docs.bullmq.io/guide/connections)、[生产建议](https://docs.bullmq.io/guide/going-to-production)、[业务幂等](https://docs.bullmq.io/patterns/idempotent-jobs)、[重试](https://docs.bullmq.io/guide/jobs/retrying-failing-jobs)、[手工重试](https://docs.bullmq.io/guide/jobs/retrying-job)、[Job ID](https://docs.bullmq.io/guide/jobs/job-ids)、[优雅停机](https://docs.bullmq.io/guide/workers/graceful-shutdown) 和 [stalled](https://docs.bullmq.io/guide/workers/stalled-jobs)。
+- API 与版本语义优先读官方 [文档索引](https://docs.bullmq.io/llms.txt)、[连接](https://docs.bullmq.io/guide/connections)、[生产建议](https://docs.bullmq.io/guide/going-to-production)、[业务幂等](https://docs.bullmq.io/patterns/idempotent-jobs)、[重试](https://docs.bullmq.io/guide/jobs/retrying-failing-jobs)、[手工重试](https://docs.bullmq.io/guide/jobs/retrying-job)、[Job ID](https://docs.bullmq.io/guide/jobs/job-ids)、[优雅停机](https://docs.bullmq.io/guide/workers/graceful-shutdown)、[取消](https://docs.bullmq.io/guide/workers/cancelling-jobs)和 [stalled](https://docs.bullmq.io/guide/workers/stalled-jobs)。
 - 按需核对官方 [全局并发](https://docs.bullmq.io/guide/queues/global-concurrency)、[全局限流](https://docs.bullmq.io/guide/queues/global-rate-limit)、[去重](https://docs.bullmq.io/guide/jobs/deduplication)、[Job Schedulers](https://docs.bullmq.io/guide/job-schedulers/) 与 [Flows](https://docs.bullmq.io/guide/flows/)。
 - 社区参考 [emirce 的 BullMQ Skill](https://github.com/emirce/skills/blob/a162421f34ce081b0366c80c6544e2d757377e6f/skills/bullmq/SKILL.md) 的生产者与 Worker 拆分、有限保留和按场景选择作业机制。检查框架接入时参考 [NestJS 队列指南](https://docs.nestjs.com/techniques/queues)。本指南按官方语义和项目事实重新编写。
