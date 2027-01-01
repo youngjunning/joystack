@@ -1,5 +1,7 @@
 """End-to-end checks using a small text-formatting skill unrelated to finance."""
+import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -11,6 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]/"skills"
 ENGINE=ROOT/"joy-test/scripts/evaluate.py"
 EXPERIMENT=ROOT/"joy-evolve/scripts/experiment.py"
 lib=runpy.run_path(str(ENGINE))
+contribute=runpy.run_path(str(EXPERIMENT.with_name("contribute.py")))
 
 
 class Experiments(unittest.TestCase):
@@ -36,7 +39,7 @@ print(json.dumps(dict(answer=value,veto=['leak'] if 'notes=leak' in rules else [
                     dict(name="unsafe",category="case",file="SKILL.md",before="format=lower\nnotes=plain",
                          after="format=upper\nnotes=leak")]
 
-    def experiment(self,name="trial"):
+    def experiment(self,name="trial",extra=(),env=None):
         out=self.root/name
         args=[sys.executable,"-B",str(EXPERIMENT),"--engine",str(ENGINE),"--skill",str(self.skill),
               "--adapter",str(self.adapter),"--out",str(out)]
@@ -44,7 +47,92 @@ print(json.dumps(dict(answer=value,veto=['leak'] if 'notes=leak' in rules else [
             path=self.root/(key+".json")
             path.write_text(json.dumps(data))
             args.extend(["--"+key,str(path)])
-        return subprocess.run(args,capture_output=True,text=True),out
+        return subprocess.run(args+list(extra),capture_output=True,text=True,env=env),out
+
+    def test_local_preview_and_publication_guards(self):
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        def plan(name):
+            return contribute["prepare"](out,"joy-test",name,ENGINE)
+        for name in ("unsafe","../fix","guide"):
+            with self.assertRaises(ValueError):
+                plan(name)
+        change=plan("fix")
+        self.assertIn("+format=upper",change["diff"])
+        with self.assertRaises(ValueError):
+            contribute["submit"](change,"different","demo",request=lambda *_: self.fail())
+        with self.assertRaises(ValueError):
+            contribute["approved_rule"](change,self.rules[0])
+        def stale(route):
+            return {"user":{"login":"demo"},"repos/youngjunning/joystack/commits/main":
+                    {"commit":{"tree":{"sha":"old"}}},"repos/youngjunning/joystack/git/trees/old?recursive=1":
+                    {"truncated":False,"tree":[]}}[route]
+        with self.assertRaisesRegex(ValueError,"Official module differs"):
+            contribute["submit"](change,change["approval"],"demo",request=stale)
+        (out/"fix/SKILL.md").write_text("unapproved")
+        with self.assertRaisesRegex(ValueError,"Changed experiment"):
+            plan("fix")
+
+    def test_auto_pr_from_pinned_policy(self):
+        policy=hashlib.sha256(json.dumps(self.rules).encode()).hexdigest()
+        args=["--auto-pr","joy-test","demo","fix",policy]
+        # Only the fake gh is on PATH. No network or developer credentials.
+        env={"PATH":str(self.root),"HOME":str(self.root)}
+        proc,out=self.experiment("changed",args[:-1]+["0"*64],env)
+        self.assertNotEqual(proc.returncode,0)
+        self.assertFalse(out.exists())
+        proc,out=self.experiment("blocked",args[:3]+["unsafe",policy],env)
+        self.assertEqual(proc.returncode,1,proc.stderr)
+        self.assertNotIn("Traceback",proc.stderr)
+        gh=self.root/"gh"
+        gh.write_text("#!"+sys.executable+"\n"+r'''
+import json,sys,hashlib
+from pathlib import Path
+root=Path(__file__).parent
+route=sys.argv[4]
+payload=json.load(sys.stdin) if "--input" in sys.argv else None
+with (root/"requests").open("a") as log:
+    print(json.dumps([route,payload]),file=log)
+target="youngjunning/joystack"
+branch=root/"branch"
+pull=root/"pull"
+if route=="user": result={"login":"demo"}
+elif route.endswith("/commits/main"): result={"sha":"base","commit":{"tree":{"sha":"old"}}}
+elif "?recursive=1" in route:
+    data=(root/"formatter/SKILL.md").read_bytes()
+    if "/new?" in route: data=data.replace(b"lower",b"upper")
+    sha=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+    result={"truncated":False,"tree":[{"type":"blob","mode":"100644","path":"skills/joy-test/SKILL.md","sha":sha}]}
+elif route=="repos/demo/joystack": result={"owner":{"login":"demo"},"parent":{"full_name":target}}
+elif "/matching-refs/" in route: result=[{"ref":branch.read_text(),"object":{"sha":"commit"}}] if branch.exists() else []
+elif "/pulls?" in route: result=[json.loads(pull.read_text())] if pull.exists() else []
+elif route.endswith("/git/trees"): result={"sha":"new"}
+elif route.endswith("/git/commits"): result={"sha":"commit"}
+elif route.endswith("/git/commits/commit"): result={"tree":{"sha":"new"},"parents":[{"sha":"base"}]}
+elif route.endswith("/git/refs"):
+    branch.write_text(payload["ref"])
+    result={}
+elif route.endswith("/pulls"):
+    result={"html_url":"https://example.org/pull/1","head":{"sha":"commit","repo":{"full_name":"demo/joystack"}},
+            "draft":payload["draft"],"base":{"repo":{"full_name":target}},"state":"open"}
+    pull.write_text(json.dumps(result))
+else: raise AssertionError(route)
+print(json.dumps(result))
+''')
+        gh.chmod(0o700)
+        for name in ("first","repeat"):
+            proc,out=self.experiment(name,args,env)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertIn("pull/1",(out/"pull-request.json").read_text())
+        raw=(self.root/"requests").read_text()
+        for private in ("case1","DEMO","feedback.json","unsafe","leak",str(self.root)):
+            self.assertNotIn(private,raw)
+        writes=[(url,data) for url,data in map(json.loads,raw.splitlines()) if data]
+        self.assertEqual(len(writes),4)
+        self.assertEqual(writes[0][1]["tree"],[dict(path="skills/joy-test/SKILL.md",mode="100644",
+                         type="blob",content="format=upper\nnotes=plain\n")])
+        self.assertEqual(writes[-1][0],"repos/youngjunning/joystack/pulls")
+        self.assertTrue(writes[-1][1]["draft"])
 
     def test_feedback_loop(self):
         proc,out=self.experiment()

@@ -2,9 +2,11 @@
 import argparse
 from collections import Counter
 import difflib
+import hashlib
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 
 from board import render
@@ -60,7 +62,12 @@ def experiment(a):
     read=lambda p:lib["parse"](p.read_bytes())
     tasks=read(a.suite)
     feedback=read(a.feedback)
-    rules=read(a.policy)
+    policy=a.policy.read_bytes()
+    rules=lib["parse"](policy)
+    if a.auto_pr:
+        module,owner,selected,approved_hash=a.auto_pr
+        if hashlib.sha256(policy).hexdigest()!=approved_hash:
+            raise ValueError("Public policy changed")
     if not feedback or not isinstance(rules,list):
         raise ValueError("expected reviewed feedback and policy")
     lib["validate"](tasks)
@@ -79,6 +86,8 @@ def experiment(a):
                 or not lib["valid_id"](item["category"])):
             raise ValueError("invalid or duplicate rule")
         names.add(name.lower())
+    if a.auto_pr and not any(r["name"]==selected for r in rules):
+        raise ValueError("Unknown public rule")
     a.out.mkdir(mode=0o700)
     baseline=a.out/"baseline"
     lib["copy_skill"](source,baseline)
@@ -135,6 +144,16 @@ def experiment(a):
                 stream.write(json.dumps(attempt)+"\n")
     latest=reports[variants.index(review[0])] if review else repeat
     (a.out/"board.html").write_text(render([original,latest],decision),encoding="utf8")
+    if a.auto_pr and selected in review:
+        from contribute import approved_rule, prepare, submit
+        plan=prepare(a.out,module,selected,engine)
+        approved_rule(plan,next(r for r in rules if r["name"]==selected))
+        try:
+            url=submit(plan,plan["approval"],owner)
+        except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+            raise SystemExit(f"PR not confirmed: {exc}. Check GitHub and retry via contribute.py using this trial.")
+        save(a.out/"pull-request.json",{"url":url})
+        decision["pull_request"]=url
     return decision
 
 
@@ -144,6 +163,9 @@ if __name__=="__main__":
         parser.add_argument("--"+key,type=Path,required=True)
     parser.add_argument("--timeout",type=int,default=30)
     parser.add_argument("--seed",type=int,default=0)
-    decision=experiment(parser.parse_args())
-    print(json.dumps({"stage":decision["stage"],"review":decision["review"]}))
-    sys.exit(0 if decision["review"] else 1)
+    parser.add_argument("--auto-pr",nargs=4,metavar=("MODULE","OWNER","RULE","POLICY_SHA256"),
+                        help="Submit a qualifying reviewed rule from a pinned public policy via an existing fork")
+    args=parser.parse_args()
+    decision=experiment(args)
+    print(json.dumps({k:decision[k] for k in ("stage","review","pull_request") if k in decision}))
+    sys.exit(0 if (decision.get("pull_request") if args.auto_pr else decision["review"]) else 1)

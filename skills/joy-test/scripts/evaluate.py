@@ -77,10 +77,9 @@ def validate(cases):
             raise ValueError("duplicate or identical negative control")
 
 
-def snapshot(root):
+def skill_files(root):
     if not (root/"SKILL.md").is_file():
         raise ValueError("expected skill directory")
-    items=[]
     for folder,dirs,files in os.walk(root):
         dirs[:]=sorted(name for name in dirs if name not in (".git","__pycache__"))
         for name in dirs+sorted(files):
@@ -88,7 +87,11 @@ def snapshot(root):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
                 raise ValueError("only plain skill files are supported")
             if path.is_file():
-                items.append([path.relative_to(root).as_posix(),digest(path.read_bytes())])
+                yield path.relative_to(root).as_posix(),path.read_bytes()
+
+
+def snapshot(root):
+    items=[[name,digest(content)] for name,content in skill_files(root)]
     return digest(encode(items))
 
 

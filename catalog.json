@@ -45,7 +45,7 @@
     "name": "joy-evolve",
     "category": "engineering",
     "path": "skills/joy-evolve",
-    "summary": "将核实反馈转成回归案例，诊断失败并拦截基线异常，按受审规则生成隔离候选并独立复测，保留补丁、实验记录与离线看板"
+    "summary": "将核实反馈转成回归案例，诊断失败并拦截基线异常，按受审规则生成隔离候选并独立复测，保留补丁、实验记录与离线看板，经授权自动提 JoyStack 草稿 PR"
   },
   {
     "name": "joy-pg",

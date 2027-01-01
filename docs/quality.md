@@ -96,4 +96,8 @@ Ask for a sync with one unchanged source, one unrelated marketplace change and o
 
 Use two statuses in one checkout flow and one status in a separate context. Qualify only ambiguous terms. Group CI failures sharing a message but split by node, then test the shared assumption against a passing node. Change a staged file during a diff read without moving HEAD and require a fresh read. For two optimizations that each save 20 ms on the same wait, a combined run from 100 to 78 ms supports 22 ms saved, never 40. These are acceptance scenarios for instructions. Contract tests cannot establish live agent compliance.
 
+### Contributing a local improvement
+
+Run `python3 -m unittest scripts.test_skill_experiments`. A local trial previously stopped at selection. With an explicitly pinned rule and a simulated GitHub account, expect one draft for the reviewed file and reuse on retry. Reject changed policies, edited candidates, stale official content and ineligible rules. Check the requests for fixture data. This exercises the CLI with a fake GitHub transport, without proving live fork permissions or creating a public PR.
+
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.
