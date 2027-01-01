@@ -80,6 +80,9 @@ def render(reports,experiment=None,usage=None):
     if usage:
         tag=label(usage.get("version"),r"v[0-9]+\.[0-9]+\.[0-9]+")
         field=[line("独立观察版本",tag),line("L5",metric(usage,"L5"))]+measures(usage,usage)
+        if "effect" in usage:
+            effects={"lower":"下降","higher":"上升","unchanged":"持平","insufficient":"样本不足","unlinked":"未关联"}
+            field.append(line("问题率变化",effects.get(usage["effect"],"未知")))
         decision=usage.get("eligible")
         state="拦截" if usage.get("veto") or usage.get("blockers") or decision is False else (
             "通过" if decision is True and usage.get("veto")==[] and usage.get("blockers")==[] else "未核实")
@@ -144,6 +147,8 @@ if __name__=="__main__":
     args=parser.parse_args()
     def read(path):
         return json.loads(path.read_text(encoding="utf8")) if path else None
-    page=render([read(path) for path in args.reports],read(args.experiment),read(args.usage))
+    usage=read(args.usage)
+    page=render([read(path) for path in args.reports],read(args.experiment),
+                usage.get("usage",usage) if usage else None)
     with args.out.open("x",encoding="utf8") as stream:
         stream.write(page)

@@ -12,6 +12,8 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 For skill improvements, use the [paired evaluation workflow](skills/joy-test/references/ai-agent-evals.md#候选版本对照) to check regressions and independent safety vetoes before promoting a candidate. Feedback experiments stop on baseline errors or vetoes and repeat each qualifying candidate before review. With explicit consent, [submit a draft PR](skills/joy-evolve/references/contributing.md) after local review or preapprove a specific rule for automatic submission. Feedback and reports stay local.
 
+Connect [field outcomes](skills/joy-evolve/references/field-cycle.md) to detect corrections, rework and recurring failures, generate competing changes and track outcomes after merge. Collection requires a configured host. Every 100 distinct top-level invocations, JoyStack checks the signed-in GitHub account and may invite you to star the project. Only explicit consent triggers a write. Run `python3 skills/joy-stack/scripts/stars.py mute` to turn reminders off.
+
 For implementation requests, JoyStack completes and verifies the authorized scope in the current task. It can break work into steps without deferring deliverables. If one step is blocked, it finishes independent work and reports the specific gap. Explicit requests for analysis only or phased delivery take precedence.
 
 When you delegate improvements, you review the results and decide material trade-offs. The agent checks the evidence, implements compatible improvements together, chooses among equivalent approaches and verifies the outcome. If a choice requires your judgment or permission, it explains the recommendation and consequences while continuing independent work.

@@ -131,4 +131,10 @@ Use two statuses in one checkout flow and one status in a separate context. Qual
 
 Run `python3 -m unittest scripts.test_skill_experiments`. A local trial previously stopped at selection. With an explicitly pinned rule and a simulated GitHub account, expect one draft for the reviewed file and reuse on retry. Reject changed policies, edited candidates, stale official content and ineligible rules. Check the requests for fixture data. This exercises the CLI with a fake GitHub transport, without proving live fork permissions or creating a public PR.
 
+### Learning from task outcomes and asking for a star
+
+Run `python3 -m unittest scripts.test_field_cycle scripts.test_stars`. A late correction should update one observation. Repeated failures, reviewed peer aggregates and post-merge recurrence should trigger fresh evaluation. Require two competing edits, reject the wrong one, and keep unverified releases separate. In the label exercise, lowercase alone failed the Unicode case while full case folding passed replay. The model endpoint and PR reads in CI are fixtures. Actual field improvement requires deployment observations.
+
+Simulate distinct invocations 100 and 200. Check different invitations, zero writes before consent, one confirmed write followed by readback and no reminder for a starred account. Duplicate hits, account changes, unknown status and mute cannot authorize a write.
+
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.
