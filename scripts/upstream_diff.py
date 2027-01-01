@@ -18,7 +18,7 @@ def full_sha(value):
 
 
 def github(endpoint, query):
-    return subprocess.check_output(["gh", "api", endpoint, "--jq", query], text=True).strip()
+    return subprocess.check_output(["gh", "api", endpoint, "--jq", query], text=True, timeout=25).strip()
 
 
 def review_range(source, target=None):
@@ -43,5 +43,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         print(json.dumps(review_range(sources[args.source], args.head), indent=2))
-    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
         sys.exit(str(error))

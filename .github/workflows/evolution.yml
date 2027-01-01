@@ -1,0 +1,40 @@
+name: JoyStack evolution
+on:
+  schedule:
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: joystack-evolution
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Sync reviewed ranges
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/evolution_ci.py sync "$RUNNER_TEMP/report" >> "$GITHUB_STEP_SUMMARY"
+      - name: Evaluate public cases independently
+        if: ${{ !cancelled() }}
+        run: python3 scripts/evolution_ci.py trial "$RUNNER_TEMP/report" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check feedback, replay and safety gates
+        if: ${{ !cancelled() }}
+        working-directory: scripts
+        run: python3 -m unittest test_field_cycle test_skill_experiments test_evaluation_integrity test_evolution
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: evolution-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: error
+          retention-days: 14

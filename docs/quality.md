@@ -1,5 +1,15 @@
 # Evaluating JoyStack on real tasks
 
+## Scheduled evolution
+
+Run **JoyStack evolution** on main manually or every Monday at 01:23 UTC. Download the run artifact within 14 days. To reproduce locally with authenticated gh, choose an empty directory outside the checkout and run `python3 scripts/evolution_ci.py sync "$out"` and `python3 scripts/evolution_ci.py trial "$out"` independently.
+
+- In upstreams.json, review the pinned commits, path and file list. Counts include the entire repository. The list can be truncated at 300 files. A blocked source fails the run while other sources and trials continue. Follow the [integration protocol](../skills/joy-stack/references/integration-sources.md) before advancing any baseline. Upstream files never become executable inputs or trial rules.
+- In joy-evolve and joy-test, a reader can see the script name but cannot click through from the skill guide. Compare inline-code and plain links against an unchanged copy, a working guide link and a missing target. Inspect result/decision.json, replay reports and patches relative to each module. A stable passing baseline needs no edit. An unstable control or unresolved failure blocks the trial. Each run starts fresh.
+- To extend coverage, add a reviewed target and independent control in CASES or supply a separate adapter and reviewed policy for a different behavior. This first check measures direct Markdown references only. It does not render the page, measure agent success or infer useful behavior from upstream commit counts. Review the actual change independently before normal main delivery. Disable the schedule to stop future runs.
+
+## Task checks
+
 Start with the outcome a user could lose. For an instructional skill, give the agent a task without naming the expected module. Record the host, model, permissions, prompt, actual actions, and result. For a script, reproduce the failure with disposable inputs and check both its exit status and the state it leaves on disk.
 
 | Task | What to check | Evidence limit |

@@ -10,6 +10,8 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 ## Get started
 
+Every Monday, [JoyStack evolution](.github/workflows/evolution.yml) collects upstream changes and tests candidate patches against public cases. [Review the evidence](docs/quality.md#scheduled-evolution) in Actions. The job cannot change reviewed baselines or publish skills.
+
 For skill improvements, use the [paired evaluation workflow](skills/joy-test/references/ai-agent-evals.md#候选版本对照) to check regressions and independent safety vetoes before promoting a candidate. Feedback experiments stop on baseline errors or vetoes and repeat each qualifying candidate before review. With explicit consent, [submit a draft PR](skills/joy-evolve/references/contributing.md) after local review or preapprove a specific rule for automatic submission. Feedback and reports stay local.
 
 Connect [field outcomes](skills/joy-evolve/references/field-cycle.md) to detect corrections, rework and recurring failures, generate competing changes and track outcomes after merge. Interrupted trials restart in a fresh directory on the next matching trigger. Late corrections preserve the original task count. Collection requires a configured host. Every 100 distinct top-level invocations, JoyStack checks the signed-in GitHub account and may invite you to star the project. Only explicit consent triggers a write. Run `python3 skills/joy-stack/scripts/stars.py mute` to turn reminders off.

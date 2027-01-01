@@ -10,6 +10,8 @@ JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描�
 
 ## 开始使用
 
+[定期自进化](.github/workflows/evolution.yml)每周一汇总上游增量，用公开案例生成并复测候选补丁。维护者可在 Actions [核对实验结果](docs/quality.md#scheduled-evolution)。任务只读，不推进核对基线或发布技能。
+
 改进技能时，按[候选版本对照](skills/joy-test/references/ai-agent-evals.md#候选版本对照)复跑相同任务，检查退步、真实修复和独立安全否决。反馈实验遇到基线执行异常或安全否决时停止改写，初筛合格的候选须复测一致才能送审。用户可以[预授权一条规则自动提草稿 PR](skills/joy-evolve/references/contributing.md)，也可以先在本地审核差异。
 
 按[真实使用闭环](skills/joy-evolve/references/field-cycle.md)接入任务结果，即可从用户纠正、重复失败和返工生成多个候选，独立评测后追踪合入效果和复发。中断的实验在下次同组触发时自动重跑，事后纠正保留原样本数。每 100 次独立顶层调用，JoyStack 检查当前 GitHub 账号是否已点 Star，仅向未点亮的用户发出邀请。用户明确同意后才操作。运行 `python3 skills/joy-stack/scripts/stars.py mute` 可关闭提醒。
