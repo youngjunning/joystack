@@ -39,7 +39,7 @@ HAVING COUNT(*) > 1;
 ## 交付顺序
 
 - **预检**。核对版本、引擎、分区、外键、触发器、表量、长事务、磁盘余量和复制延迟。按目标排序规则检查重复、空值、溢出、截断和孤儿记录。先评估全表检查的成本。记录可接受的耗时、锁等待、复制延迟和停止条件，确认备份可恢复。
-- **DDL**。给出完整、可复核的结构 SQL。新表与新增或变更的列保留有业务意义的 `COMMENT`。用 `MODIFY COLUMN` 或 `CHANGE COLUMN` 时从实际定义重建完整列属性，避免丢失默认值、精度、字符集或备注。核对[在线 DDL 支持矩阵](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html)。按操作选择已验证的 `ALGORITHM=INSTANT` 或 `ALGORITHM=INPLACE, LOCK=NONE` 等限制，禁止不经评估去掉限制后重跑。INSTANT 使用默认锁选项。在线变更仍可能等待元数据锁。
+- **DDL**。给出完整、可复核的结构 SQL。新表与新增或变更的列保留有业务意义的 `COMMENT`。用 `MODIFY COLUMN` 或 `CHANGE COLUMN` 时从实际定义重建完整列属性，避免丢失默认值、精度、字符集或备注。核对[在线 DDL 支持矩阵](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html)。按操作选择已验证的 `ALGORITHM=INSTANT` 或 `ALGORITHM=INPLACE, LOCK=NONE` 等限制，禁止不经评估去掉限制后重跑。INSTANT 使用默认锁选项。在线变更仍可能等待元数据锁。用获准变更会话的 `lock_wait_timeout` 控制元数据锁等待，行锁的 `innodb_lock_wait_timeout` 无法替代它。检查平台是否复用同一会话，异常后恢复原设置并先核对执行进度。
 - **DML**。先以相同范围的 SELECT 预览主键、数量和脱敏样本。回填按稳定主键区间分批，限定旧值或版本，避免覆盖并发更新。小事务内检查影响行数与数据条件，异常即回滚。提交后才推进检查点。重跑已完成批次应无额外影响。需要反向修复时提前受控保存主键、旧值和版本。
 - **切换**。先扩展兼容结构，再部署兼容读写、回填和复核，最后切换读取并按批准窗口收紧约束或清理旧列。分别交付 DDL、DML、验证 SQL 和恢复步骤，标清执行顺序、目标和执行人。迁移工具、平台工单与手工脚本只选一个实际执行入口。
 - **失败处理**。常见 DDL 如 ALTER TABLE 会[隐式提交](https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html)。不要承诺把 DDL 放进业务事务就能整批回滚。中断或超时后先查正在执行的操作、实际结构、数据及迁移记录，再决定继续、前向修复或从已验证备份恢复。回退应用前确认旧版本仍能读写现有结构。

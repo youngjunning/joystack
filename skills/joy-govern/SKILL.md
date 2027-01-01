@@ -1,7 +1,7 @@
 ---
 name: joy-govern
 license: MIT
-description: 依据仓库事实治理文档、测试、tracker 配置与分流、确定性检查和 Git 卫生，或体检架构摩擦；先给证据与最小动作，不自动修复、删资产或改外部对象。 Audit repository docs, tests, trackers, worktrees, and recurring friction. Evaluate candidates for the skill stack.
+description: 新建 Skill 或首次接入项目维护前搜索并比较优秀现成技能，判断有机融合和 vendor 边界。依据仓库事实治理文档、测试、tracker 配置与分流、确定性检查和 Git 卫生，或体检架构摩擦；先给证据与最小动作，不自动修复、删资产或改外部对象。 Audit repository docs, tests, trackers, worktrees, and recurring friction. Evaluate candidates for the skill stack.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
@@ -19,7 +19,7 @@ metadata:
 
 用户要初始化或整理项目 tracker、分流 issue/PR/积压项、判断重复/已实现/已拒绝，或形成可续接的 Agent brief 时读取[Tracker 配置与分流治理](references/tracker-governance.md)。先复用项目既有系统、状态和标签；外部评论、改状态、关闭或新建对象必须有适用授权并写后回读。规格、拆票与决策地图交 `joy-shape`。
 
-实际复用或维护候选技能、或用户要求优化套件时，主动按[候选技能甄选](references/skill-promotion.md)判断是否值得沉淀，将归属和依据随当前任务交接。
+新建 Skill 或首次将第三方 Skill 纳入项目维护时，在设计和写入文件前按[候选技能甄选](references/skill-promotion.md)主动查找现成 Skill，比较原始实现与实际效果。默认有机融入，仅将 shadcn 这类需跟随官方开发工具的 Skill 按 `vendor` 保留。复用、维护候选或优化套件时沿用适用的甄选步骤，交接归属、依据和验证结果。
 
 治理聚焦四类结果：
 

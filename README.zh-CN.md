@@ -118,6 +118,8 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 
 [Joyally Skills](https://github.com/youngjunning/joyally-skills) 按专业成果组织技能。领域判断与验收由专业技能负责，其中可跨项目复用的工程方法按 [Govern 甄选约定](skills/joy-govern/references/skill-promotion.md)评估。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
 
+新建 Skill 时，JoyStack 会先找优秀的现成技能，按同一任务比较原文、许可、效果和适用边界，再把方法融入自己的技能。只有 shadcn 这类需要跟随官方开发工具演进的 Skill 才以 `vendor` 保留上游原件。
+
 实现、评审与验证按 [HERO 范围判断](skills/joy-stack/references/hero-integration.md)报告受支持用法可触发的真实问题，再根据触发条件选择相称修法。新增哈希、兼容层和重复检查要能改变当前行动。项目明确要求的安全、迁移与评审照常执行。改名后默认只保留新入口。确需兼容旧名时，写明受支持的调用方和移除条件。
 
 模块按技能名从当前宿主发现和加载，不要求相邻安装目录。每个 Skill 的 `references/`、`scripts/` 和资产从其自身入口目录解析；本 README 的链接仅供浏览源码。
