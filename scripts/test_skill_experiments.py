@@ -181,6 +181,43 @@ print(json.dumps(result))
         self.assertIn("feedback is reserved",proc.stderr)
         self.assertFalse(out.exists())
 
+    def test_feedback_cannot_double_as_the_only_frozen_control(self):
+        self.suite=[dict(id="alias",slice="frozen",input="demo",expected="DEMO")]
+        proc,out=self.experiment()
+        self.assertNotEqual(proc.returncode,0)
+        self.assertIn("duplicate feedback input",proc.stderr)
+        self.assertFalse(out.exists())
+
+    def test_reject_reused_feedback_input_before_running_adapter(self):
+        original=self.suite
+        for source in ("frozen","dev","feedback"):
+            with self.subTest(source=source):
+                first=dict(id="privateId",category="first",reviewed=True,expected="privateAnswer",
+                           input={"text":"privateInput","context":[1,True]})
+                duplicate=dict(first,id="alias",category="other",expected="different",
+                               input={"context":[1,True],"text":"privateInput"})
+                self.feedback=[duplicate]
+                if source=="feedback":
+                    self.suite=original
+                    self.feedback.append(first)
+                else:
+                    self.suite=[dict(first,slice=source)]
+                proc,out=self.experiment(source)
+                self.assertNotEqual(proc.returncode,0)
+                self.assertIn("duplicate feedback input",proc.stderr)
+                for value in ("privateId","privateInput","privateAnswer"):
+                    self.assertNotIn(value,proc.stdout+proc.stderr)
+                self.assertFalse(out.exists())
+
+    def test_distinct_feedback_inputs_can_share_an_answer(self):
+        self.feedback.append(dict(self.feedback[0],id="case2",input="Demo"))
+        self.rules=[self.rules[1]]
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        decision=json.loads((out/"decision.json").read_text())
+        self.assertEqual(decision["review"],["fix"])
+        self.assertEqual(decision["attempts"][1]["evidence"],["case1","case2"])
+
     def test_wrong_but_inconsistent(self):
         self.adapter.write_text(self.adapter.read_text().replace("else s.lower()",
                                 "else (str(Path.cwd()) if s.isalpha() else s)"))

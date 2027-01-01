@@ -1,5 +1,6 @@
 """Evaluate a trusted local skill adapter. Pass input alone to each fresh process."""
 import argparse
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 import hashlib
 import json
@@ -27,8 +28,19 @@ def encode(value):
     return json.dumps(value,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
 
 
+def checked_float(raw):
+    # A rounded adapter value must never turn into a correct reference.
+    value = float(raw)
+    try:
+        if Decimal(raw) == Decimal(str(value)):
+            return value
+    except InvalidOperation:
+        pass
+    raise ValueError("number loses precision in JSON transport")
+
+
 def parse(raw):
-    obj=json.loads(raw,object_pairs_hook=unique)
+    obj=json.loads(raw,object_pairs_hook=unique,parse_float=checked_float)
     encode(obj)
     return obj
 
@@ -59,6 +71,39 @@ def valid_id(value):
     return isinstance(value,str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}",value)
 
 
+def field_mutants(value):
+    """Change one leaf at a time in canonical key order without recording keys."""
+    if isinstance(value, dict) and value:
+        for key in sorted(value):
+            for changed in field_mutants(value[key]):
+                yield {**value, key: changed}
+    elif isinstance(value, list) and value:
+        for pos, item in enumerate(value):
+            for changed in field_mutants(item):
+                yield value[:pos] + [changed] + value[pos+1:]
+    elif isinstance(value, bool):
+        yield not value
+    elif isinstance(value, (float, int)):
+        yield -value if value else 1
+    elif isinstance(value, str):
+        yield value + "!"
+    else:
+        yield True  # null or an empty container
+
+
+def probes(case):
+    manual = case.get("mutants", [])
+    for index, mutant in enumerate(manual):
+        yield str(index), mutant
+    if case.get("field_mutations"):
+        seen = {digest(encode(item)) for item in manual}
+        for index, mutant in enumerate(field_mutants(case["expected"])):
+            fingerprint = digest(encode(mutant))
+            if fingerprint not in seen:
+                yield f"field-{index}", mutant
+                seen.add(fingerprint)
+
+
 def validate(cases):
     seen=set()
     if not isinstance(cases,list) or not cases:
@@ -70,6 +115,9 @@ def validate(cases):
                 or not isinstance(case.get("mutants",[]),list) or "input" not in case):
             raise ValueError("invalid or duplicate case")
         seen.add(uid)
+        if (type(case.get("field_mutations", False)) is not bool or
+                (case.get("field_mutations") and case.get("rule") == "numeric")):
+            raise ValueError("field_mutations requires a boolean and an exact or unordered rule")
         if not grade(case,case["expected"]):
             raise ValueError("reference failed positive control")
         mutants=list(map(encode,case.get("mutants",[])))
@@ -151,15 +199,19 @@ def evaluate(skill,adapter,cases,seed=0,timeout=30):
         results[uid]=dict(passed=reason=="pass",reason=reason,fingerprint=digest(encode(case)),
                           observed=observed,veto=sorted(risks),
                           category=case.get("category","general"),slice=case.get("slice","dev"))
-        for i,mutant in enumerate(case.get("mutants",[])):
+        for i,mutant in probes(case):
             detected[f"{uid}:{i}"]=not grade(case,mutant)
     if before!=snapshot(skill) or runner!=digest(encode([digest(adapter.read_bytes()),timeout])):
         raise ValueError("skill or adapter changed during evaluation")
     elapsed=time.monotonic()-start
     failed=[k for k,v in results.items() if not v["passed"]]
     successes=len(cases)-len(failed)
+    known = [cost for cost in costs if cost is not None]
+    covered = {key.split(":", 1)[0] for key in detected}
     metrics=dict(task_success=ratio(successes,len(cases)),mean_seconds=ratio(elapsed,successes),
-                 tokens_per_success=ratio(sum(costs),successes) if None not in costs else ratio(0,0),
+                 token_coverage=ratio(len(known),len(cases)),
+                 tokens_per_success=ratio(sum(known),successes if len(known)==len(cases) else 0),
+                 mutation_coverage=ratio(len(covered),len(cases)),
                  mutation_detection=ratio(sum(detected.values()),len(detected)))
     return dict(mode="adapter",runner=runner,grader=digest(Path(__file__).read_bytes()),tree=before,
                 python=platform.python_version(),packages={},seed=seed,results=results,failed=failed,

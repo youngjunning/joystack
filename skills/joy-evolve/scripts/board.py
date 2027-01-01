@@ -9,8 +9,10 @@ from pathlib import Path
 METRICS={"task_success":"任务成功率","match_precision":"匹配精确率","match_recall":"匹配召回率",
          "miss_rate":"漏报率","false_discovery":"报警中误报占比","mutation_detection":"变异检出率",
          "correction_rate":"纠正率","rework_rate":"返工率","recurrence":"历史复发率",
-         "tokens_per_success":"每成功任务 Token","mean_seconds":"每成功任务秒数"}
+         "tokens_per_success":"每成功任务 Token","mean_seconds":"每成功任务秒数",
+         "mutation_coverage":"变异覆盖题目","token_coverage":"Token 计量覆盖"}
 COST={"tokens_per_success","mean_seconds"}
+SAFETY={"mutation_detection","mutation_coverage"}
 
 
 def label(value,pattern):
@@ -42,7 +44,13 @@ def summary(data):
     mode=label(data.get("mode"),r"[a-zA-Z0-9_-]{1,24}")
     guard=data.get("gate")
     veto=data.get("veto")
-    status=("拦截" if guard is False or veto or passed<len(rows) else
+    conflict=any(row.get("veto") or row.get("risks") for row in rows.values())
+    if data.get("mode")=="adapter":
+        conflict=conflict or any(row.get("reason")!="pass" or not row.get("observed")
+                                 or row.get("veto")!=[] for row in rows.values())
+        conflict=conflict or "mutations" not in data or data.get("score",100)!=100
+    missed=any(flag is not True for flag in data.get("mutations",{}).values())
+    status=("拦截" if guard is False or veto or passed<len(rows) or conflict or missed or data.get("failed") else
             "离线通过" if guard is True and veto==[] else "未核实")
     return revision,mode,passed,len(rows),status
 
@@ -65,14 +73,14 @@ def render(reports,experiment=None,usage=None):
     trials=[]
     if experiment.get("stable") is False:
         trials.append(line("基线","对照不一致"))
-    if experiment.get("blockers"):
+    if isinstance(experiment.get("blockers"),dict) and experiment["blockers"]:
         trials.append(line("基线",f"{len(experiment['blockers'])} 题存在执行异常或安全否决"))
     attempts=experiment.get("attempts",[])
     if "attempts" not in experiment and {"eligible","failed"}<=experiment.keys():
         attempts=[experiment]
     for i,t in enumerate(attempts,1):
         name=label(t.get("name"),r"[a-zA-Z0-9_-]{1,64}")
-        result="可送审" if t.get("eligible") is True and not t.get("veto") and not t["failed"] else "未入选"
+        result="可送审" if t.get("eligible") is True and not t.get("veto") and not t.get("blockers") and not t["failed"] else "未入选"
         if t.get("replay",{}).get("stable") is False:
             result="复测不一致 · 未入选"
         trials.append(line(f"#{i} · {name}",f"{len(t['failed'])} 题失败 · {result}"))
@@ -89,10 +97,14 @@ def render(reports,experiment=None,usage=None):
         field.append(line("推广判定",state))
     veto=data.get("veto")
     safety=[line("否决项数",len(veto) if type(veto) is list else "—")]
-    safety+=measures(metrics,["mutation_detection"])
+    safety+=measures(metrics,SAFETY)
+    cost=measures(metrics,COST | ({"token_coverage"} & metrics.keys()))
+    known=metrics.get("tokens_per_success",{}).get("numerator")
+    if type(known) is int and known>=0 and "token_coverage" in metrics:
+        cost.append(line("已计量 Token",known if metrics["token_coverage"].get("numerator") else "—"))
     layers=data.get("layers",{})
     quality=[line(k,metric(layers,k)) for k in ("L1","L2","L3","L4") if k in layers]
-    quality+=measures(metrics,metrics.keys()-COST-{"mutation_detection"})
+    quality+=measures(metrics,metrics.keys()-COST-SAFETY-{"token_coverage"})
     changes=data.get("comparison",{})
     recovery=[line("修复 / 退步",f"{len(changes['fixed'])} / {len(changes['regressed'])}")] if changes else []
     previous=next((summary(r)[0] for r in reversed(reports[:-1])
@@ -104,7 +116,7 @@ def render(reports,experiment=None,usage=None):
             or [line("失败数",0)]),card("业务指标",quality),
            card("冻结回归",[line("通过 / 总数",f"{sum(v['passed'] for v in frozen)} / {len(frozen)}")] if frozen else []),
            card("候选实验",trials),card("使用反馈",field),card("安全与变异",safety),
-           card("本次成本",measures(metrics,COST)),card("发布与回滚",recovery)]
+           card("本次成本",cost),card("发布与回滚",recovery)]
     return PAGE.replace("@summary",f"{passed} / {count}").replace("@mode",f"{mode} · {revision} · {status}").replace("@cards","".join(cards))
 
 

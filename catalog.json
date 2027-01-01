@@ -39,13 +39,13 @@
     "name": "joy-test",
     "category": "engineering",
     "path": "skills/joy-test",
-    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照、逐题复测与质量治理，按执行条件归类批量失败"
+    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、单字段变异与覆盖统计、候选版本对照、逐题复测与质量治理，按执行条件归类批量失败"
   },
   {
     "name": "joy-evolve",
     "category": "engineering",
     "path": "skills/joy-evolve",
-    "summary": "发现纠正、返工和重复失败，由 Agent 生成多个隔离候选并独立复测，按实际安装版本追踪合入效果和复发，汇总社区经验，经授权自动提 JoyStack 草稿 PR"
+    "summary": "发现纠正、返工和重复失败，排除重复反馈输入，由 Agent 生成多个隔离候选并独立复测，按实际安装版本追踪合入效果和复发，汇总社区经验，经授权自动提 JoyStack 草稿 PR"
   },
   {
     "name": "joy-pg",

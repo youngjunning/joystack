@@ -20,6 +20,8 @@ When you delegate improvements, you review the results and decide material trade
 
 “What else could improve?” continues work covered by an active delegation. Asked on its own, it calls for advice. A pause or narrower scope stays in effect. If you reserved a decision for yourself, the agent asks only when the current outcome depends on it. See the [follow-up trials](docs/quality.md#follow-up-trials).
 
+For structured output, [test one field at a time](skills/joy-test/references/scoring.md). The report separates the share of cases tested from the share of faults detected. Candidates cannot qualify through a retry of unchanged files or reuse feedback as independent test input.
+
 **Install in your project.** From its root, run this with an authenticated GitHub CLI that supports `gh skill`.
 
 ```bash

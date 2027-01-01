@@ -13,7 +13,8 @@ python3 scripts/evaluate.py --skill "$SKILL" --adapter "$ADAPTER" --suite suite.
 ```json
 [
   {"id":"title","category":"case","input":"draft","expected":"DRAFT","mutants":["draft","DrafT"]},
-  {"id":"count","input":"items","rule":"numeric","tolerance":0.01,"expected":4,"mutants":[3,5],"slice":"frozen"}
+  {"id":"count","input":"items","rule":"numeric","tolerance":0.01,"expected":4,"mutants":[3,5],"slice":"frozen"},
+  {"id":"export","input":"record","expected":{"code":"007","source":{"page":2}},"field_mutations":true}
 ]
 ```
 
@@ -22,3 +23,11 @@ python3 scripts/evaluate.py --skill "$SKILL" --adapter "$ADAPTER" --suite suite.
 - mutants 为人工确认应当拒绝的错误输出。用相同评分器逐个打分，任何漏检均拦截。重复或与期望完全相同的样本被拒绝。无变异时检出率缺测。测试范围限交付输出，源码变异和真实运行环境另测。
 - 超时、进程异常、协议错误、答案类型或内容错误、风险否决均单独记录。报告只保留指纹、公开标签、结果和计量。全部案例通过且无否决和漏检才返回 0。零成本与未测量分开，失败耗时与已知 Token 均计入总量。
 - 每次用新路径保存报告，配对时使用 compare_candidates.py 比较基线和候选。检查真实依赖版本和授权，不能把摘要等同于可信签名。临时副本只防止正常任务互相污染。对不受信任的代码必须在额外的进程、网络和文件系统沙箱内运行，不挂载答案和客户资料。
+
+## 单字段检查与证据
+
+- 先让可信适配器读取实际交付物，再选定独立期望。适配器若只返回总数，输出变异无法发现被省略的明细错误。原文件、列映射、来源和副作用另做端到端验证。
+- 在 exact 或 unordered 案例设置 `field_mutations: true` 时，按对象键的排序和数组原顺序逐个修改叶子值。空容器也算一个值。自动检查编号为 `题号:field-序号`，从零开始，报告不保存字段名或值。与人工变异编码相同的自动项只计一次。numeric 的容差由维护者决定，请提供超出容差的人工负例。大输出可拆成独立小案例，每个变异都要重新评分。
+- `mutation_coverage` 统计至少有一项变异的题数占比。`mutation_detection` 统计所有变异中被评分器拒绝的占比。没有变异时检出率未知。自动修改不能替代真实故障反例。
+- `token_coverage` 统计有 Token 计量的题目占比。缺测时 `tokens_per_success` 的分子保留已知用量，分母为零，值为空。JSON 小数在读写后改变数值时，题集拒绝加载，适配器输出判协议错误。高精度值可使用最小单位整数或按约定格式精确比较字符串。
+- 对比适配器报告时检查技能文件摘要、基线执行状态、逐题风险、失败清单、总分和变异结果。同一评分器下，判定改变的题目必须有不同的输出摘要。相同技能重跑、控制项变化、漏检或证据冲突时，查看 `blockers` 确认未入选的原因。检查报告一致性无法证明报告来源可信。

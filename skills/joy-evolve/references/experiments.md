@@ -12,6 +12,8 @@ python3 scripts/experiment.py --engine "$ENGINE" --skill "$SKILL" --adapter "$AD
 
 feedback.json 只存经核实的回归案例。每条都必须有独立 ID、类别和明确的人工确认。
 
+在创建实验目录前，按适配器收到的规范 JSON 比较 input。反馈与开发题、冻结题或其他反馈输入重复时停止。更换题号、类别、对象键顺序或答案不能使同一输入成为独立样本。普通题集内部沿用原有规则。语义近似和来源重叠仍由评审者核对。
+
 ```json
 [{"id":"headline","category":"case","reviewed":true,"input":"draft","expected":"DRAFT","mutants":["draft"]}]
 ```

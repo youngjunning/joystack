@@ -78,6 +78,13 @@ def experiment(a):
             raise ValueError("only reviewed, categorized examples can enter trials")
         tasks.append(dict(row,slice="feedback"))
     lib["validate"](tasks)
+    # The adapter sees only the encoded input. Different labels cannot make it independent.
+    seen_inputs=set()
+    for row in tasks:
+        payload=lib["encode"](row["input"])
+        if row.get("slice")=="feedback" and payload in seen_inputs:
+            raise ValueError("duplicate feedback input in suite or reviewed feedback")
+        seen_inputs.add(payload)
     names=set()
     for item in rules:
         name=item["name"]
