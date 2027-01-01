@@ -10,6 +10,8 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 ## Get started
 
+For implementation requests, JoyStack completes and verifies the authorized scope in the current task. It can break work into steps without deferring deliverables. If one step is blocked, it finishes independent work and reports the specific gap. Explicit requests for analysis only or phased delivery take precedence.
+
 **Install in your project.** From its root, run this with an authenticated GitHub CLI that supports `gh skill`.
 
 ```bash
