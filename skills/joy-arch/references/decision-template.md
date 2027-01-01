@@ -41,6 +41,15 @@ For AI decisions, name the delivered unit (Skill, Agent, digital employee servic
 
 Use verified inputs for economics or show missing variables. Evaluate complete accepted outcomes, including human work and unsuccessful attempts. Keep proposed targets and expected benefits distinct from results.
 
+## Replayable comparison
+
+Use only when a trial actually informed the rejection. Link existing evidence instead of copying it.
+
+- **Reason and eligibility** — Which alternatives passed which hard checks? State the comparison rule, tie policy and observation that would defeat the reason.
+- **Premises to watch** — List caller, configuration, dependencies, fixtures and oracle by searchable project path and revision. Include changes outside the selected implementation.
+- **Rebuild and replay** — Pin both variants, common interface, environment, reset, command, case identities, complete result location and illustrative wins. Verify the rejected behavior can still be reconstructed outside production.
+- **Review history** — Record the edit, covered and missing inputs, counterexamples, replacement examples and outcome for the old rationale. Link any new reason for keeping or replacing the implementation.
+
 ## Delivery and accountability
 
 First useful slice, dependencies and sequencing, acceptance owner/evidence, rollout boundary, migration/compatibility, rollback and data correction, observability, support, and adoption path. Match commitments to available capacity. Link to existing plans rather than duplicating them.

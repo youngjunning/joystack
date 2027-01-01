@@ -119,6 +119,8 @@ Evaluate each delivered unit at its own boundary: Skill discovery and correct re
 
 When handing a consequential choice to Shape, Build, or Verify, record the current baseline, comparison criteria, evidence for the recommendation, the assumption most likely to reverse it, and the observable condition for keeping or changing it. Use the JoyStack suite contract's plan decision check for the handoff. Identify the source of behavioral defaults such as thresholds or request frequency. Treat a default with material unresolved effects as provisional and bound any experiment accordingly. Reserve a claim of superiority for the compared options and conditions supported by evidence. Reopen the choice when verification contradicts its basis.
 
+For a consequential disagreement that a trial can resolve, keep settled work moving and test the strongest alternative behind the same interface. Revise both trials when research changes the oracle. Preserve a reproducible comparison in the [decision record](references/decision-template.md#replayable-comparison). When a premise changes, ask Test to replay both options before renewing the rationale. A counterexample warrants review even if the chosen implementation stays.
+
 ## 5. Deliver, operate, and learn
 
 Plan an end-to-end slice people can adopt. Give it an owner, dependencies, acceptance evidence, rollout boundary, observability, recovery, and support path. Check that team skills, capacity, incentives, and ongoing cost fit the promise. For broader change, sequence migration, compatibility, data correction, and customer communication through the project's authorized process.
