@@ -115,7 +115,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-git](skills/joy-git/SKILL.md) | Git 交付、冲突处理或工作树管理 | 按任务范围提交和推送，目标分支进展核对、工作树盘点、交接与安全关闭 |
 | [joy-continue](skills/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker，保留稳定身份、frontier、开放目标、关键决定的理由与改选条件 |
 
-Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
+[Joyally Skills](https://github.com/youngjunning/joyally-skills) 按专业成果组织技能。领域判断与验收由专业技能负责，其中可跨项目复用的工程方法按 [Govern 甄选约定](skills/joy-govern/references/skill-promotion.md)评估。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
 
 实现、评审与验证按 [HERO 范围判断](skills/joy-stack/references/hero-integration.md)报告受支持用法可触发的真实问题，再根据触发条件选择相称修法。新增哈希、兼容层和重复检查要能改变当前行动。项目明确要求的安全、迁移与评审照常执行。改名后默认只保留新入口。确需兼容旧名时，写明受支持的调用方和移除条件。
 

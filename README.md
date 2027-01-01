@@ -118,7 +118,7 @@ Modules are discovered and loaded by Skill name from the current host, without r
 
 ### Testing work
 
-Joyally Skills is a source of candidates. Govern [evaluates candidates](skills/joy-govern/references/skill-promotion.md) during reuse and maintenance. Spotlight keeps images in the private archive. Its searchable index shares the JoyStack SQLite ledger with worktrees and delivery links.
+[Joyally Skills](https://github.com/youngjunning/joyally-skills) organizes specialist skills by deliverable. Specialists own domain decisions and acceptance criteria. Govern [evaluates reusable engineering methods](skills/joy-govern/references/skill-promotion.md) for adoption across projects. Spotlight keeps images in the private archive. Its searchable index shares the JoyStack SQLite ledger with worktrees and delivery links.
 
 joy-test owns testing strategy, test-first development, affected test selection, unit/integration/contract tests and critical E2E journeys, Web/API/accessibility environments, property/fuzz/mutation tests, AI/Agent evals and test quality. Run the smallest checks that cover the change and its risks. Expand to a full suite when the user requests it, the current action requires it, or a concrete risk needs broader coverage. joy-build owns product implementation, joy-verify aggregates delivery evidence, and joy-loop retains the same review loop. If joy-test is missing, use available tools only for claims they can prove, report uncovered required test gates, and never auto-install it or treat a passing build as passing tests.
 
