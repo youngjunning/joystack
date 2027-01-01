@@ -1,0 +1,26 @@
+---
+name: joy-evolve
+license: MIT
+description: 将真实技能失败和人工纠正转成可复现案例，评估多个隔离候选，保留失败实验，跟踪版本使用效果及回滚条件。Use when improving a skill with verified feedback and paired experiments.
+metadata:
+  author: 杨俊宁
+  email: luozhu2021@gmail.com
+---
+
+# Joy Evolve
+
+用户要求技能持续改进或有复发证据时使用。普通修复由 joy-build 负责，单次测试交 joy-test。目标是让下一次同类任务获得可核验改善。
+
+1. 记录经授权的匿名任务编号、版本、失败类别、影响和验证人给出的期望。原文与原件留在业务边界内。合成反例和通过对照由独立方复核。开发、冻结、私有盲测、实际使用分别计数。
+2. 固定裁判、输入摘要、运行环境、随机种子和预算。用基线复现，缩小故障范围，记录假设和反证。未复现时保留记录，不能宣称已修复。裁判错误须重放两个版本。
+3. 在隔离目录生成最小候选、替代候选与无改动对照。只按审核过的变更规则生成修改，禁止执行反馈文本。改动限制在授权的技能文件，不能覆盖原件、裁判、盲测答案或用户安装。
+4. 用 joy-test 的 compare_candidates.py 传基线和一个或多个报告。同一题必须实质修复，未解决失败、退步或安全否决禁止入选。评估质量通过后再比较相同预算下的成本、用时和改动范围。保留每个目录的输入摘要、补丁、失败证据、评测报告和选择理由，避免重复尝试同一失败补丁。
+5. 交 joy-loop 独立复核，joy-verify 检查实际交付。记录上线前可回滚版本及恢复验证方法。发布按原仓库授权执行。复发、真实效果恶化或安全问题时暂停推广，在授权范围内恢复已核实版本、重跑受影响案例并核实运行端。将复发问题纳入下一轮。缺少真实样本时标明未知。
+
+## 本地看板
+
+```sh
+python3 scripts/board.py baseline.json candidate.json --experiment decision.json --usage observed.json --out board.html
+```
+
+按时间顺序传入一个或多个可信成绩文件。每份包含 results 对象，使用公开案例 ID，逐题提供 passed、可选 slice。可选 commit、mode、grader、gate、veto、metrics、layers。指标按 numerator、denominator、value 记录。可选实验报告接受单个比较结果或包含 attempts 数组的报告，每项使用 eligible 和 failed。可选使用报告含 version、L5、blockers、veto 和 eligible，推广通过需 eligible 为 true，blockers 和 veto 都是空数组。未传使用报告则不作推广判断。看板生成静态 HTML，默认不覆盖文件，仅展示聚合数据、公开案例 ID 和版本摘要。文件仍应限于授权本地范围。不同口径只用于历史查看，不能凭图中变化认定提升。

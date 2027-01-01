@@ -45,11 +45,26 @@ def compare(old,new):
     return dict(eligible=eligible,fixed=fixed,regressed=regressed,failed=failed,veto=new["veto"])
 
 
+def assess_many(baseline,candidates):
+    if not candidates:
+        raise ValueError("No candidates")
+    trials=[]
+    for index,candidate in enumerate(candidates,1):
+        outcome=compare(baseline,candidate)
+        measurements={}
+        for metric in ("tokens_per_success","mean_seconds"):
+            measurements[metric]=candidate.get("metrics",{}).get(metric,{}).get("value")
+        trials.append(dict(outcome,index=index,measurements=measurements))
+    return dict(attempts=trials,review=[t["index"] for t in trials if t["eligible"]])
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline")
-    parser.add_argument("candidate")
+    parser.add_argument("candidate",nargs="+")
     args=parser.parse_args()
-    result=compare(load(args.baseline),load(args.candidate))
+    reports=[load(p) for p in args.candidate]
+    result=(compare(load(args.baseline),reports[0]) if len(reports)==1
+            else assess_many(load(args.baseline),reports))
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    raise SystemExit(0 if result["eligible"] else 1)
+    raise SystemExit(0 if result.get("eligible",result.get("review")) else 1)

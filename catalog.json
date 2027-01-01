@@ -42,6 +42,12 @@
     "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、候选版本对照、失败分类与质量治理"
   },
   {
+    "name": "joy-evolve",
+    "category": "engineering",
+    "path": "skills/engineering/joy-evolve",
+    "summary": "把经确认的技能反馈转成独立回归案例，对照隔离候选，保存失败实验并跟踪发布后质量、成本与回滚依据"
+  },
+  {
     "name": "joy-pg",
     "category": "engineering",
     "path": "skills/engineering/joy-pg",
