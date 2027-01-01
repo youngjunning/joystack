@@ -23,6 +23,8 @@ joy-test 是测试工作的主入口，负责测试策略、用例与 harness、
 
 ## 选择任务分支
 
+评估任意技能的结构化交付物时，按[评分器与输出变异](references/scoring.md)运行本模块的 `scripts/evaluate.py`。配对报告由本模块比较。需要生成候选与实验归档时才交 joy-evolve。
+
 先固定用户指定的改动、缺陷、PR、目录、测试组或时间范围，再只加载本次需要的分支：
 
 1. **策略与测试实现**：识别高风险契约，选择单元、集成、契约、端到端、设备或人工验收；需要 test-first、核对边界 mock 是否偏离真实依赖、性质测试、fuzz、覆盖率诊断或 mutation 时读取[测试方法](references/test-methods.md)。

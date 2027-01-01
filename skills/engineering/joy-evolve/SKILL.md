@@ -19,6 +19,8 @@ metadata:
 
 ## 本地看板
 
+需要可执行改进时，按[反馈与候选实验](references/experiments.md)用本模块的 `scripts/experiment.py`。从实际可用的 joy-test 模块取得评分器路径，显式传入。没有评分器时仍可读取已有报告，不把未经重测的修改评为通过。
+
 ```sh
 python3 scripts/board.py baseline.json candidate.json --experiment decision.json --usage observed.json --out board.html
 ```

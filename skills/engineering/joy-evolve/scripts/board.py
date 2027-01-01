@@ -67,7 +67,7 @@ def render(reports,experiment=None,usage=None):
     if "attempts" not in experiment and {"eligible","failed"}<=experiment.keys():
         attempts=[experiment]
     for i,t in enumerate(attempts,1):
-        name=label(t.get("name"),r"guide|parser|combined")
+        name=label(t.get("name"),r"[a-zA-Z0-9_-]{1,64}")
         result="可送审" if t.get("eligible") is True and not t.get("veto") and not t["failed"] else "未入选"
         trials.append(line(f"#{i} · {name}",f"{len(t['failed'])} 题失败 · {result}"))
     field=[]

@@ -1,0 +1,129 @@
+"""End-to-end checks using a small text-formatting skill unrelated to finance."""
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]/"skills/engineering"
+ENGINE=ROOT/"joy-test/scripts/evaluate.py"
+EXPERIMENT=ROOT/"joy-evolve/scripts/experiment.py"
+lib=runpy.run_path(str(ENGINE))
+
+
+class Experiments(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.skill=self.root/"formatter"
+        self.skill.mkdir()
+        (self.skill/"SKILL.md").write_text("format=lower\nnotes=plain\n")
+        self.adapter=self.root/"adapter.py"
+        self.adapter.write_text("""import json,sys
+from pathlib import Path
+s=json.load(sys.stdin)
+rules=Path('SKILL.md').read_text()
+value=s.upper() if 'format=upper' in rules else s.lower()
+print(json.dumps(dict(answer=value,veto=['leak'] if 'notes=leak' in rules else [],tokens=11)))
+""")
+        self.suite=[dict(id="number",input="12",expected="12",mutants=["13"],slice="frozen")]
+        self.feedback=[dict(id="case1",input="demo",expected="DEMO",reviewed=True,category="case",mutants=["demo"])]
+        self.rules=[dict(name="guide",category="case",file="SKILL.md",before="plain",after="changed"),
+                    dict(name="fix",category="case",file="SKILL.md",before="format=lower",after="format=upper"),
+                    dict(name="unsafe",category="case",file="SKILL.md",before="format=lower\nnotes=plain",
+                         after="format=upper\nnotes=leak")]
+
+    def experiment(self,name="trial"):
+        out=self.root/name
+        args=[sys.executable,"-B",str(EXPERIMENT),"--engine",str(ENGINE),"--skill",str(self.skill),
+              "--adapter",str(self.adapter),"--out",str(out)]
+        for key,data in (("suite",self.suite),("policy",self.rules),("feedback",self.feedback)):
+            path=self.root/(key+".json")
+            path.write_text(json.dumps(data))
+            args.extend(["--"+key,str(path)])
+        return subprocess.run(args,capture_output=True,text=True),out
+
+    def test_feedback_loop(self):
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        result=json.loads((out/"decision.json").read_text())
+        self.assertEqual(result["review"],["fix"])
+        self.assertEqual(result["diagnoses"][0]["reason"],"value")
+        self.assertTrue(result["diagnoses"][0]["hypothesis"])
+        self.assertEqual(result["attempts"][2]["evidence"],["case1"])
+        self.assertEqual(result["attempts"][3]["veto"],["leak"])
+        self.assertEqual(len((out/"rejected.jsonl").read_text().splitlines()),3)
+        self.assertIn("format=upper",(out/"fix.patch").read_text())
+        self.assertIn("format=lower",(self.skill/"SKILL.md").read_text())
+        self.assertTrue((out/"board.html").is_file())
+        fix=json.loads((out/"fix.json").read_text())
+        self.assertEqual(fix["metrics"]["mutation_detection"]["value"],1)
+        self.assertEqual(fix["metrics"]["tokens_per_success"]["value"],11)
+        self.assertNotIn("DEMO",(out/"fix.json").read_text())
+        self.assertNotEqual(self.experiment()[0].returncode,0)
+
+    def test_no_reproduction_or_unreviewed(self):
+        self.feedback[0]["expected"]="demo"
+        self.feedback[0]["mutants"]=["DEMO"]
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,1)
+        self.assertFalse((out/"fix").exists())
+        self.feedback[0]["reviewed"]=False
+        proc,out=self.experiment("declined")
+        self.assertNotEqual(proc.returncode,0)
+        self.assertFalse(out.exists())
+
+    def test_reject_edit_escape(self):
+        self.rules[0]["file"]="../adapter.py"
+        proc,out=self.experiment()
+        self.assertNotEqual(proc.returncode,0)
+        self.assertFalse((out/"decision.json").exists())
+
+    def test_false_feedback(self):
+        self.suite.append(dict(self.feedback[0],slice="feedback",reviewed=False))
+        self.feedback=[dict(id="verified",category="case",input="1",expected="1",reviewed=True)]
+        proc,out=self.experiment()
+        self.assertNotEqual(proc.returncode,0)
+        self.assertIn("feedback is reserved",proc.stderr)
+        self.assertFalse(out.exists())
+
+    def test_wrong_but_inconsistent(self):
+        self.adapter.write_text(self.adapter.read_text().replace("else s.lower()",
+                                "else (str(Path.cwd()) if s.isalpha() else s)"))
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,1)
+        result=json.loads((out/"decision.json").read_text())
+        self.assertFalse(result["stable"])
+        self.assertEqual(result["review"],[])
+        self.assertFalse((out/"fix").exists())
+
+    def test_patch_replays(self):
+        self.rules=[self.rules[1]]
+        for i,raw in enumerate((b"format=lower",b"format=lower\r\nnotes=plain\r\n")):
+            (self.skill/"SKILL.md").write_bytes(raw)
+            proc,out=self.experiment("newline"+str(i))
+            name=self.rules[0]["name"]
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            patch=out/(name+".patch")
+            subprocess.run(["git","apply",str(patch)],cwd=self.skill,check=True)
+            self.assertEqual((self.skill/"SKILL.md").read_bytes(),(out/name/"SKILL.md").read_bytes())
+
+    def test_surviving_mutation_and_exact_types(self):
+        self.adapter.write_text("print("+repr(json.dumps(dict(answer=1,veto=[])))+")")
+        c=dict(id="one",input="x",expected=1,rule="numeric",tolerance=.2,mutants=[1.1,3])
+        r=lib["evaluate"](self.skill,self.adapter,[c])
+        self.assertEqual(r["score"],100)
+        self.assertFalse(r["gate"])
+        self.assertEqual(r["metrics"]["mutation_detection"]["value"],.5)
+        self.assertFalse(lib["grade"]({"expected":1},True))
+        self.assertFalse(lib["grade"](dict(rule="numeric",expected=9007199254740993),9007199254740992.0))
+        self.assertTrue(lib["grade"](dict(rule="numeric",expected=1.0,tolerance=0.1),1.1))
+        self.assertTrue(lib["grade"](dict(rule="unordered",expected=[2,1,1]),[1,2,1]))
+        self.assertFalse(lib["grade"](dict(rule="unordered",expected=[2,1,1]),[1,2]))
+        with self.assertRaises(ValueError):
+            lib["validate"]([c,c])
+        self.adapter.write_text("print('{}')")
+        self.assertEqual(lib["evaluate"](self.skill,self.adapter,[c])["results"]["one"]["reason"],"protocol")
