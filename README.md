@@ -84,10 +84,14 @@ You can add constraints, correct a requirement, or ask for progress while work i
 
 ## Engineering capabilities
 
+The `joy-stack` entry point and [shared contract](skills/joy-stack/references/stack-contract.md) set priorities across modules. Put correctness, completeness, and depth of analysis first. Then remove duplicate work and unnecessary calls. Optimize token use only at equal quality. A host using a standalone module may skip the shared contract. You can put these priorities in the host's global instructions.
+
+Leave room to explore when learning, researching, designing, making architecture decisions, or distilling knowledge. For example, a screenshot can locate a problem in a recording, but judging a transition takes the footage before and after it. See the [scenario guide](skills/joy-token/references/optimization.md).
+
 | Module | When to use it | Main result |
 | --- | --- | --- |
 | [joy-stack](skills/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
-| [joy-token](skills/joy-token/SKILL.md) | Token-efficient execution, oversized context, repeated calls, or an explicit savings request | Targeted reads, concise tool output, fewer repeated calls, and comparable host usage when available |
+| [joy-token](skills/joy-token/SKILL.md) | Oversized context, repeated calls, or an explicit savings request | Reuses valid evidence, investigates gaps, and compares host usage at equal quality |
 | [joy-understand](skills/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
 | [joy-arch](skills/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
 | [joy-shape](skills/joy-shape/SKILL.md) | Scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | An implementable goal, questionnaire, workflow spec, vertical tickets/decision map separating research from decisions, agent docs, and acceptance criteria |
@@ -103,7 +107,7 @@ You can add constraints, correct a requirement, or ask for progress while work i
 | [joy-loop](skills/joy-loop/SKILL.md) | A behavioral change (including release logic) needs review, fixes, and reverification | APPROVE or BLOCKED after a bounded review cycle |
 | [joy-govern](skills/joy-govern/SKILL.md) | Documentation, tests, tracker setup/triage, rules, or Git hygiene need maintenance | Evidence-backed maintenance and triage findings with minimal actions |
 | [joy-git](skills/joy-git/SKILL.md) | Git delivery, conflicts, or worktree management | Task-only commits and pushes, base freshness, worktree inventory and handoff, and guarded cleanup |
-| [joy-continue](skills/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | A verifiable handoff that refreshes code and tracker state while retaining stable identities, the frontier, and open goals |
+| [joy-continue](skills/joy-continue/SKILL.md) | Work continues across sessions, pauses, or changes hands | Refreshes code and tracker state, preserving stable identities, the frontier, open goals, key decisions, their rationale, and when to reconsider them |
 
 Modules are discovered and loaded by Skill name from the current host, without requiring adjacent installation directories. Each Skill resolves its own `references/`, `scripts/`, and assets from its entrypoint directory. Links in this README are for browsing source files.
 
@@ -278,6 +282,6 @@ JoyStack is distributed under the [MIT License](LICENSE).
 - The `joy-stack` teaching workspace is adapted from Matt Pocock's `teach`; its [fixed source, NOTICE, and MIT license](skills/joy-stack/references/teaching/NOTICE.md) ship with the reference. The integration adds explicit routing and JoyStack boundaries without importing an upstream runtime.
 - [Oil dev skills](https://github.com/oil-oil/oil-dev-skills) is a method source only, never an installed, invoked, optional execution or fallback dependency. JoyStack and existing host tools provide the capabilities. See the [oil integration record](skills/joy-stack/references/oil-dev-integration.md) and the complete [integration index](skills/joy-stack/references/integration-sources.md).
 - `joy-loop` is adapted from `sol-loop` in [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a), retains the [upstream MIT license](skills/joy-loop/LICENSE), and documents its original author and adaptation scope in [NOTICE](skills/joy-loop/NOTICE.md).
-- `joy-token` independently expresses selected ideas from [codex-token-skills](https://github.com/lokikill123/codex-token-skills) as a model- and host-neutral capability, not a GPT/Sol or other provider-specific workflow. General efficiency applies across modules; cache, reasoning controls, and usage follow actual interface capabilities. Its [source record](skills/joy-token/references/sources.md) identifies the reviewed snapshot, optional official examples, and measurement limits. Cache hits, total tokens, and billing savings require separate evidence.
+- `joy-token` adapts selected ideas from [codex-token-skills](https://github.com/lokikill123/codex-token-skills) across models and hosts. Cache use, reasoning controls, and usage measurement depend on the actual interface. Its [source record](skills/joy-token/references/sources.md) identifies the reviewed snapshot, optional official examples, and measurement limits. Cache hits, total tokens, and billing savings require separate evidence.
 
 These references are not runtime dependencies. JoyStack can be used without installing the upstream suites.

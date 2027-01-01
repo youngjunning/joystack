@@ -87,10 +87,14 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 
 ## 工程能力
 
+`joy-stack` 入口和[共享契约](skills/joy-stack/references/stack-contract.md)规定了各模块的共同优先级。先保证正确性、完整性和专业深度，再避免重复劳动和无效调用，最后才在同等质量下优化 Token。单独安装某个模块时，宿主未必会加载共享契约，可将这一优先级写入宿主的全局规则。
+
+学习、研究、设计、架构和知识蒸馏保留必要的探索。例如评审一段操作录像时，截图能定位问题，判断转场还要看前后连续画面。详见[分场景操作](skills/joy-token/references/optimization.md)。
+
 | 模块 | 何时使用 | 主要结果 |
 | --- | --- | --- |
 | [joy-stack](skills/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
-| [joy-token](skills/joy-token/SKILL.md) | 全程节流，或明确要求省 Token、上下文过大/调用重复 | 定向读取、工具侧筛选、减少重复调用，按可比宿主用量验证节省效果 |
+| [joy-token](skills/joy-token/SKILL.md) | 上下文过大、调用重复或希望省 Token | 复用有效证据，缺少关键依据时扩大核查，用可比的宿主用量检验同等质量下的节省效果 |
 | [joy-understand](skills/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向拆票、区分调研与决定的决策地图、Agent 文档与验收条件 |
@@ -106,7 +110,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-loop](skills/joy-loop/SKILL.md) | 代码行为改动（含发布逻辑）或公网接入、权限等安全敏感平台配置需要评审、修正与复验 | 有限轮次后的 APPROVE 或 BLOCKED |
 | [joy-govern](skills/joy-govern/SKILL.md) | 文档、测试、tracker 配置/分流、规则或 Git 卫生需要治理 | 有证据的治理清单、triage 结论与最小处置建议 |
 | [joy-git](skills/joy-git/SKILL.md) | Git 交付、冲突处理或工作树管理 | 按任务范围提交和推送，目标分支进展核对、工作树盘点、交接与安全关闭 |
-| [joy-continue](skills/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker 后可续接的交接信息；保留稳定身份、frontier 与开放目标 |
+| [joy-continue](skills/joy-continue/SKILL.md) | 跨轮继续、暂停或移交 | 回读代码与 tracker，保留稳定身份、frontier、开放目标、关键决定的理由与改选条件 |
 
 Joyally Skills 是候选库。实际复用或维护候选时，按 [Govern 甄选约定](skills/joy-govern/references/skill-promotion.md)判断去向。Spotlight 已在主栈维护，私有图片保留原位，截图索引与工作树、交付关联共用 JoyStack 的 SQLite 文件。
 
@@ -286,6 +290,6 @@ JoyStack 采用 [MIT License](LICENSE)。
 - `joy-stack` 的教学工作区改编自 Matt Pocock 的 `teach`，保留[固定来源、NOTICE 与 MIT 许可](skills/joy-stack/references/teaching/NOTICE.md)；适配只增加显式路由和 JoyStack 边界，不引入上游 runtime。
 - [oil dev skills](https://github.com/oil-oil/oil-dev-skills) 只作方法来源，不安装、调用或作为可选执行实现；能力由 JoyStack 与宿主工具提供。六类方法、固定版本与归属见[oil 融合记录](skills/joy-stack/references/oil-dev-integration.md)。完整入口见[融合记录索引](skills/joy-stack/references/integration-sources.md)。
 - `joy-loop` 改编自 [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a) 的 `sol-loop`，保留[上游 MIT 许可](skills/joy-loop/LICENSE)；原作者与改编范围见 [NOTICE](skills/joy-loop/NOTICE.md)。
-- `joy-token` 参考 [codex-token-skills](https://github.com/lokikill123/codex-token-skills) 并独立表述为模型与宿主无关的通用能力，不绑定 GPT/Sol 或其他供应商；通用节流贯穿各模块，缓存/推理控制/计量按实际接口能力处理。固定版本、可选官方案例与测量边界见[来源记录](skills/joy-token/references/sources.md)。缓存命中、Token 总量与账单节省分别验收，不承诺未经实测的降幅。
+- `joy-token` 参考 [codex-token-skills](https://github.com/lokikill123/codex-token-skills)，适用于不同模型与宿主。缓存、推理控制和计量按实际接口能力处理。固定版本、可选官方案例与测量边界见[来源记录](skills/joy-token/references/sources.md)。缓存命中、Token 总量与账单节省分别验收，不承诺未经实测的降幅。
 
 这些来源不是运行依赖，无需安装上游套件即可使用 JoyStack。

@@ -9,7 +9,7 @@
     "name": "joy-token",
     "category": "engineering",
     "path": "skills/joy-token",
-    "summary": "全程 Token 节约；定向取证、裁剪工具输出并减少重复调用和返工，按可比宿主用量验证节省效果"
+    "summary": "先保证正确性、完整性和专业深度，再避免重复劳动和无效调用，同等质量下优化 Token，按可比宿主用量验证收益"
   },
   {
     "name": "joy-understand",
@@ -105,6 +105,6 @@
     "name": "joy-continue",
     "category": "engineering",
     "path": "skills/joy-continue",
-    "summary": "跨轮或暂停后回读代码与 tracker，恢复稳定身份、frontier 与最新纠正，逐项核对委托范围、可继续的工作和待决条件"
+    "summary": "跨轮或暂停后回读代码与 tracker，恢复稳定身份、frontier 与最新纠正，保留关键取舍的依据和改选条件，核对委托范围与未决事项"
   }
 ]
