@@ -7,4 +7,5 @@
 - 复查融合索引中的上游时，从[上游基线](skills/joy-stack/references/upstreams.json)读取 `base_commit`。按[增量核对协议](skills/joy-stack/references/integration-sources.md)确定范围，完成核对后把来源记录和新基线放在同一提交。
 - 新增或调整模块时，同步更新 `catalog.json`、README 和共享的 `joy-stack/references/stack-contract.md`；每个模块都要说明触发场景、输出、边界和交接条件。
 - 修改文本使用 `apply_patch`。完成后运行 `python3 scripts/validate.py` 和受影响的测试。
+- 面向使用者的变更在提交正文用独立的 `Release-Note: 一句话说明实际影响` 行写发布摘要，可多行。只写可公开内容。交付时回读 Release 正文，确认摘要和比较链接。
 - 提交作者使用 `杨俊宁 <luozhu2021@gmail.com>`。`main` 的 GitHub Release 由已授权的[发布工作流](.github/workflows/release.yml)自动维护；不手工递增版本、补打 tag 或创建 Release。脱离这个流程的手工发布、修改用户安装或发布到其他平台须由用户明确授权。

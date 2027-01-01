@@ -35,7 +35,8 @@ def release_plan(resume_only=False):
     (major, minor, patch), previous = max(versions)
     previous_ref = f"refs/tags/{previous}"
     if git("rev-parse", f"{previous_ref}^{{commit}}") == git("rev-parse", "HEAD"):
-        return previous, "", True
+        earlier = [item for item in versions if item[1] != previous]
+        return previous, max(earlier)[1] if earlier else "", True
     if resume_only:
         return "", "", False
 

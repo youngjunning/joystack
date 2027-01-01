@@ -53,8 +53,14 @@ if [[ "$ALREADY_TAGGED" == true ]]; then
 fi
 
 if [[ "$create_release" == true ]]; then
-  gh release create "$TAG" --verify-tag --title "$TAG" --latest --generate-notes
+  notes=$(python3 "$(dirname "$0")/release_notes.py" "$PREVIOUS_TAG" "$COMMIT")
+  gh release create "$TAG" --verify-tag --title "$TAG" --latest --notes "$notes" --generate-notes
   verify_tag
+  body=$(gh release view "$TAG" --json body --jq '.body')
+  if [[ "$body" != "$notes"* ]]; then
+    echo "Release $TAG is missing its expected summary." >&2
+    exit 1
+  fi
 fi
 
 release_url=$(published_url "$TAG")

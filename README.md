@@ -236,6 +236,8 @@ After updating, check that the host can discover the required modules. Reload re
 
 The [`main` release workflow](.github/workflows/release.yml) runs repository validation and tests, then tags the verified commit as `vX.Y.Z` and publishes notes on [GitHub Releases](https://github.com/youngjunning/joystack/releases). Stable tags are the version source of truth; there is no manually maintained version file. The first version is `v0.1.0`.
 
+For user-facing changes, add one or more `Release-Note: <user impact>` lines to the commit body. The workflow groups notes since the previous stable tag, uses commit subjects as a fallback and retains the GitHub changelog.
+
 - After the first release, commits since the last stable tag determine the largest bump: a Conventional Commit `!` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` marker bumps major, `feat:` or `feat(scope):` bumps minor, and other commits, including documentation and workflow changes, bump patch. Closely spaced pushes may be grouped into a single release.
 - Runs publish serially and do not assign a new version to superseded commits. Reruns cannot duplicate a release. If tag creation succeeded but publishing failed, rerun that commit's original Actions run to publish the same tag as long as the commit is still in `main` history, then retry the current `main` run. The workflow does not skip an unpublished stable tag to create a newer version. Failed validation cannot publish. A manual run from `main` requires no version input.
 

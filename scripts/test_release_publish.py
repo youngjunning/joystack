@@ -25,6 +25,8 @@ if tool == 'git':
         print(env['TAG_COMMIT'])
     elif args[:2] == ['merge-base', '--is-ancestor']:
         sys.exit(int(env['ANCESTOR_STATUS']))
+    elif args[0] == 'log':
+        print("fix(evolve): repair retries\\n\\nRelease-Note: Recover interrupted trials.")
     elif args[:2] != ['fetch', '--no-tags']:
         sys.exit(99)
 elif args[0] == 'api':
@@ -39,10 +41,15 @@ elif args[0] == 'api':
     else:
         sys.exit(99)
 elif args[:2] == ['release', 'view']:
+    if 'body' in args:
+        print(env.get('BODY',Path(env['CALLS']+'.notes').read_text()))
+        sys.exit(0)
     if args[2] == env['PREVIOUS_TAG'] and env['PREVIOUS_RELEASE_STATUS'] != '0':
         sys.exit(1)
     print(f'https://example.com/releases/{args[2]}')
-elif args[:2] != ['release', 'create']:
+elif args[:2] == ['release', 'create']:
+    Path(env['CALLS']+'.notes').write_text(args[args.index('--notes')+1])
+else:
     sys.exit(99)
 '''
 
@@ -76,7 +83,15 @@ class PublishReleaseTests(unittest.TestCase):
         self.assertLess(calls.index('gh api --method POST'), calls.index('git fetch --no-tags'))
         self.assertLess(calls.index('git rev-parse FETCH_HEAD^{commit}'), calls.index('gh release create'))
         self.assertIn('gh release create v0.1.0 --verify-tag', calls)
+        self.assertIn('## 更新摘要', calls)
+        self.assertIn('- Recover interrupted trials.', calls)
+        self.assertIn('--generate-notes', calls)
         self.assertIn('[v0.1.0](https://example.com/releases/v0.1.0) — `verified`', summary)
+
+    def test_link_only_readback_fails(self):
+        result, _, _ = self.run_publish(BODY='**Full Changelog**: link')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('missing its expected summary', result.stderr)
 
     def test_conflicting_ref_does_not_publish(self):
         result, calls, _ = self.run_publish(TAG_CREATE_STATUS='1')
@@ -133,6 +148,7 @@ class PublishReleaseTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(calls.index('gh release view v0.1.0'), calls.index('gh api --method POST'))
         self.assertIn('gh release create v0.1.1 --verify-tag', calls)
+        self.assertIn('refs/tags/v0.1.0..verified', calls)
 
     def test_older_unpublished_tag_can_recover_only_on_current_main_history(self):
         result, calls, _ = self.run_publish(ALREADY_TAGGED='true', REMOTE_MAIN='newer', RELEASE_STATUS='404')

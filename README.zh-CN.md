@@ -244,6 +244,8 @@ git pull --ff-only
 
 [`main` 的发布工作流](.github/workflows/release.yml)通过仓库校验和测试后，自动为验证过的提交创建 `vX.Y.Z` tag，并在 [GitHub Releases](https://github.com/youngjunning/joystack/releases) 发布说明。稳定版本以 tag 为准，不另存手工版本号；首版为 `v0.1.0`。
 
+面向用户的改动在提交正文中用独立的 `Release-Note: 变更对使用者的影响` 行编写摘要，可写多条。发布时自动汇总上个稳定版本以来的变更，缺少摘要的提交使用标题，并保留 GitHub 的完整变更链接。
+
 - 此后的增量以自上一个稳定 tag 以来的提交为准：Conventional Commit 标题中的 `!` 或正文的 `BREAKING CHANGE:` / `BREAKING-CHANGE:` 升 major；`feat:` 或 `feat(scope):` 升 minor；其余改动升 patch，包括文档和工作流维护。多个提交取最大升级级别，短时间内的推送可合并为一次发布。
 - 发布任务串行执行，过时的提交不分配新版本。同一提交已发布时不会重复发版；若 tag 已创建但 Release 失败，重跑该提交的原 Actions 运行，补发仍属于 `main` 历史的同一 tag，再重跑最新的 `main`。前一个稳定 tag 尚未发布时，不会跳过它发下一版。验证失败不会发版；可从 `main` 手动运行，无需输入版本号。
 

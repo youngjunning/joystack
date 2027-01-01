@@ -74,7 +74,20 @@ class ReleaseVersionTests(unittest.TestCase):
         self.git("tag", "v0.9.9")
         self.commit("feat: add a feature")
         self.git("tag", "-a", "v0.10.0", "-m", "Release")
-        self.assert_plan("v0.10.0", already_tagged=True)
+        self.assert_plan("v0.10.0", "v0.9.9", already_tagged=True)
+
+    def test_notes_for_direct_push_include_only_current_range(self):
+        self.commit("fix: already released")
+        self.git("tag","v1.0.0")
+        self.commit("fix: internal title","Release-Note: Retry safely.\nRelease-Note: Keep previous results.")
+        self.commit("feat: preview changes")
+        notes = subprocess.check_output(
+            [sys.executable, SCRIPT.with_name("release_notes.py"), "v1.0.0", "HEAD"],
+            cwd=self.repo, text=True)
+        self.assertNotIn("already released", notes)
+        self.assertNotIn("internal title", notes)
+        self.assertIn("- Retry safely.\n- Keep previous results.", notes)
+        self.assertIn("### 新增功能\n\n- feat: preview changes", notes)
 
     def test_divergent_highest_stable_tag_fails_closed(self):
         self.git("tag", "v0.1.0")
