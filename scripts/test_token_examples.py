@@ -8,7 +8,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCUMENT = ROOT / 'skills/engineering/joy-token/references/optimization.md'
+DOCUMENT = ROOT / 'skills/joy-token/references/optimization.md'
 
 
 class TokenCaptureExamplesTests(unittest.TestCase):

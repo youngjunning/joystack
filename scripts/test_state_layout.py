@@ -11,7 +11,7 @@ import threading
 import unittest
 
 
-CLI = Path(__file__).resolve().parents[1] / "skills/engineering/joy-stack/scripts/ledger.py"
+CLI = Path(__file__).resolve().parents[1] / "skills/joy-stack/scripts/ledger.py"
 
 
 class StateLayoutTests(unittest.TestCase):

@@ -8,7 +8,7 @@ import unittest
 from validate import ROOT, validate_skill_bundle
 
 
-TEST = ROOT / 'skills/engineering/joy-test'
+TEST = ROOT / 'skills/joy-test'
 
 
 class JoyTestContractTests(unittest.TestCase):
@@ -16,10 +16,10 @@ class JoyTestContractTests(unittest.TestCase):
         catalog = json.loads((ROOT / 'catalog.json').read_text())
         entries = [item for item in catalog if item['name'] == 'joy-test']
         self.assertEqual(len(entries), 1)
-        self.assertEqual(entries[0]['path'], 'skills/engineering/joy-test')
+        self.assertEqual(entries[0]['path'], 'skills/joy-test')
         for path in ('README.md', 'README.zh-CN.md',
-                     'skills/engineering/joy-stack/SKILL.md',
-                     'skills/engineering/joy-stack/references/stack-contract.md'):
+                     'skills/joy-stack/SKILL.md',
+                     'skills/joy-stack/references/stack-contract.md'):
             self.assertIn('joy-test', (ROOT / path).read_text(), path)
 
     def test_complete_bundle_works_in_an_independent_mount(self):
@@ -39,7 +39,7 @@ class JoyTestContractTests(unittest.TestCase):
                        '不启动第二个 Loop', '不把测试通过提升为完整交付通过'):
             self.assertIn(phrase, text)
         for name in ('joy-build', 'joy-verify', 'joy-debug', 'joy-govern'):
-            text = (ROOT / f'skills/engineering/{name}/SKILL.md').read_text()
+            text = (ROOT / f'skills/{name}/SKILL.md').read_text()
             self.assertIn('joy-test', text, name)
 
     def test_test_first_and_quality_guards_survive_migration(self):

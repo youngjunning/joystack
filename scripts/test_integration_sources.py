@@ -4,7 +4,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STACK = ROOT / 'skills/engineering/joy-stack'
+STACK = ROOT / 'skills/joy-stack'
 REFS = STACK / 'references'
 
 

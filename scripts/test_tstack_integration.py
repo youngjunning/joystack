@@ -4,7 +4,7 @@ import json
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ROOT / 'skills' / 'engineering'
+SKILLS = ROOT / 'skills'
 
 
 def read(module, path='SKILL.md'):

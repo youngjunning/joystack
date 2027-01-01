@@ -2,109 +2,109 @@
   {
     "name": "joy-stack",
     "category": "engineering",
-    "path": "skills/engineering/joy-stack",
+    "path": "skills/joy-stack",
     "summary": "当次完成并验证已授权目标，不自行分期，按当前用例选择设计与验证路径，讨论方案时主动调研，协调混合架构评审、依赖方与兼容范围检查、工程记录、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
   },
   {
     "name": "joy-token",
     "category": "engineering",
-    "path": "skills/engineering/joy-token",
+    "path": "skills/joy-token",
     "summary": "全程 Token 节约；定向取证、裁剪工具输出并减少重复调用和返工，按可比宿主用量验证节省效果"
   },
   {
     "name": "joy-understand",
     "category": "engineering",
-    "path": "skills/engineering/joy-understand",
+    "path": "skills/joy-understand",
     "summary": "还原当前事实和影响，用一手资料核查市场、竞品和技术实现，在获准项目中保存有来源的调研报告，并在回答失配时重建共同上下文"
   },
   {
     "name": "joy-arch",
     "category": "engineering",
-    "path": "skills/engineering/joy-arch",
+    "path": "skills/joy-arch",
     "summary": "主动比较竞品与成熟实现，核验开源项目及依赖的维护、采用和质量，按业务约束组合方案，设计和评审 AI 混合架构，交接 ADR 依据、关键假设、验收和改选条件"
   },
   {
     "name": "joy-shape",
     "category": "engineering",
-    "path": "skills/engineering/joy-shape",
+    "path": "skills/joy-shape",
     "summary": "收敛开放决定、问卷、规格、纵向 tickets、区分调研与决定的决策地图、Agent 文档、领域/模块设计与原型，维护词表与 ADR，形成可实施契约"
   },
   {
     "name": "joy-build",
     "category": "engineering",
-    "path": "skills/engineering/joy-build",
+    "path": "skills/joy-build",
     "summary": "沿实施票回读父规格和验收入口，核对实质设计选择的依据，按受支持用法的真实边界实现最小可反馈切片"
   },
   {
     "name": "joy-test",
     "category": "engineering",
-    "path": "skills/engineering/joy-test",
+    "path": "skills/joy-test",
     "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照、逐题复测与质量治理"
   },
   {
     "name": "joy-evolve",
     "category": "engineering",
-    "path": "skills/engineering/joy-evolve",
+    "path": "skills/joy-evolve",
     "summary": "将核实反馈转成回归案例，诊断失败并拦截基线异常，按受审规则生成隔离候选并独立复测，保留补丁、实验记录与离线看板"
   },
   {
     "name": "joy-pg",
     "category": "engineering",
-    "path": "skills/engineering/joy-pg",
+    "path": "skills/joy-pg",
     "summary": "PostgreSQL 与 Prisma 建模、基于 Model 的数据访问与 Prisma 8 升级、软删除、新增与待执行 SQL 迁移、表列备注和环境权限验收，按平台选择 RDS/DMS 等专项指南"
   },
   {
     "name": "joy-bullmq",
     "category": "engineering",
-    "path": "skills/engineering/joy-bullmq",
+    "path": "skills/joy-bullmq",
     "summary": "按已安装版本接入和排查 BullMQ，评审重复调度、并发、重试、恢复和脱离队列的后置任务，并核对业务幂等与故障证据"
   },
   {
     "name": "joy-spotlight",
     "category": "engineering",
-    "path": "skills/engineering/joy-spotlight",
+    "path": "skills/joy-spotlight",
     "summary": "本地采集、脱敏归档和检索界面证据，保留可交叉核对的产品标题，验收录屏逐帧文字覆盖并区分私有复核与清理告警"
   },
   {
     "name": "joy-verify",
     "category": "engineering",
-    "path": "skills/engineering/joy-verify",
+    "path": "skills/joy-verify",
     "summary": "核对上线条件、公网 API 和方案选择目标，报告实现、构建、部署与真实业务的可比结果和证据缺口"
   },
   {
     "name": "joy-debug",
     "category": "engineering",
-    "path": "skills/engineering/joy-debug",
+    "path": "skills/joy-debug",
     "summary": "用真实反馈定位根因，盘点日志采集缺口和构建部署耗时，建立回归并验证原场景"
   },
   {
     "name": "joy-review",
     "category": "engineering",
-    "path": "skills/engineering/joy-review",
+    "path": "skills/joy-review",
     "summary": "以固定 diff 核对真实可达的问题与相称修法，分别检查规格和规范并保留独立评审边界"
   },
   {
     "name": "joy-loop",
     "category": "engineering",
-    "path": "skills/engineering/joy-loop",
+    "path": "skills/joy-loop",
     "summary": "对行为代码和安全敏感平台配置，区分发布逻辑变更与原样执行，以固定变更集、轮次与时间预算协调独立评审、修正及复验"
   },
   {
     "name": "joy-govern",
     "category": "engineering",
-    "path": "skills/engineering/joy-govern",
+    "path": "skills/joy-govern",
     "summary": "治理文档、测试、tracker 与 Git 卫生，验证用户文档各使用入口，体检架构摩擦与扫描覆盖"
   },
   {
     "name": "joy-git",
     "category": "engineering",
-    "path": "skills/engineering/joy-git",
+    "path": "skills/joy-git",
     "summary": "按授权小步提交、推送和解决 Git 冲突，核对目标分支进展；负责工作树盘点、新会话交接和清理；在已确定的任务工作树核验源版本后提交获准的 PR/MR"
   },
   {
     "name": "joy-continue",
     "category": "engineering",
-    "path": "skills/engineering/joy-continue",
+    "path": "skills/joy-continue",
     "summary": "跨轮或暂停后回读代码与 tracker，恢复稳定身份、frontier 与最新纠正，形成可续接交接"
   }
 ]

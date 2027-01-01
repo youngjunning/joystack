@@ -2,7 +2,7 @@ import runpy
 import unittest
 from pathlib import Path
 
-ROOT=Path(__file__).resolve().parents[1]/"skills/engineering"
+ROOT=Path(__file__).resolve().parents[1]/"skills"
 render=runpy.run_path(str(ROOT/"joy-evolve/scripts/board.py"))["render"]
 assess=runpy.run_path(str(ROOT/"joy-test/scripts/compare_candidates.py"))["assess_many"]
 

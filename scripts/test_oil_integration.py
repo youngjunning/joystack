@@ -4,9 +4,9 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = ROOT / 'skills/engineering/joy-stack/SKILL.md'
+ENTRY = ROOT / 'skills/joy-stack/SKILL.md'
 SOURCE_INDEX = ENTRY.parent / 'references/integration-sources.md'
-RECORD = ROOT / 'skills/engineering/joy-stack/references/oil-dev-integration.md'
+RECORD = ROOT / 'skills/joy-stack/references/oil-dev-integration.md'
 
 
 class OilIntegrationContractTests(unittest.TestCase):

@@ -50,7 +50,7 @@ JoyStack 首次提交 [cce7d14](https://github.com/youngjunning/joystack/commit/
 
 ## 依赖、归属与验证边界
 
-2026-11-24，测试专项已从独立的 joyally-test 迁入主栈 joy-test：TDD 红绿反馈、独立 oracle、测试层级与质量、目标环境和 Agent evals 现在由主栈模块承接，不要求另装旧测试 Skill。上述历史表保留当时核对范围；当前测试的完整来源、未复制部分和许可见 [joy-test 来源复核](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-test/references/source-review.md)。这次迁移不表示 Matt 的每项默认值已原样采用，也不证明其他评审或诊断缺口已补齐。
+2026-11-24，测试专项已从独立的 joyally-test 迁入主栈 joy-test：TDD 红绿反馈、独立 oracle、测试层级与质量、目标环境和 Agent evals 现在由主栈模块承接，不要求另装旧测试 Skill。上述历史表保留当时核对范围；当前测试的完整来源、未复制部分和许可见 [joy-test 来源复核](https://github.com/youngjunning/joystack/blob/main/skills/joy-test/references/source-review.md)。这次迁移不表示 Matt 的每项默认值已原样采用，也不证明其他评审或诊断缺口已补齐。
 
 JoyStack 不依赖安装 Matt Skills，也不把其插件、tracker、运行时、模型配置或脚本作为基础能力前提。2026-12-12 的后续收敛覆盖本机剩余十个通用工程入口和 `teach`；验证与可恢复归档后可移除这些全局安装。用户在其它宿主主动安装或使用上游 Skills，与 JoyStack 的基础能力是否依赖它们是两个问题。
 

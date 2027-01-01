@@ -29,7 +29,7 @@ class IndependentMountTests(unittest.TestCase):
 
     def test_english_readme_needs_real_module_links_and_reachable_example(self):
         document = self.root / 'README.md'
-        path = 'skills/engineering/joy-test'
+        path = 'skills/joy-test'
         module = self.root / path / 'SKILL.md'
         module.parent.mkdir(parents=True)
         module.touch()
@@ -42,7 +42,7 @@ class IndependentMountTests(unittest.TestCase):
         self.assertEqual(validator.validate_readme(document, {path}), [])
 
     def test_every_skill_retains_local_resources_without_sibling_mounts(self):
-        originals = sorted((ROOT / 'skills/engineering').glob('*/SKILL.md'))
+        originals = sorted((ROOT / 'skills').glob('*/SKILL.md'))
         self.assertTrue(originals)
         for number, original in enumerate(originals):
             with self.subTest(skill=original.parent.name):
@@ -123,7 +123,7 @@ class IndependentMountTests(unittest.TestCase):
     @unittest.skipIf(os.name == 'nt', 'POSIX symlink test')
     def test_full_validation_does_not_reread_rejected_external_document(self):
         repository = self.root / 'fake-repository'
-        module_path = 'skills/engineering/joy-test'
+        module_path = 'skills/joy-test'
         skill = repository / module_path
         skill.mkdir(parents=True)
         (repository / 'catalog.json').write_text(json.dumps([{'name': 'joy-test', 'category': 'engineering', 'path': module_path}]))

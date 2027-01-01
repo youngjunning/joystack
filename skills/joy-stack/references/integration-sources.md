@@ -37,7 +37,7 @@ HERO 是本批之后单独核对的新来源：首次基线、能力卡、模块
 | tstack | Theo Browne | [tstack 融合记录](tstack-integration.md) | joy-loop 实质改编已有 LICENSE/NOTICE；九个 Skill 的局部方法映射与契约验收另列 |
 | oil dev skills | oil-oil/oil-dev-skills 维护者 | [oil dev skills 融合记录](oil-dev-integration.md) | 六类方法已独立表述；只作来源，不安装、调用或作为可选执行/降级依赖 |
 | Plannotator | backnotprop/plannotator 维护者 | [Plannotator 审阅方法融合](plannotator-integration.md) | 异步、定点、版本化反馈进入既有模块契约；不引入上游界面或运行时 |
-| codex-token-skills | lokikill123/codex-token-skills 维护者 | [Token 来源与适配记录](https://github.com/youngjunning/joystack/blob/main/skills/engineering/joy-token/references/sources.md) | 固定快照的方法参考，独立表述为 joy-token；不引入上游运行流程，不采用其节省比例或取消验证规则 |
+| codex-token-skills | lokikill123/codex-token-skills 维护者 | [Token 来源与适配记录](https://github.com/youngjunning/joystack/blob/main/skills/joy-token/references/sources.md) | 固定快照的方法参考，独立表述为 joy-token；不引入上游运行流程，不采用其节省比例或取消验证规则 |
 | gstack | Garry Tan | [发布验收方法](gstack-integration.md) | Verify 分项核验发布基线与性能波动，仅跟踪 canary、qa-only 和 benchmark 的相关方法 |
 | HERO-Anti-OverDefense | Ruofeng Yang | [HERO 融合记录](hero-integration.md) | 范围判断补入现有 Build、Review、Verify 与任务连续性；不引入定时器或独立交接格式 |
 

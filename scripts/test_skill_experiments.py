@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT=Path(__file__).resolve().parents[1]/"skills/engineering"
+ROOT=Path(__file__).resolve().parents[1]/"skills"
 ENGINE=ROOT/"joy-test/scripts/evaluate.py"
 EXPERIMENT=ROOT/"joy-evolve/scripts/experiment.py"
 lib=runpy.run_path(str(ENGINE))

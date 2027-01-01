@@ -66,7 +66,7 @@ def validate():
         paths.add(path)
         if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', name):
             errors.append(f'invalid name: {name}')
-        if path != f"skills/{item['category']}/{name}":
+        if item.get('category') != 'engineering' or path != f"skills/{name}":
             errors.append(f'category/path mismatch: {path}')
         skill = ROOT / path / 'SKILL.md'
         if not skill.is_file():
@@ -85,7 +85,7 @@ def validate():
         if not re.search(r'^  email:\s*luozhu2021@gmail\.com\s*$', metadata_text, re.M):
             errors.append(f'missing or invalid author email: {path}')
         errors.extend(f'{path}: {problem}' for problem in validate_skill_bundle(skill.parent))
-    found = {str(path.parent.relative_to(ROOT)) for path in (ROOT / 'skills').glob('*/*/SKILL.md')}
+    found = {str(path.parent.relative_to(ROOT)) for path in (ROOT / 'skills').rglob('SKILL.md')}
     if found != paths:
         errors.append(f'catalog mismatch: {sorted(found ^ paths)}')
     for name in ('README.md', 'README.zh-CN.md'):
@@ -94,7 +94,7 @@ def validate():
         if any(part in SKIP for part in path.relative_to(ROOT).parts) or not path.is_file():
             continue
         relative = path.relative_to(ROOT)
-        boundary = ROOT / Path(*relative.parts[:3]) if len(relative.parts) >= 4 and relative.parts[0] == 'skills' else ROOT
+        boundary = ROOT / Path(*relative.parts[:2]) if len(relative.parts) >= 3 and relative.parts[0] == 'skills' else ROOT
         if not path.resolve().is_relative_to(boundary.resolve()):
             errors.append(f'outside public scan boundary: {relative}')
             continue

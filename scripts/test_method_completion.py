@@ -7,7 +7,7 @@ import unittest
 from validate import ROOT, validate_skill_bundle
 
 
-MODULES = ROOT / 'skills/engineering'
+MODULES = ROOT / 'skills'
 BRANCHES = {
     'joy-arch': ('decision-template.md', 'market-and-technical-research.md',
                  'hybrid-architecture.md'),

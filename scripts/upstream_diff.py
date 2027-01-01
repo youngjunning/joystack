@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 
-REGISTRY = Path(__file__).resolve().parents[1] / "skills/engineering/joy-stack/references/upstreams.json"
+REGISTRY = Path(__file__).resolve().parents[1] / "skills/joy-stack/references/upstreams.json"
 
 
 def full_sha(value):

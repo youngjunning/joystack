@@ -5,7 +5,7 @@ import unittest
 from validate import ROOT, validate_skill_bundle
 
 
-JOY_STACK = ROOT / 'skills/engineering/joy-stack'
+JOY_STACK = ROOT / 'skills/joy-stack'
 
 
 class TeachingWorkspaceTests(unittest.TestCase):

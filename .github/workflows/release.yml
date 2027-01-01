@@ -48,12 +48,12 @@ jobs:
           python3 scripts/smoke_installed.py "$destination"
       - name: Validate and test
         run: |
-          python3 -m unittest discover -s skills/engineering/joy-spotlight/tests
+          python3 -m unittest discover -s skills/joy-spotlight/tests
           python3 scripts/validate.py
           python3 -m unittest discover -s scripts -p 'test_*.py'
-          python3 -m unittest discover -s skills/engineering/joy-arch/tests -p 'test_*.py'
-          python3 -m unittest discover -s skills/engineering/joy-git/scripts -p 'test_*.py'
-          node --test skills/engineering/joy-git/scripts/test_worktree_delivery_links.mjs
+          python3 -m unittest discover -s skills/joy-arch/tests -p 'test_*.py'
+          python3 -m unittest discover -s skills/joy-git/scripts -p 'test_*.py'
+          node --test skills/joy-git/scripts/test_worktree_delivery_links.mjs
 
   publish:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

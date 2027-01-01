@@ -2,7 +2,7 @@
 
 日期：2026-11-23。状态：Skill 契约融合完成；验证与独立评审已通过，Git 交付分别回读。方案原文留本仓库。
 
-在[完整评估](../research/2026-11-23-tstack-assessment.md)之后选择补强已有能力，不新增总控流程。采用 tstack `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` 的语义重审、接手贡献、PR/评论、单一观察者、等待预算与 diff-growth。版本和许可见[融合记录](../../skills/engineering/joy-stack/references/tstack-integration.md)。
+在[完整评估](../research/2026-11-23-tstack-assessment.md)之后选择补强已有能力，不新增总控流程。采用 tstack `11e37a74d0a6868c121cd0910ab2b3bd9873b92a` 的语义重审、接手贡献、PR/评论、单一观察者、等待预算与 diff-growth。版本和许可见[融合记录](../../skills/joy-stack/references/tstack-integration.md)。
 
 ## 最小实施
 

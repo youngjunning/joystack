@@ -3,7 +3,7 @@ import runpy
 import unittest
 from pathlib import Path
 
-module=Path(__file__).resolve().parents[1]/"skills/engineering/joy-test/scripts/compare_candidates.py"
+module=Path(__file__).resolve().parents[1]/"skills/joy-test/scripts/compare_candidates.py"
 compare=runpy.run_path(str(module))["compare"]
 
 

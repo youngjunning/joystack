@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 
-SKILLS = Path(__file__).resolve().parents[1] / "skills" / "engineering"
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
 
 class InstalledWorktreeTests(unittest.TestCase):
