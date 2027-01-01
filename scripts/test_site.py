@@ -44,6 +44,10 @@ class Site(unittest.TestCase):
                     else:
                         self.assertTrue((out / path.lstrip("/")).is_file())
             self.assertIn("install", pages["/"].ids)
+            self.assertTrue({"lab", "payload", "execute", "start"} <= pages["/"].ids)
+            source = ROOT / "skills/joy-git/scripts/worktree_delivery_links.mjs"
+            self.assertEqual((out / source.name).read_bytes(), source.read_bytes())
+            self.assertIn(f"import('./{source.name}')", (out / "lab.js").read_text())
             command = "npx skills add youngjunning/joystack"
             self.assertIn(command, pages["/"].text)
             self.assertIn(command, (ROOT / "README.zh-CN.md").read_text())

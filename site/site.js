@@ -1,10 +1,9 @@
-const copy = document.querySelector('#install button');
-if (copy) {
+for (const copy of document.querySelectorAll('#install button, .prompt button')) {
   copy.hidden = false;
   let timer;
   copy.onclick = async () => {
-    const code = document.querySelector('#install code');
-    const notice = document.querySelector('output');
+    const code = copy.parentElement.querySelector('code, p');
+    const notice = copy.parentElement.querySelector('output');
     clearTimeout(timer);
     try {
       await navigator.clipboard.writeText(code.textContent);

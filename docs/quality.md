@@ -10,6 +10,8 @@ Run **JoyStack evolution** on main manually or every Monday at 01:23 UTC. Downlo
 
 ## Task checks
 
+For a first visit, start at the home page without installing anything. In the concurrent editing example, changing only the title should yield two empty arrays. Changing the status should send one update. Removing the link should retain the observation time. Inspect the payload in all three cases, run it again and follow the test link. A green result alone cannot establish whether a server rejects conflicting writes.
+
 The public site once truncated module descriptions in a single fixed workflow. Run `python3 -m unittest discover -s scripts -p test_site.py` to check generated destinations, the catalog and the install command. On a phone, switch to the debugging example, follow the first module and filter the list. Clear the search to recover the complete catalog. These checks do not install any skills.
 
 Start with the outcome a user could lose. For an instructional skill, give the agent a task without naming the expected module. Record the host, model, permissions, prompt, actual actions, and result. For a script, reproduce the failure with disposable inputs and check both its exit status and the state it leaves on disk.
