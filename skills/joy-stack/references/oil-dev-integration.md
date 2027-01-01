@@ -1,5 +1,11 @@
 # oil dev skills 融合记录
 
+## 2027-01-01 增量核对
+
+从 `f27d042afea561b67231034894e18c2b568d4b25` 到 `94126e28b4b1e2c8885eef6dcb8ce8100e56c957`，全仓 2 个提交。[固定比较](https://github.com/oil-oil/oil-dev-skills/compare/f27d042afea561b67231034894e18c2b568d4b25...94126e28b4b1e2c8885eef6dcb8ce8100e56c957) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+Debug 先证伪连续失败的共同前提，Test 用已有 CI 记录和对照组分析批量失败，Verify 固定量尺、交替采样并核对完成量。计划与重构分流、风险证据和治理检查沿用现有职责。跳过独立优化器、周期执行和自动改门禁，避免重复工具及扩大授权。
+
 ## 2026-12-23 增量核对
 
 从 `d911ea9ef26bf53b7c16e12786bd5704a6fa58c6` 到 `f27d042afea561b67231034894e18c2b568d4b25`。[完整比较](https://github.com/oil-oil/oil-dev-skills/compare/d911ea9ef26bf53b7c16e12786bd5704a6fa58c6...f27d042afea561b67231034894e18c2b568d4b25) [本批验证](integration-sources.md#2026-12-23-批次)

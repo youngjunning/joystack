@@ -102,6 +102,8 @@ JoyStack 是一套可组合的工程能力，而不是一篇流程说明。用�
 
 ## 可演进，而不锁定上游
 
+用户要求 JoyStack 做“上游同步”时，默认执行有机融合。未指定来源时逐项检查[融合索引](references/integration-sources.md)的全部基线。按任务缺口把适用方法写入现有职责，验证行为，记录取舍后再推进对应基线。仅询问上游动态时保持只读。
+
 核对上游方法、来源与依赖时，按需读取[融合记录索引](references/integration-sources.md)或[方法补强与入口收敛](references/matt-method-completion.md)。
 
 ## 交付

@@ -1,5 +1,11 @@
 # Matt Pocock Skills 融合记录
 
+## 2027-01-01 增量核对
+
+从 `6634aff3416b6cd9cc6ac825ab68349096ff35eb` 到 `558baad362af1352fb24c7998d758ba15ed8d581`，全仓 8 个提交。[固定比较](https://github.com/mattpocock/skills/compare/6634aff3416b6cd9cc6ac825ab68349096ff35eb...558baad362af1352fb24c7998d758ba15ed8d581) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+领域建模补充同一语境内按所属对象区分通用词，跨语境保留当地叫法。实现前的行为保护沿用 Test 的风险选测和 TDD 约定，不强制调用外部技能。问答终止规则已撤回。文档互链、报告模板的 Mermaid 设置不适用于本地实现。
+
 ## 2026-12-23 增量核对
 
 从 `8497ce434abe59d36dc159ef47d46b4f84912c4f` 到 `6634aff3416b6cd9cc6ac825ab68349096ff35eb`。[完整比较](https://github.com/mattpocock/skills/compare/8497ce434abe59d36dc159ef47d46b4f84912c4f...6634aff3416b6cd9cc6ac825ab68349096ff35eb) [本批验证](integration-sources.md#2026-12-23-批次)

@@ -1,5 +1,11 @@
 # gstack 发布验收方法
 
+## 2027-01-01 增量核对
+
+从 `1baa1ea26c48afbbd44f41b061c48cc3ffe61e69` 到 `1ec93813b05036cc3e3d9121818985d8acf0cbfd`，全仓 179 个提交。[固定比较](https://github.com/garrytan/gstack/compare/1baa1ea26c48afbbd44f41b061c48cc3ffe61e69...1ec93813b05036cc3e3d9121818985d8acf0cbfd) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+限 canary、qa-only、benchmark 及相关共享说明。Verify 吸收常用小输入、行为等价和多项优化组合实测，与 oil 的配对采样合并。canary 入口调整不改变验收需求。qa-only 已删除，保留下方历史来源和本地独立回归规则。跳过上游执行器、生成模板和无关设计工具的 NOTICE 调整。
+
 2026-12-23 首次核对 Garry Tan 的 [garrytan/gstack](https://github.com/garrytan/gstack/tree/1baa1ea26c48afbbd44f41b061c48cc3ffe61e69)，MIT。仅参考方法，独立表述在 joy-verify。基线 `1baa1ea26c48afbbd44f41b061c48cc3ffe61e69` 仅覆盖下列模板及影响这些方法的共享约定和许可。后续增量仍按此范围筛选，其他模块首次采用时单独核对完整快照。
 
 - [canary](https://github.com/garrytan/gstack/blob/1baa1ea26c48afbbd44f41b061c48cc3ffe61e69/canary/SKILL.md.tmpl) 区分发布前采样和开始留观时的快照。后者可能已包含故障。

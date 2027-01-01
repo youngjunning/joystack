@@ -256,6 +256,8 @@ When changing capabilities, update the module contracts, catalog, and both READM
 
 ## Sources and license
 
+An upstream sync integrates useful methods into existing JoyStack skills. Review all tracked sources unless a scope is given, test the behavior and record skipped changes before advancing each reviewed baseline. This includes checking for edits during diff reads and measuring combined optimizations together.
+
 Maintainers can check updates from the [last reviewed upstream commits](skills/joy-stack/references/upstreams.json) with `python3 scripts/upstream_diff.py matt`. The [review protocol](skills/joy-stack/references/integration-sources.md) explains when to advance a base commit.
 
 After the [cross-upstream review](skills/joy-stack/references/integration-sources.md), JoyStack distinguishes author notes from reviewer findings, checks fixes proposed in another PR against the target branch, and compares old and new behavior on the same input during refactors.

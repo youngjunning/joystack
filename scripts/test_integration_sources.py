@@ -9,6 +9,22 @@ REFS = STACK / 'references'
 
 
 class IntegrationSourceRecordsTests(unittest.TestCase):
+    def test_sync_routes_to_local_methods_and_preserves_read_only_queries(self):
+        for path in (STACK / 'SKILL.md', REFS / 'stack-contract.md',
+                     REFS / 'integration-sources.md'):
+            for term in ('上游同步', '有机融合', '只读', '基线'):
+                self.assertIn(term, path.read_text(), path)
+        for path, terms in {
+            'joy-shape/references/domain-modeling.md': ('订单状态', '支付状态', '简称'),
+            'joy-debug/SKILL.md': ('共同依赖的前提', '未命中'),
+            'joy-test/SKILL.md': ('执行节点', '未受影响的对照'),
+            'joy-review/SKILL.md': ('读取前后', '重新获取', '本地讨论'),
+            'joy-verify/SKILL.md': ('交替运行', '完成量', '组合版本'),
+        }.items():
+            content = (STACK.parent / path).read_text()
+            for term in terms:
+                self.assertIn(term, content, path)
+
     def test_every_source_has_its_own_linked_record(self):
         index = (REFS / 'integration-sources.md').read_text()
         for file in ('matt-pocock-integration.md', 'pstack-integration.md',

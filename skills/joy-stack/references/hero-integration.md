@@ -1,5 +1,11 @@
 # HERO 范围判断融合记录
 
+## 2027-01-01 增量核对
+
+从 `f15d9e074e59fe764fec6489c9aa1d6574831a75` 到 `ad3291527c17aa6903f3b650ab4702569159b427`，全仓 2 个提交。[固定比较](https://github.com/wanshuiyin/HERO-Anti-OverDefense/compare/f15d9e074e59fe764fec6489c9aa1d6574831a75...ad3291527c17aa6903f3b650ab4702569159b427) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+最终差异只有社区二维码图片。与范围判断无关，不引入宣传资产。
+
 2026-12-12 核对 [wanshuiyin/HERO-Anti-OverDefense](https://github.com/wanshuiyin/HERO-Anti-OverDefense/tree/f15d9e074e59fe764fec6489c9aa1d6574831a75)，固定上游 `f15d9e074e59fe764fec6489c9aa1d6574831a75` 作为首次完整核对基线。核对范围包括 `RULES.md`、案例目录、Goal Pulse 与 Session Handoff 两个 Skill、对应测试、README、许可及宿主说明；本次无旧基线，上述 SHA 是首次甄选版本。原作者 Ruofeng Yang，上游 MIT 许可。JoyStack 仅采用方法并独立表述，不复制上游文本、脚本或资产。
 
 ## 能力卡与归属

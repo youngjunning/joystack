@@ -194,6 +194,8 @@ Git 拥有 `references/pr-delivery.md` 与 `references/pr-observation.md` 的 PR
 
 ## 融合后续套件
 
+“上游同步”默认按有机融合处理。Stack 核对来源，Govern 甄选方法，由职责模块吸收并验证，未完成核对的来源保留原基线。只读查询不改变仓库。
+
 现有来源逐项见[融合记录索引](integration-sources.md)：Matt Pocock Skills、pstack、tstack 与 oil dev skills 分别保存原作者、固定核对版本、当前方法覆盖和未引入边界，不混用来源或把后来核对的版本写成最初采用版本。
 
 引入任何新能力前，先为它建立一张能力卡：触发场景、负责的输出、依赖事实、验证方式、权限边界与来源/许可。再映射到上表的一个或多个能力：

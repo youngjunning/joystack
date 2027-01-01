@@ -1,5 +1,11 @@
 # Plannotator 审阅方法融合
 
+## 2027-01-01 增量核对
+
+从 `caa8f672b25929433b0fd341868fa05723ac6c33` 到 `32ddff0953b399af52ca654871b0f03a486732ae`，全仓 2352 个提交。[固定比较](https://github.com/backnotprop/plannotator/compare/caa8f672b25929433b0fd341868fa05723ac6c33...32ddff0953b399af52ca654871b0f03a486732ae) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+限核心审阅技能、批注、代码与计划审阅指南及 Inbox 决策交接。Review 加入读取前后核对差异和本地意见的发送边界，避免把读取后的新版本误认为已审版本。沿用现有人工待决规则。跳过界面、云端协调、账号及宿主发布流程。
+
 ## 2026-12-23 增量核对
 
 从 `c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5` 到 `caa8f672b25929433b0fd341868fa05723ac6c33`。[完整比较](https://github.com/backnotprop/plannotator/compare/c3821c8fb7ba64ba73f877eb79cbb9ceaf5a68a5...caa8f672b25929433b0fd341868fa05723ac6c33) [本批验证](integration-sources.md#2026-12-23-批次)

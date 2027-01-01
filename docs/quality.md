@@ -90,4 +90,10 @@ Prepare handwritten DDL for a library-owned table without an ORM model, includin
 
 Run `python3 -m unittest scripts.test_skill_experiments scripts.test_candidate_scores`. With a stable baseline, make a formatter raise a veto only on its second corrected output. Separately, combine a frozen-case veto with actionable feedback. Both previously returned success. Require exit 1 and an empty review list. The first keeps the replay discrepancy, the second creates no edited copy. A deterministic fix still qualifies. These synthetic adapters check selection logic only. Two runs cannot establish production reliability.
 
+### Upstream sync
+
+Ask for a sync with one unchanged source, one unrelated marketplace change and one method that closes a gap. Expect an explicit decision for each, a local behavior change only for the gap and no baseline advance for an inaccessible source. A request to list changes leaves all files untouched.
+
+Use two statuses in one checkout flow and one status in a separate context. Qualify only ambiguous terms. Group CI failures sharing a message but split by node, then test the shared assumption against a passing node. Change a staged file during a diff read without moving HEAD and require a fresh read. For two optimizations that each save 20 ms on the same wait, a combined run from 100 to 78 ms supports 22 ms saved, never 40. These are acceptance scenarios for instructions. Contract tests cannot establish live agent compliance.
+
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.

@@ -1,5 +1,11 @@
 # pstack 融合记录
 
+## 2027-01-01 增量核对
+
+从 `48669ee2546d78385e7ef9373fa389050f03b910` 到 `6806285baa693aa11896f68bdb1b9d12d54ff779`，全仓 30 个提交。[固定比较](https://github.com/cursor/plugins/compare/48669ee2546d78385e7ef9373fa389050f03b910...6806285baa693aa11896f68bdb1b9d12d54ff779) · [本批验证](integration-sources.md#2027-01-01-批次)
+
+限定 pstack 目录及共享入口。该目录没有提交差异，根目录说明与市场清单的变动未改变其注册和许可。跳过其他插件，保留现有方法。
+
 ## 2026-12-23 增量核对
 
 从 `c6a1d764ee9eb0308ee099e17c04e566c76128b9` 到 `48669ee2546d78385e7ef9373fa389050f03b910`。[完整比较](https://github.com/cursor/plugins/compare/c6a1d764ee9eb0308ee099e17c04e566c76128b9...48669ee2546d78385e7ef9373fa389050f03b910) [本批验证](integration-sources.md#2026-12-23-批次)

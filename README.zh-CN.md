@@ -264,6 +264,8 @@ python3 -m unittest discover -s skills/joy-git/scripts -p 'test_*.py'
 
 ## 来源与许可
 
+JoyStack 的“上游同步”默认指有机融合。未指定范围时核对全部登记来源，按职责吸收适用方法，验证后记录取舍并推进已核完的基线。例如评审时检查读取差异期间的改动，多项优化合并后重新实测收益。
+
 维护者可运行 `python3 scripts/upstream_diff.py matt`，从[已核对的上游提交](skills/joy-stack/references/upstreams.json)比较增量。推进基线的条件见[核对协议](skills/joy-stack/references/integration-sources.md)。
 
 本轮[上游核对](skills/joy-stack/references/integration-sources.md)补充了三个常见场景：审阅时区分作者说明与评审意见，续接时核对替代 PR 是否已在目标分支生效，重构时用相同输入比较改动前后的行为。

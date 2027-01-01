@@ -3,7 +3,7 @@
     "name": "joy-stack",
     "category": "engineering",
     "path": "skills/joy-stack",
-    "summary": "当次完成并验证已授权目标，不自行分期，主动落实范围内的改进，交用户审阅效果和决定关键取舍，按当前用例选择设计与验证路径，讨论方案时主动调研，协调混合架构评审、依赖方与兼容范围检查、工程记录、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录"
+    "summary": "当次完成并验证已授权目标，不自行分期，主动落实范围内的改进，交用户审阅效果和决定关键取舍，按当前用例选择设计与验证路径，讨论方案时主动调研，协调混合架构评审、依赖方与兼容范围检查、工程记录、项目文档同步和跨项目交付，汇报分项目工作树与交付事实；提供独立任务看板及应用变更快照，统一管理 SQLite 工程与截图台账，兼容既有本地模型记录，按基线有机融合上游方法"
   },
   {
     "name": "joy-token",
@@ -27,7 +27,7 @@
     "name": "joy-shape",
     "category": "engineering",
     "path": "skills/joy-shape",
-    "summary": "筛选需要用户决定的实质取舍，收敛开放决定、问卷、规格、纵向 tickets、区分调研与决定的决策地图、Agent 文档、领域/模块设计与原型，维护词表与 ADR，形成可实施契约"
+    "summary": "筛选需要用户决定的实质取舍，收敛开放决定、问卷、规格、纵向 tickets、区分调研与决定的决策地图、Agent 文档、领域/模块设计与原型，维护词表与 ADR，形成可实施契约，区分同一语境内的歧义术语"
   },
   {
     "name": "joy-build",
@@ -39,7 +39,7 @@
     "name": "joy-test",
     "category": "engineering",
     "path": "skills/joy-test",
-    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照、逐题复测与质量治理"
+    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照、逐题复测与质量治理，按执行条件归类批量失败"
   },
   {
     "name": "joy-evolve",
@@ -69,19 +69,19 @@
     "name": "joy-verify",
     "category": "engineering",
     "path": "skills/joy-verify",
-    "summary": "核对上线条件、公网 API 和方案选择目标，复查可落实的改进并复验，报告实现、构建、部署与真实业务的可比结果和证据缺口"
+    "summary": "核对上线条件、公网 API 和方案选择目标，复查可落实的改进并复验，报告实现、构建、部署与真实业务的可比结果和证据缺口，实测组合优化收益"
   },
   {
     "name": "joy-debug",
     "category": "engineering",
     "path": "skills/joy-debug",
-    "summary": "用真实反馈定位根因，盘点日志采集缺口和构建部署耗时，建立回归并验证原场景"
+    "summary": "用真实反馈定位根因，盘点日志采集缺口和构建部署耗时，建立回归并验证原场景，证伪反复试修的共同前提"
   },
   {
     "name": "joy-review",
     "category": "engineering",
     "path": "skills/joy-review",
-    "summary": "以固定 diff 核对真实可达的问题与相称修法，分别检查规格和规范并保留独立评审边界"
+    "summary": "以固定 diff 核对真实可达的问题与相称修法，分别检查规格和规范并保留独立评审边界，核对差异读取期间的版本变化"
   },
   {
     "name": "joy-loop",
