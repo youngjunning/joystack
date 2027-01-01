@@ -14,6 +14,8 @@ For skill improvements, use the [paired evaluation workflow](skills/joy-test/ref
 
 For implementation requests, JoyStack completes and verifies the authorized scope in the current task. It can break work into steps without deferring deliverables. If one step is blocked, it finishes independent work and reports the specific gap. Explicit requests for analysis only or phased delivery take precedence.
 
+When you delegate improvements, you review the results and decide material trade-offs. The agent checks the evidence, implements compatible improvements together, chooses among equivalent approaches and verifies the outcome. If a choice requires your judgment or permission, it explains the recommendation and consequences while continuing independent work.
+
 **Install in your project.** From its root, run this with an authenticated GitHub CLI that supports `gh skill`.
 
 ```bash

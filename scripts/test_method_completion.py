@@ -26,6 +26,25 @@ class MethodCompletionTests(unittest.TestCase):
     def read(self, module, filename):
         return (MODULES / module / 'references' / filename).read_text()
 
+    def test_delegated_improvements_survive_handoffs(self):
+        # Guard the instructions at each entry point, including standalone installs.
+        for module, phrases in {
+            'joy-stack': ('审阅效果', '直接实施并验证', '只读', '真正需要用户决定'),
+            'joy-shape': ('方案数量', '推荐项', '实际取舍'),
+            'joy-build': ('同一验收目标', '回归验证', '无关'),
+            'joy-verify': ('可执行的建议', '改进前后', '复验'),
+        }.items():
+            entry = (MODULES / module / 'SKILL.md').read_text()
+            for phrase in phrases:
+                self.assertIn(phrase, entry, module)
+        shared = self.read('joy-stack', 'stack-contract.md')
+        for phrase in ('曾经采纳', '只读', '只暂停', '验收目标'):
+            self.assertIn(phrase, shared)
+        continuity = self.read('joy-stack', 'task-continuity.md')
+        self.assertNotIn('对不阻断主线的细节记下待办', continuity)
+        for scenario in ('自行完善', '多种等价实现', '只列建议', '删除历史数据'):
+            self.assertIn(scenario, continuity)
+
     def test_methods_are_linked_at_the_owning_entry_and_portable(self):
         for module, filenames in BRANCHES.items():
             entry = (MODULES / module / 'SKILL.md').read_text()
