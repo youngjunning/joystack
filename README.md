@@ -16,6 +16,8 @@ For implementation requests, JoyStack completes and verifies the authorized scop
 
 When you delegate improvements, you review the results and decide material trade-offs. The agent checks the evidence, implements compatible improvements together, chooses among equivalent approaches and verifies the outcome. If a choice requires your judgment or permission, it explains the recommendation and consequences while continuing independent work.
 
+“What else could improve?” continues work covered by an active delegation. Asked on its own, it calls for advice. A pause or narrower scope stays in effect. If you reserved a decision for yourself, the agent asks only when the current outcome depends on it. See the [follow-up trials](docs/quality.md#follow-up-trials).
+
 **Install in your project.** From its root, run this with an authenticated GitHub CLI that supports `gh skill`.
 
 ```bash

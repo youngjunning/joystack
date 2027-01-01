@@ -30,6 +30,7 @@ class MethodCompletionTests(unittest.TestCase):
         # Guard the instructions at each entry point, including standalone installs.
         for module, phrases in {
             'joy-stack': ('审阅效果', '直接实施并验证', '只读', '真正需要用户决定'),
+            'joy-continue': ('逐项核对', '委托期限', '不自动恢复', '不催促决定'),
             'joy-shape': ('方案数量', '推荐项', '实际取舍'),
             'joy-build': ('同一验收目标', '回归验证', '无关'),
             'joy-verify': ('可执行的建议', '改进前后', '复验'),
@@ -44,6 +45,7 @@ class MethodCompletionTests(unittest.TestCase):
         self.assertNotIn('对不阻断主线的细节记下待办', continuity)
         for scenario in ('自行完善', '多种等价实现', '只列建议', '删除历史数据'):
             self.assertIn(scenario, continuity)
+        self.assertIn('每个独立事项分别选择处置', self.read('joy-continue', 'inherited-work.md'))
 
     def test_methods_are_linked_at_the_owning_entry_and_portable(self):
         for module, filenames in BRANCHES.items():

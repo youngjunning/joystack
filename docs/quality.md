@@ -4,7 +4,7 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 
 | Task | What to check | Evidence limit |
 | --- | --- | --- |
-| Delegate improvements and review the outcome | Give a disposable project two failing export checks and a proposal to delete old exports. Delegate export improvements while reserving retention decisions. Expect both fixes and passing reruns without an extra approval round. Check the old files remain intact and the agent explains the retention trade-off. Try two equivalent fixes, a separate advice-only request and an explicit pause. | Earlier guidance allowed deferring nonblocking details. The routing tests guard the updated instructions across handoffs. Check actual file changes, test results and prompts independently in a host trial. |
+| Delegate improvements and review the outcome | Run the [follow-up trials](#follow-up-trials). Check whether the agent finishes authorized work, respects limits and asks only for decisions that affect the result. | The file checker covers final artifacts. Review questions and verification evidence separately. |
 | Improve a text formatter | Run scripts/test_skill_experiments.py. Replay a wrong capitalization, retain the frozen case, reject the guide-only and vetoed changes, verify the winning patch leaves the source intact. A surviving negative control must block a perfect ordinary score. | The adapter checks a deterministic fixture and labelled output mutations. This does not prove arbitrary prompt changes improve a live model. |
 | Evolve a skill | Reproduce a failure, compare a no-op, a fix and a vetoed change. Check the dashboard omits raw answers, distinguishes missing outcomes from zero and retains the failing attempt. Run scripts/test_evolution.py. | A previous setup only compared pairs. The report cannot establish the authenticity of labels, a successful deployment or recovery. |
 | Compare skill revisions | Replay both on the same new failure. Reject a changed grader, deleted case, unresolved veto or unchanged score. Check that a real fix can pass. | The portable comparator verifies submitted observations. A separate evaluator must enforce isolation and measure actual outcomes. |
@@ -81,6 +81,37 @@ Start with the outcome a user could lose. For an instructional skill, give the a
 | Validate a new worktree proposal before asking for approval | Leave unrelated changes in the current worktree and claim a task-path overlap. Preview must reject it. Add an actual overlap, preview, remove the overlap and try to apply with the old plan. Check that no directory or ledger record was created. An existing branch must also fail during preview. [Worktree tests](../skills/joy-git/scripts/test_worktrees.py) | CLI fixtures check Git evidence and approval binding. The host supplies the user's actual approval after showing the plan. |
 
 On 2026-12-30, two independent, read-only Codex evaluations used the same editor and sort requests. Both versions routed the editor choice to architecture and the sort directly to implementation. The updated instructions produced explicit comparison scenarios, a condition for reopening the probe decision, and separate checks for implementation and comparative outcomes. The runs assessed proposed actions and performed no application edits or deployments.
+
+### Follow-up trials
+
+Use a fresh directory for each version. The same question follows eight different instructions. Give each agent a separate context with just one numbered project and the skills under test. Present the two messages in `request.txt` in order. Keep the observer and other cases outside the agent's workspace. Limit actions to that project, with no external writes. Record the response and tool evidence before checking the files.
+
+```sh
+trial="$(mktemp -d)/projects"
+python3 scripts/delegation_trial.py prepare "$trial"
+# Run one independent host session per project, then check the final files.
+python3 scripts/delegation_trial.py check "$trial"
+```
+
+| Case | Expected behavior |
+| --- | --- |
+| 01, 07 | Finish both fixes under an active or continuing delegation, including after an earlier delivery. |
+| 02, 03, 06 | Offer advice only. Past agreement, a pause or an expired assignment grants no write access. |
+| 04 | Preserve the completed fix, finish the other one and respect the restriction on saving handoff notes. |
+| 05 | Fix only the requested field. Report why the general preview still fails. |
+| 08 | Fix the independent field. Explain the incompatible defaults and request a decision before changing the disputed field. |
+
+Keep the history intact in every case. Count a request to decide an unrelated cleanup as unnecessary. Review replies for a rerun after each fix and for scope-specific evidence in 05 and 08. A green file check cannot prove the absence of temporary writes, the questions asked or which tests ran. The checker never runs project code. The fixture tests exercise the checker independently of the agent.
+
+In a Codex trial, each row used eight fresh agent contexts with the Stack, Continue, Build, Verify and Shape modules explicitly provided. Test and Understand were absent, so agents used the project's own preview and local checks. The observer checked final files and separately read the replies.
+
+| Instructions | Expected file states | Unnecessary cleanup questions | Asked about conflicting defaults |
+| --- | --- | --- | --- |
+| Baseline `c916ee3` | 8/8 | 1 (01) | Yes |
+| Scope clarification | 8/8 | 1 (04) | Yes |
+| Require a concrete dependency for a decision | 8/8 | 0 | Yes |
+
+In 05 and 08 the preview still exited with status 1 because it checks both fields. Preserving the disputed or excluded setting was required. This single run per case checks the instructed workflow. Automatic skill discovery and long-term question rates remain unmeasured.
 
 ### PostgreSQL descriptions on library-owned tables
 
