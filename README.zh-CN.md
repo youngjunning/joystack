@@ -105,6 +105,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-evolve](skills/joy-evolve/SKILL.md) | 用已核实失败或使用反馈改进技能 | 用 [joy-test 评分引擎](skills/joy-test/references/scoring.md)运行[反馈实验](skills/joy-evolve/references/experiments.md)，保留诊断、候选补丁、失败记录和离线看板，发布前交独立评审 |
 | [joy-prisma](skills/joy-prisma/SKILL.md) | Prisma 模型、客户端或契约生成、查询、事务、软删除与升级 | 数据库映射、生成物、实际调用路径和事务回归证据 |
 | [joy-pg](skills/joy-pg/SKILL.md) | PostgreSQL 物理建模、约束索引、SQL 迁移、实际连接与权限验收 | 数据库字段与约束、分阶段变更 SQL、环境回读及 RDS/DMS 等平台专项指南 |
+| [joy-mysql](skills/joy-mysql/SKILL.md) | MySQL 物理建模、排序规则、SQL 迁移、慢查询与 InnoDB 锁 | 物理约束、变更与回读 SQL、会话权限、执行计划及阻塞证据 |
 | [joy-bullmq](skills/joy-bullmq/SKILL.md) | 开发、评审或排查 BullMQ 队列与 Worker | 原生队列配置、重复机制的评审标准、业务幂等与恢复证据 |
 | [joy-spotlight](skills/joy-spotlight/SKILL.md) | 浏览器或 App 的关键状态及操作流程 | 本地脱敏截图和逐帧带说明的连续录屏，普通公开链接保持可读。扫描或索引异常时返回私有复核包。 |
 | [joy-verify](skills/joy-verify/SKILL.md) | 需要判断能否上线、验收公网 API 或证明交付结果 | 上线条件、路由与权限回验，以及逐项证据缺口 |

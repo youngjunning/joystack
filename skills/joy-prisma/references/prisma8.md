@@ -8,6 +8,8 @@ Prisma 8 replaces the generated PrismaClient with a contract-driven runtime and 
 
 Start from the schema the project actually builds. Keep compatibility inputs in their original syntax until a deliberate conversion. Review the emitted storage contract, including physical names and native types, before changing authoring format. For PostgreSQL field templates and DDL checks use `joy-pg` when available.
 
+For MySQL, use `joy-mysql` when available. Verify generated columns, native types and index semantics on the target engine. Check driver and contract support before reusing an example from another provider.
+
 Native contracts start with `// use prisma-8`, specify capabilities and use `@map` and `@@map` for physical identifiers. The emitted `contract.json` describes storage and execution, and `contract.d.ts` supplies types. Keep the chosen source of truth and reproduce both emitted files in CI. For existing enums, relations, database expressions, ignored fields, and extensions, consult the [version mapping](https://www.prisma.io/docs/orm/coming-from-prisma-orm-7).
 
 For a multi-provider build, pair each configuration with its schema, output directory, provider adapter and consuming import. Emit them separately in a clean build. Confirm that the second emission preserves the first output. Test a representative value through each client. A passing build with stale generated types can mask a wrong runtime import.

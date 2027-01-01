@@ -60,6 +60,12 @@
     "summary": "PostgreSQL 物理建模、字段类型、约束与索引、SQL 迁移、表列备注和环境权限验收，按平台选择 RDS/DMS 等专项指南"
   },
   {
+    "name": "joy-mysql",
+    "category": "engineering",
+    "path": "skills/joy-mysql",
+    "summary": "MySQL 物理建模、字符集与排序规则、SQL 迁移、表列备注、慢查询、InnoDB 锁等待与环境权限验收"
+  },
+  {
     "name": "joy-bullmq",
     "category": "engineering",
     "path": "skills/joy-bullmq",
