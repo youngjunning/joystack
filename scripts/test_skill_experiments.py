@@ -51,6 +51,9 @@ print(json.dumps(dict(answer=value,veto=['leak'] if 'notes=leak' in rules else [
         self.assertEqual(proc.returncode,0,proc.stderr)
         result=json.loads((out/"decision.json").read_text())
         self.assertEqual(result["review"],["fix"])
+        self.assertTrue(result["attempts"][2]["replay"]["stable"])
+        self.assertTrue((out/"fix.replay.json").is_file())
+        self.assertFalse((out/"guide.replay.json").exists())
         self.assertEqual(result["diagnoses"][0]["reason"],"value")
         self.assertTrue(result["diagnoses"][0]["hypothesis"])
         self.assertEqual(result["attempts"][2]["evidence"],["case1"])
@@ -98,6 +101,34 @@ print(json.dumps(dict(answer=value,veto=['leak'] if 'notes=leak' in rules else [
         result=json.loads((out/"decision.json").read_text())
         self.assertFalse(result["stable"])
         self.assertEqual(result["review"],[])
+        self.assertFalse((out/"fix").exists())
+
+    def test_candidate_only_flakes(self):
+        self.rules=[self.rules[1]]
+        self.adapter.write_text(self.adapter.read_text().replace("print(json", """
+marker=Path(__file__).with_suffix('.seen')
+if value=='DEMO':
+    if marker.exists():
+        rules+=' notes=leak'
+    marker.touch()
+print(json"""))
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,1,proc.stderr)
+        result=json.loads((out/"decision.json").read_text())
+        self.assertTrue(result["stable"])
+        self.assertEqual(result["review"],[])
+        replay=result["attempts"][1]["replay"]
+        self.assertEqual(replay["changed"],["case1"])
+        self.assertEqual(replay["veto"],["leak"])
+        self.assertIn("复测不一致",(out/"board.html").read_text())
+
+    def test_mixed_baseline_veto(self):
+        self.adapter.write_text(self.adapter.read_text().replace("'notes=leak' in rules",
+                                "s=='12' and 'format=lower' in rules"))
+        proc,out=self.experiment()
+        self.assertEqual(proc.returncode,1,proc.stderr)
+        result=json.loads((out/"decision.json").read_text())
+        self.assertEqual(result["blockers"],{"number":"veto"})
         self.assertFalse((out/"fix").exists())
 
     def test_patch_replays(self):

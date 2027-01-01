@@ -10,7 +10,7 @@ JoyStack 是一套供 coding agent 使用的工程与长期学习 Skills。描�
 
 ## 开始使用
 
-改进技能时，按[候选版本对照](skills/engineering/joy-test/references/ai-agent-evals.md#候选版本对照)复跑相同任务，检查退步、真实修复和独立安全否决。
+改进技能时，按[候选版本对照](skills/engineering/joy-test/references/ai-agent-evals.md#候选版本对照)复跑相同任务，检查退步、真实修复和独立安全否决。反馈实验遇到基线执行异常或安全否决时停止改写，初筛合格的候选须复测一致才能送审。
 
 要求实现时，JoyStack 默认在本次任务中做完并验证已授权的工作。复杂任务可以拆步骤执行，不自行分期。若某一步确实受阻，先完成其他工作，再说明缺口。明确要求只分析或分期交付时，以你的要求为准。
 

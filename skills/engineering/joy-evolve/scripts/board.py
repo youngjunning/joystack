@@ -61,14 +61,20 @@ def render(reports,experiment=None,usage=None):
         history.append(line(f"{i:02} · {rev} / {scope}",f"{n}/{d} · {gate}"))
     def measures(source,keys):
         return [line(METRICS[k],metric(source,k)) for k in METRICS if k in keys]
-    trials=[]
     experiment=experiment or {}
+    trials=[]
+    if experiment.get("stable") is False:
+        trials.append(line("基线","对照不一致"))
+    if experiment.get("blockers"):
+        trials.append(line("基线",f"{len(experiment['blockers'])} 题存在执行异常或安全否决"))
     attempts=experiment.get("attempts",[])
     if "attempts" not in experiment and {"eligible","failed"}<=experiment.keys():
         attempts=[experiment]
     for i,t in enumerate(attempts,1):
         name=label(t.get("name"),r"[a-zA-Z0-9_-]{1,64}")
         result="可送审" if t.get("eligible") is True and not t.get("veto") and not t["failed"] else "未入选"
+        if t.get("replay",{}).get("stable") is False:
+            result="复测不一致 · 未入选"
         trials.append(line(f"#{i} · {name}",f"{len(t['failed'])} 题失败 · {result}"))
     field=[]
     if usage:

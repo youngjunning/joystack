@@ -10,7 +10,7 @@ It runs with the host's existing model, tools, and permissions. It does not prov
 
 ## Get started
 
-For skill improvements, use the [paired evaluation workflow](skills/engineering/joy-test/references/ai-agent-evals.md#候选版本对照) to check regressions and independent safety vetoes before promoting a candidate.
+For skill improvements, use the [paired evaluation workflow](skills/engineering/joy-test/references/ai-agent-evals.md#候选版本对照) to check regressions and independent safety vetoes before promoting a candidate. Feedback experiments stop on baseline errors or vetoes and repeat each qualifying candidate before review.
 
 For implementation requests, JoyStack completes and verifies the authorized scope in the current task. It can break work into steps without deferring deliverables. If one step is blocked, it finishes independent work and reports the specific gap. Explicit requests for analysis only or phased delivery take precedence.
 

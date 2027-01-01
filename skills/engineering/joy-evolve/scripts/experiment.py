@@ -55,7 +55,8 @@ def experiment(a):
         raise ValueError("keep adapters, labels, policy, engine and outputs separate from the skill")
     lib=runpy.run_path(str(engine))
     comparator=engine.with_name("compare_candidates.py")
-    assess=runpy.run_path(str(comparator))["assess_many"]
+    comparison=runpy.run_path(str(comparator))
+    check_replay=comparison["check_replay"]
     read=lambda p:lib["parse"](p.read_bytes())
     tasks=read(a.suite)
     feedback=read(a.feedback)
@@ -81,9 +82,9 @@ def experiment(a):
     a.out.mkdir(mode=0o700)
     baseline=a.out/"baseline"
     lib["copy_skill"](source,baseline)
-    def run(root):
+    def run(root,suffix=""):
         result=lib["evaluate"](root,a.adapter,tasks,a.seed,a.timeout)
-        save(a.out/(root.name+".json"),result)
+        save(a.out/(root.name+suffix+".json"),result)
         return result
     original=run(baseline)
     initial=[(v["category"],v["reason"]) for v in original["results"].values()
@@ -94,12 +95,15 @@ def experiment(a):
     control=a.out/"control"
     lib["copy_skill"](baseline,control)
     repeat=run(control)
-    stable=all(original[k]==repeat[k] for k in ("tree","grader","seed","runner","results","mutations","veto"))
+    control_check=check_replay(original,repeat)
+    stable=control_check["stable"]
+    blockers={uid:row["reason"] for uid,row in original["results"].items()
+              if row["reason"] not in ("pass","value","type")}
     observed={k for k,r in initial if r in ("type","value")}
     reports=[repeat]
     variants=["control"]
     for rule in rules:
-        if not stable or rule["category"] not in observed:
+        if not stable or blockers or rule["category"] not in observed:
             continue
         trial=a.out/rule["name"]
         lib["copy_skill"](baseline,trial)
@@ -107,7 +111,7 @@ def experiment(a):
         (a.out/(trial.name+".patch")).write_bytes(patch.encode("utf8"))
         reports.append(run(trial))
         variants.append(trial.name)
-    results=assess(original,reports)
+    results=comparison["assess_many"](original,reports)
     for name,item,report in zip(variants,results["attempts"],reports):
         item.update(name=name,tree=report["tree"])
         category=next((r["category"] for r in rules if r["name"]==name),None)
@@ -115,8 +119,13 @@ def experiment(a):
                           and original["results"][uid]["category"]==category]
         item["eligible"]=bool(stable and name!="control" and item["eligible"] and item["evidence"]
                               and report["tree"]!=original["tree"])
+        if item["eligible"]:
+            replay=check_replay(report,run(a.out/name,".replay"))
+            item["replay"]=replay
+            item["eligible"]=replay["stable"] and replay["gate"]
     review=[t["name"] for t in results["attempts"] if t["eligible"]]
-    decision=dict(stable=stable,baseline=original["tree"],seed=a.seed,diagnoses=diagnoses,
+    decision=dict(stable=stable,control=control_check,blockers=blockers,
+                  baseline=original["tree"],seed=a.seed,diagnoses=diagnoses,
                   attempts=results["attempts"],review=review,stage="review" if review else "blocked",
                   feedback_counts=dict(Counter(row["category"] for row in feedback)))
     save(a.out/"decision.json",decision)

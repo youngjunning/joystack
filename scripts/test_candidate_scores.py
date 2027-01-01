@@ -8,6 +8,18 @@ compare=runpy.run_path(str(module))["compare"]
 
 
 class Comparison(unittest.TestCase):
+    def test_replay_requires_matching_outputs_even_when_both_pass(self):
+        replay=runpy.run_path(str(module))["check_replay"]
+        row=dict(fingerprint="numeric",passed=True,reason="pass",veto=[],observed="first")
+        first=dict(mode="adapter",tree="tree",runner="local",grader="a",gate=True,veto=[],
+                   results={"task":row},mutations={},metrics={"mean_seconds":1})
+        self.assertTrue(replay(first,dict(first,metrics={}))["stable"])
+        second=dict(first,results={"task":dict(row,observed="other")})
+        self.assertEqual(replay(first,second)["changed"],["task"])
+        self.assertFalse(replay(first,second)["stable"])
+        with self.assertRaises(ValueError):
+            replay(first,dict(first,tree="different"))
+
     def test_controls(self):
         a=dict(mode="script", runner="cpu", grader="a", gate=False, veto=[],
                results={"task":{"fingerprint":"fixture","passed":False}})

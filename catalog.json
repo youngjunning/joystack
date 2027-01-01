@@ -39,13 +39,13 @@
     "name": "joy-test",
     "category": "engineering",
     "path": "skills/engineering/joy-test",
-    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照与质量治理"
+    "summary": "默认按改动和风险执行最小充分测试，承接 TDD、Web/API 目标环境、AI/Agent 评测、通用适配器评分、输出变异、候选版本对照、逐题复测与质量治理"
   },
   {
     "name": "joy-evolve",
     "category": "engineering",
     "path": "skills/engineering/joy-evolve",
-    "summary": "将核实反馈转成回归案例，诊断失败，按受审规则生成隔离候选并独立对照，保留补丁、实验记录与离线看板"
+    "summary": "将核实反馈转成回归案例，诊断失败并拦截基线异常，按受审规则生成隔离候选并独立复测，保留补丁、实验记录与离线看板"
   },
   {
     "name": "joy-pg",

@@ -45,6 +45,20 @@ def compare(old,new):
     return dict(eligible=eligible,fixed=fixed,regressed=regressed,failed=failed,veto=new["veto"])
 
 
+def check_replay(first,repeat):
+    """Check paired adapter runs, excluding timing and cost telemetry."""
+    compare(first,repeat)
+    if first["mode"]!="adapter" or not first.get("tree") or first["tree"]!=repeat.get("tree"):
+        raise ValueError("Replay requires the same adapter-mode skill tree")
+    for report in (first,repeat):
+        if any("observed" not in row or "reason" not in row or "veto" not in row
+               for row in report["results"].values()):
+            raise ValueError("Incomplete replay observations")
+    changed=sorted(uid for uid,row in first["results"].items() if row!=repeat["results"][uid])
+    stable=not changed and all(first[k]==repeat[k] for k in ("gate","veto","mutations"))
+    return dict(stable=stable,changed=changed,veto=repeat["veto"],gate=repeat["gate"])
+
+
 def assess_many(baseline,candidates):
     if not candidates:
         raise ValueError("No candidates")
