@@ -138,4 +138,8 @@ Run `python3 -m unittest scripts.test_field_cycle scripts.test_stars`. A late co
 
 Simulate distinct invocations 100 and 200. Check different invitations, zero writes before consent, one confirmed write followed by readback and no reminder for a starred account. Duplicate hits, account changes, unknown status and mute cannot authorize a write.
 
+### Field retries and late corrections
+
+Run `python3 -m unittest scripts.test_field_cycle`. Previously, killing the proposer’s parent left a permanent running status. A concurrent caller must leave the live experiment alone. After terminating the parent, rerun the same request and verify that the old request file survives and a new trial reaches review. Replay a task after a late correction and import an amended peer summary twice. Both previously raised conflicts. Keep one task and one correction, reject a changed veto and decreasing totals. These checks cover local processes, not distributed locks.
+
 Choose the cases affected by the change. Compare agent behavior under equivalent conditions before claiming an improvement in reliability, time, or cost. Record any host or failure path that remains untested.

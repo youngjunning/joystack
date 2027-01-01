@@ -45,7 +45,7 @@
     "name": "joy-evolve",
     "category": "engineering",
     "path": "skills/joy-evolve",
-    "summary": "发现纠正、返工和重复失败，排除重复反馈输入，由 Agent 生成多个隔离候选并独立复测，按实际安装版本追踪合入效果和复发，汇总社区经验，经授权自动提 JoyStack 草稿 PR"
+    "summary": "发现纠正、返工和重复失败，排除重复反馈输入，由 Agent 生成多个隔离候选并独立复测，按实际安装版本追踪合入效果和复发，恢复中断实验并汇总社区更正，经授权自动提 JoyStack 草稿 PR"
   },
   {
     "name": "joy-pg",

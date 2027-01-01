@@ -1,7 +1,8 @@
 """Observe one authorized skill outcome, propose bounded strategies and track their deployment."""
 import argparse
 from http.client import HTTPConnection
-from contextlib import closing
+from contextlib import closing, contextmanager
+import errno
 import json
 import os
 from pathlib import Path
@@ -79,6 +80,26 @@ def history(db, key, state):
     return attempts
 
 
+@contextmanager
+def claim(path):
+    """The OS releases the lock on process exit, even when cleanup never runs."""
+    with path.open("a+b") as handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EAGAIN, errno.EACCES):
+                raise
+            yield False
+        else:
+            yield True
+
+
 def learn(db, key, cfg, engine, usage, state, reply):
     if usage["veto"]:
         return {"stage":"safety_hold"}
@@ -97,15 +118,34 @@ def learn(db, key, cfg, engine, usage, state, reply):
     signature = digest(json.dumps([inputs,cfg["goal"],cfg.get("seed",0),count.bit_length(),
                                   usage["signals"],cfg.get("revision","")]))
     identity = (*key,signature)
+    lock = state / (digest(json.dumps(identity))+".lock")
+    with claim(lock) as acquired:
+        if not acquired:
+            row = db.execute("SELECT folder FROM runs WHERE scope=? AND tree=? AND version=? AND signature=?",
+                             identity).fetchone()
+            return dict(stage="running", folder=str(state/row["folder"]) if row else None, reused=True)
+        return run_trial(db,key,cfg,engine,usage,state,reply,identity,inputs)
+
+
+def run_trial(db,key,cfg,engine,usage,state,reply,identity,inputs):
+    parse = engine["parse"]
+    category = cfg["category"]
     root = state / uuid.uuid4().hex
     with db:
         db.execute("BEGIN IMMEDIATE")
         prior = db.execute("SELECT folder,stage FROM runs WHERE scope=? AND tree=? AND version=? AND signature=?",
                            identity).fetchone()
-        if prior:
+        if prior and prior["stage"] == "running":
+            # The matching lock is ours, so the original process exited. Preserve its files.
+            db.execute("UPDATE runs SET folder=? WHERE folder=?", (root.name,prior["folder"]))
+            prior = None
+        elif prior:
             root = state / prior["folder"]
             if prior["stage"] != "awaiting_agent" or not (reply or cfg.get("proposer") or cfg.get("model")):
-                return dict(stage=prior["stage"], folder=str(root), reused=True)
+                cached = dict(stage=prior["stage"], folder=str(root), reused=True)
+                if prior["stage"]=="review":
+                    cached["review"]=parse((root/"trial/decision.json").read_bytes())["review"]
+                return cached
             db.execute("UPDATE runs SET stage='running' WHERE folder=?", (root.name,))
         else:
             db.execute("INSERT INTO runs VALUES (?,?,?,?,?,?)", (*identity,root.name,"running"))

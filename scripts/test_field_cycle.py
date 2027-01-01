@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import unittest
 
@@ -73,6 +74,9 @@ print(json.dumps(dict(answer=getattr(s,method)(),veto=[])))
         self.cli("--reply","bad.json","learn",bad=True)
         trial=self.cli("--reply","ideas.json","learn")
         self.assertEqual(trial["review"],["idea1"])
+        cached=self.cli("learn")
+        self.assertTrue(cached["reused"])
+        self.assertEqual(cached["review"],trial["review"])
         self.assertTrue((run/"trial/idea1.replay.json").exists())
         self.assertFalse((run/"trial/idea2.replay.json").exists())
         self.assertEqual((self.skill/"SKILL.md").read_text(),"format=lower\n")
@@ -108,6 +112,57 @@ print(json.dumps(dict(answer=getattr(s,method)(),veto=[])))
         self.assertTrue(repeat["reused"])
         self.assertEqual(repeat["usage"]["counts"]["total"],1)
         self.assertEqual(repeat["usage"]["counts"]["correction"],1)
+        replay=self.cli("observe",data=self.event(41))
+        self.assertEqual(replay["usage"]["counts"],repeat["usage"]["counts"])
+        self.cli("observe",data=self.event(41,veto=True),bad=True)
+
+    def test_late_community_correction(self):
+        self.cfg.pop("feedback")
+        for i in range(5):
+            self.cli("observe",data=self.event(i))
+        summary=self.cli("share")
+        self.cli("import-summary","peer",data=summary)
+        amended=dict(summary,issues=1)
+        self.cli("import-summary","peer",data=amended)
+        result=self.cli("import-summary","peer",data=amended)
+        self.assertEqual(result["usage"]["community"],dict(contributors=1,tasks=5,issues=1))
+        self.cli("import-summary","peer",data=summary,bad=True)
+        self.cli("import-summary","peer",data=dict(amended,total=6,issues=0),bad=True)
+
+    def test_live_run_is_exclusive_and_killed_run_recovers(self):
+        self.cfg["proposer"]="wait.py"
+        self.write("profile.json",self.cfg)
+        marker=self.root/"started"
+        (self.root/"wait.py").write_text("""from pathlib import Path
+import time
+marker=Path(__file__).with_name('started')
+marker.touch()
+for _ in range(200):
+    if not marker.exists(): break
+    time.sleep(0.05)
+""")
+        with subprocess.Popen([sys.executable,"-B",str(CLI),"--profile","profile.json",
+                               "--state","state","observe"],cwd=self.root,stdin=subprocess.PIPE,
+                              text=True) as proc:
+            try:
+                proc.stdin.write(json.dumps(self.event(1,corrected=True)))
+                proc.stdin.close()
+                for _ in range(150):
+                    if marker.exists(): break
+                    time.sleep(.05)
+                self.assertTrue(marker.exists())
+                active=self.cli("learn")
+                self.assertEqual(active["stage"],"running")
+            finally:
+                proc.kill()
+                proc.wait()
+                marker.unlink(missing_ok=True)
+        self.cfg.pop("proposer")
+        retried=self.cli("learn")
+        self.assertEqual(retried["stage"],"awaiting_agent")
+        self.assertNotEqual(retried["folder"],active["folder"])
+        self.assertTrue((Path(active["folder"])/"request.json").is_file())
+        self.assertEqual(self.cli("--reply","ideas.json","learn")["review"],["idea1"])
 
     def test_follow_merged_pr_and_recover_after_pending(self):
         self.cli("observe",data=self.event(1,corrected=True))

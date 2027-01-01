@@ -30,6 +30,8 @@ def connect(folder):
       scope TEXT, uid TEXT, tree TEXT, version TEXT, passed INTEGER,
       correction INTEGER, rework INTEGER, failures INTEGER, veto INTEGER,
       PRIMARY KEY(scope,uid));
+    CREATE TABLE IF NOT EXISTS late_corrections(
+      scope TEXT, uid TEXT, PRIMARY KEY(scope,uid));
     CREATE TABLE IF NOT EXISTS releases(
       scope TEXT, tree TEXT, version TEXT, previous TEXT, change_id TEXT,
       PRIMARY KEY(scope,tree,version));
@@ -57,7 +59,10 @@ def record(db, key, event):
     with db:
         db.execute("INSERT OR IGNORE INTO events VALUES (?,?,?,?,?,?,?,?,?)", values)
         saved = db.execute("SELECT * FROM events WHERE scope=? AND uid=?", (scope,uid)).fetchone()
-        check(tuple(saved) == values, "Conflicting event ID")
+        # Replaying the original receipt after correct() must not erase the correction.
+        if tuple(saved) != values:
+            late = db.execute("SELECT 1 FROM late_corrections WHERE scope=? AND uid=?",(scope,uid)).fetchone()
+            check(late and tuple(saved) == (*values[:5],1,*values[6:]), "Conflicting event ID")
 
 
 def ratio(n, d):
@@ -66,10 +71,14 @@ def ratio(n, d):
 
 def correct(db, key, event_id):
     """Late user correction belongs to the original task, never a second denominator."""
+    uid = digest(token(event_id))
     with db:
+        db.execute("""INSERT OR IGNORE INTO late_corrections
+                      SELECT scope,uid FROM events WHERE scope=? AND tree=? AND version=?
+                      AND uid=? AND correction=0""", (*key,uid))
         changed = db.execute("""UPDATE events SET correction=1
                                 WHERE scope=? AND tree=? AND version=? AND uid=?""",
-                             (*key,digest(token(event_id))))
+                             (*key,uid))
         check(changed.rowcount==1,"Unknown observation for this release")
 
 
@@ -144,5 +153,6 @@ def ingest(db, key, contributor, data):
         db.execute("BEGIN IMMEDIATE")
         old = db.execute("""SELECT total,issues FROM peers WHERE scope=? AND tree=? AND version=?
                             AND contributor=?""", (*key,who)).fetchone()
-        check(not old or 0 <= i-old["issues"] <= n-old["total"], "Stale or conflicting summary")
+        # Earlier tasks can acquire a late correction without a new observation.
+        check(not old or (n>=old["total"] and i>=old["issues"]), "Stale or conflicting summary")
         db.execute("INSERT OR REPLACE INTO peers VALUES (?,?,?,?,?,?)", (*key,who,n,i))
