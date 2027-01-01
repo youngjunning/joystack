@@ -2,4 +2,8 @@
 
 Run `python3 site/build.py` to generate `site/_build/`. The site is static and its module list comes from the repository catalog. Vercel runs this build and publishes the generated directory.
 
+Preview with `python3 -m http.server --directory site/_build --bind 127.0.0.1`. The home page exposes the project install command. The workflow examples link to module IDs generated from the catalog. Keep all four paths and the install anchor stable. With JavaScript disabled, all examples and module summaries remain readable.
+
+Run `python3 -m unittest discover -s scripts -p test_site.py` before delivery. Also check copying the command, switching examples, following module links, searching with and without matches, and keyboard navigation on narrow and wide screens.
+
 The custom domain is configured in Vercel. Set the DNS record to the value Vercel gives for `joystack.youngjunning.com`. Verify the domain and HTTPS before redirecting the former `/joystack` pages.
