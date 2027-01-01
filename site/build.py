@@ -46,7 +46,7 @@ def page(path, body):
 <meta name="description" content="给编程 Agent 安装 JoyStack，按任务组合开发、排障、评审和验证技能。">
 <link rel="canonical" href="https://joystack.youngjunning.com{path}">
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script src="/site.js" defer></script>
-{'<script type="module" src="/lab.js"></script>' if path == '/' else ''}</head>
+{'<script type="module" src="/hero.js"></script><script type="module" src="/lab.js"></script>' if path == '/' else ''}</head>
 <body><a class="skip" href="#main">跳到正文</a>
 <header><div class="wrap bar"><a class="brand" href="/"><img src="/mark.svg" width="33" height="33" alt="">JoyStack</a>
 <nav aria-label="站内导航">{nav}</nav><a class="repo" href="{SOURCE}"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.25.78-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.68 0-1.26.45-2.29 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.74 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg>GitHub ↗</a></div></header>
@@ -69,6 +69,7 @@ def demo():
 def home():
     scripts = f"{SOURCE}/blob/main/skills/joy-git/scripts"
     return f'''<div class="sky"><canvas aria-hidden="true"></canvas>
+<button class="motion" hidden aria-label="暂停主视觉动画"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/><path d="M3 1 15 8 3 15Z"/></svg></button>
 <section class="pitch wrap">
 <a class="eyebrow" href="/modules/"><i></i>MIT 开源 &nbsp; / &nbsp; {len(MODULES)} 个 Agent Skills <span>→</span></a>
 <h1>让 <em>Agent</em> 写完代码，<br><span>再证明它能用。</span></h1>
@@ -130,7 +131,7 @@ def build():
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(SITE.parent / "skills/joy-git/scripts/worktree_delivery_links.mjs",
                     OUT / "worktree_delivery_links.mjs")
-    for asset in ("style.css", "site.js", "mark.svg", "lab.js"):
+    for asset in ("style.css", "site.js", "mark.svg", "lab.js", "hero.js"):
         shutil.copyfile(SITE / asset, OUT / asset)
     for path, body in {"/": home(), "/workflow/": workflow, "/modules/": modules(), "/contract/": contract}.items():
         target = OUT / path.strip("/")

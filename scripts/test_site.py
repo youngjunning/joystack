@@ -44,6 +44,10 @@ class Site(unittest.TestCase):
                     else:
                         self.assertTrue((out / path.lstrip("/")).is_file())
             self.assertIn("install", pages["/"].ids)
+            self.assertIn("/hero.js", pages["/"].links)
+            self.assertIn('aria-label="暂停主视觉动画"', pages["/"].text)
+            for url in ("/workflow/", "/contract/", "/modules/"):
+                self.assertNotIn("/hero.js", pages[url].links)
             self.assertTrue({"lab", "payload", "execute", "start"} <= pages["/"].ids)
             source = ROOT / "skills/joy-git/scripts/worktree_delivery_links.mjs"
             self.assertEqual((out / source.name).read_bytes(), source.read_bytes())

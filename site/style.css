@@ -106,6 +106,9 @@ input { width:min(360px,100%); border:1px solid #63636c; border-radius:7px; padd
 @media(prefers-reduced-motion:reduce) { li a { transition:none } li a:hover { transform:none } }
 
 .sky { position:relative; isolation:isolate; overflow:hidden; padding-bottom:30px }
+.motion { position:absolute; right:max(4%,(100% - 1180px)/2); top:16px; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; background:#14141acc; color:#dadadd; border:1px solid #ffffff24 }
+.motion:hover { color:var(--orange) }
+.motion:not(.paused) path:last-child,.motion.paused path:first-child { display:none }
 .sky canvas {
   position:absolute; z-index:-1; pointer-events:none;
   inset:0; width:100%; height:800px;
@@ -195,7 +198,12 @@ button:hover { border-color:#f98b4f }
  .pitch p { font-size:15px; max-width:98%; text-wrap:pretty }
  .hint { font-size:12px }
  .hint span { margin:0 2px }
- .sky canvas { width:135%; left:-17.5%; opacity:.54; height:600px }
+ .sky canvas {
+   width:116%; left:-8%; opacity:.8; height:600px;
+   mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 34%,#0004 42%,#0004 50%,#000 61%,transparent 99%),
+     radial-gradient(ellipse 45% 48% at 50% 35%,transparent 32%,#0002 63%,#000);
+ }
+ .motion { top:7px }
  .chrome { padding:13px 16px; font-size:11px; gap:8px }
  .dots { gap:4px }
  .dots i { width:7px; height:7px }
