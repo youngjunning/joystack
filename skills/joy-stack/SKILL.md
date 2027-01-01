@@ -39,7 +39,8 @@ metadata:
 - 测试策略、TDD、用例实现与运行、测试失败或 AI/Agent evals：`joy-test`；
 - 技能反馈转回归、持续实验、跟踪发布效果与回滚依据交给 `joy-evolve`。由 `joy-test` 按独立期望评分、检验输出变异、阻止退步。按已发现的实际路径连接两个工具；
 - 已接入真实使用采集时，每次任务结束按实际参与的技能与已配置类别调用 joy-evolve 的 cycle.py observe。后续收到用户纠正时用 correct 回写原任务，返工与失败按实际次数记录。出现 awaiting_agent 时主动分析并提交多种方案给独立评测器。具体按 joy-evolve 的 references/field-cycle.md 执行。未获采集授权时只在当前任务内处理问题。
-- PostgreSQL / Prisma 建模、字段与软删除、索引、SQL 迁移及待执行项核对、数据库运行连接及权限核验：`joy-pg`；按目标平台进入专项指南。缺项时报告并限定在当前能力已验证的范围，内网平台操作继续由已授权的内部 Skill 承接；
+- Prisma 模型、客户端或契约生成、类型化读写、事务、软删除和版本升级使用 `joy-prisma`。先识别实际数据库。涉及 PostgreSQL 物理映射、锁、迁移或环境核验时同时使用 `joy-pg`，其他数据库按各自规则处理。
+- PostgreSQL 物理建模、约束索引、SQL 迁移和待执行项、连接与权限核验使用 `joy-pg`。纯 SQL 或其他 ORM 的 PostgreSQL 任务无需加载 Prisma 指南。按平台选择专项流程，缺少模块时说明未核实的范围。
 - BullMQ 队列、Worker、调度、重试、并发与积压恢复：`joy-bullmq`；负责队列接入和故障分诊，慢 SQL 和业务数据约束交给 `joy-pg`，跨系统因果定位交给 `joy-debug`；
 - 浏览器或 App 页面操作由 `joy-spotlight` 归档关键状态。缺少本地脱敏管线时报告归档缺口，禁止将原图交给 `archive.py save`。
 - 复用或维护 Joyally Skills 候选时，`joy-govern` 主动判断是否值得升格并给出归属。

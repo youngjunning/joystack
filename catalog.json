@@ -48,10 +48,16 @@
     "summary": "发现纠正、返工和重复失败，排除重复反馈输入，由 Agent 生成多个隔离候选并独立复测，按实际安装版本追踪合入效果和复发，恢复中断实验并汇总社区更正，经授权自动提 JoyStack 草稿 PR"
   },
   {
+    "name": "joy-prisma",
+    "category": "engineering",
+    "path": "skills/joy-prisma",
+    "summary": "Prisma 模型映射、客户端与契约生成、类型化读写、事务、软删除、跨数据库配置隔离与版本升级验收"
+  },
+  {
     "name": "joy-pg",
     "category": "engineering",
     "path": "skills/joy-pg",
-    "summary": "PostgreSQL 与 Prisma 建模、基于 Model 的数据访问与 Prisma 8 升级、软删除、新增与待执行 SQL 迁移、表列备注和环境权限验收，按平台选择 RDS/DMS 等专项指南"
+    "summary": "PostgreSQL 物理建模、字段类型、约束与索引、SQL 迁移、表列备注和环境权限验收，按平台选择 RDS/DMS 等专项指南"
   },
   {
     "name": "joy-bullmq",

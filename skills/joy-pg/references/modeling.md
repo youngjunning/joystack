@@ -1,4 +1,4 @@
-# PostgreSQL and Prisma field design
+# PostgreSQL field design
 
 For each table, identify who writes to it, which predicates and joins matter, and what needs to be retained or restored. Document field semantics, nullability, default generation, and the write path responsible for changes. Use PostgreSQL constraints for invariants that every writer must follow.
 
@@ -13,7 +13,7 @@ For each table, identify who writes to it, which predicates and joins matter, an
 | Query paths | What exact scope, filter, ordering, and pagination does the service need? | A few representative queries and the indexes that serve them. Check whether the primary/unique constraint already supplies an index. |
 | Lifecycle | Can a record be modified, retried, restored, or expired? | State transitions, timestamp semantics, concurrency rules, and retention. Keep inherited table mappings distinct from newly owned schema. |
 
-Design from the data first, express it in Prisma, then compare the approved DDL with the model. Where the chosen Prisma schema or tooling does not express a required database invariant, record it alongside the SQL and verify the actual database object.
+Design from the data first. Compare the approved DDL with the application mapping when one exists. Record invariants that the mapping cannot express alongside the SQL and verify the actual database object. The Prisma examples below apply only to projects using Prisma.
 
 ## Choose time types and conversion boundaries
 
@@ -90,7 +90,7 @@ Optional field when the record has a defined expiry rule and an enforcement or c
 expiresAt DateTime? @map("expires_at")
 ```
 
-See [Prisma 8 integration and soft deletion](prisma8.md) for emission, typed collection access and atomic audit-field writes. If Prisma 8 reads a Prisma 7 schema through `prisma7Schema(...)`, use the following authoring format instead; converting the runtime does not require renaming or retyping stored columns.
+See [PostgreSQL mappings](prisma8.md) for storage checks. For contract emission and atomic audit-field writes, use `joy-prisma` when available. If Prisma 8 reads a Prisma 7 schema through `prisma7Schema(...)`, use the following authoring format.
 
 #### Prisma 7 schema or Prisma 8 `prisma7Schema(...)` compatibility input
 
