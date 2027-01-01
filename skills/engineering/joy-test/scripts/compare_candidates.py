@@ -1,0 +1,55 @@
+"""Compare two independent skill evaluations. Never execute candidate-supplied commands."""
+import argparse
+import json
+from pathlib import Path
+
+
+def unique(pairs):
+    obj = {}
+    for key,value in pairs:
+        if key in obj:
+            raise ValueError("Duplicate field")
+        obj[key] = value
+    return obj
+
+
+def load(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"),object_pairs_hook=unique)
+
+
+def compare(old,new):
+    for report in (old,new):
+        if not isinstance(report.get("results"),dict) or not report["results"]:
+            raise ValueError("Missing results")
+        if not isinstance(report.get("veto"),list) or type(report.get("gate")) is not bool:
+            raise ValueError("Missing safety observations")
+        for result in report["results"].values():
+            if not result.get("fingerprint") or type(result.get("passed")) is not bool:
+                raise ValueError("Incomplete case")
+    for k in ("mode","runner","grader","seed","packages","python"):
+        if old.get(k)!=new.get(k) or (k in ("mode","runner","grader") and not old.get(k)):
+            raise ValueError("Incomparable "+k)
+    before,after = old["results"],new["results"]
+    if set(before)!=set(after):
+        raise ValueError("Replay both candidates on identical cases")
+    fixed,regressed,failed = [],[],[]
+    for key in sorted(before):
+        a,b = before[key],after[key]
+        if a["fingerprint"]!=b["fingerprint"]:
+            raise ValueError("Changed task "+key)
+        if not b["passed"]:
+            failed.append(key)
+        if a["passed"]!=b["passed"]:
+            (regressed if a["passed"] else fixed).append(key)
+    eligible = bool(fixed and not failed and not new["veto"] and new["gate"])
+    return dict(eligible=eligible,fixed=fixed,regressed=regressed,failed=failed,veto=new["veto"])
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("baseline")
+    parser.add_argument("candidate")
+    args=parser.parse_args()
+    result=compare(load(args.baseline),load(args.candidate))
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    raise SystemExit(0 if result["eligible"] else 1)
