@@ -348,6 +348,49 @@ class DecisionImpact(unittest.TestCase):
         self.assertEqual(root["proposals"], ["- Watch: `a`", "- Watch: `sub/b`"])
         self.assertEqual(other["directory"], "other/")
 
+    def test_split_timeline_links_multiple_batches_and_watch_scopes(self):
+        self.write(ADR, "Watch: `old/` inputs")
+        for key in "abcd":
+            self.write("old/" + key, "unique " + key)
+        base = self.freeze()
+        (self.repo / "alpha").mkdir()
+        (self.repo / "beta").mkdir()
+        self.git("mv", "old/a", "alpha/a")
+        self.git("mv", "old/b", "beta/b")
+        first = self.freeze()
+        self.git("mv", "alpha/a", "alpha/final-a")
+        self.git("mv", "old/c", "alpha/c")
+        head = self.freeze()
+
+        report = self.scan("--base", base, "--head", head)
+        self.assertEqual(len(report["timelines"]), 1)
+        timeline = report["timelines"][0]
+        self.assertEqual([entry["commit"] for entry in timeline["entries"]], [first, head])
+        first_entry, second_entry = timeline["entries"]
+        self.assertEqual([(item["old"], item["new"]) for item in first_entry["moved"]],
+                         [("old/a", "alpha/a"), ("old/b", "beta/b")])
+        self.assertEqual(first_entry["watch_before"], ["old/"])
+        self.assertEqual(first_entry["watch_after"], ["alpha/a", "beta/b", "old/"])
+        self.assertEqual([(item["old"], item["new"]) for item in second_entry["moved"]],
+                         [("old/a", "alpha/final-a"), ("old/c", "alpha/c")])
+        self.assertEqual(second_entry["scope_changes"]["added"], ["alpha/"])
+        self.assertEqual(timeline["final_scope"], ["alpha/", "beta/b", "old/"])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_split_timeline_keeps_unpaired_files_in_scope(self):
+        self.write(ADR, "Watch: `old/`")
+        self.write("old/a", "unique a")
+        self.write("old/b", "unique b")
+        base = self.freeze()
+        (self.repo / "new").mkdir()
+        self.git("mv", "old/a", "new/a")
+        self.git("rm", "old/b")
+        head = self.freeze()
+        timeline, = self.scan("--base", base, "--head", head)["timelines"]
+        entry, = timeline["entries"]
+        self.assertEqual(entry["unpaired"], ["old/b"])
+        self.assertEqual(entry["watch_after"], ["new/a", "old/"])
+
     def test_split_ambiguous_files_and_root_destination(self):
         self.seed_directory()
         self.write("old/duplicate", "same")

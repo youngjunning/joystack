@@ -160,6 +160,7 @@ joy-test 负责测试策略、test-first、受影响测试选测、单元/集成
 - **追踪改名失效的监测路径。** 扫描器列出原声明、Git 改名证据和建议的新路径。若新路径已有监测覆盖，会提示核对重复声明。[核对改名](skills/joy-stack/references/decision-impact.md#核对改名)
 - **核对目录整体迁移。** 扫描器汇总多条文件改名证据，推荐新的目录监测范围，并提示额外覆盖的文件数量。[核对目录迁移](skills/joy-stack/references/decision-impact.md#核对目录迁移)
 - **核对目录拆分。** 按目标目录汇总文件去向、留存文件和未配对项。专用目录可建议整组监测，共享目录只建议尚未覆盖的文件。[核对目录拆分](skills/joy-stack/references/decision-impact.md#核对目录拆分)
+- **串联拆分时间线。** 跨多批提交按第一父链串联迁移先后、文件去向和每批监测范围变化，并保留未配对证据。[回看跨提交的拆分时间线](skills/joy-stack/references/decision-impact.md#回看跨提交的拆分时间线)
 - **检查依赖方并同步项目文档。** 验证受影响的使用入口，随实现一起交付受影响的现有文档和示例。[依赖方影响检查](skills/joy-stack/references/stack-contract.md#依赖方影响检查) · [项目文档同步](skills/joy-stack/references/stack-contract.md#项目文档同步)
 - **分别报告证据。** 测试、构建、提交、推送、部署和真实业务结果分别确认，前一步成功不代表后一步已完成。
 - **在授权内交付。** 平台权限是上限，项目协议与用户当次要求决定具体动作。已授权的自动交付正常推进；安装 Skills 不授予提交、推送、合并、删除或发布权限。

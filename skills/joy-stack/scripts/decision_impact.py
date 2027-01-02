@@ -341,6 +341,104 @@ def directory_split(repo, old, base, head, cache, files, watched, changes):
                 retained=retained, unpaired=unpaired)
 
 
+def snapshot_files(repo, revision):
+    return paths(repo, "ls-tree", "-rz", "--name-only", revision)
+
+
+def scope_covers(scope, path):
+    return scope == path or (scope.endswith("/") and path.startswith(scope))
+
+
+def directory_timeline(repo, old, base, head, cache):
+    """Link a split across first-parent commits and show scope changes per batch."""
+    if not base or not head or base == head:
+        return None
+    members = sorted(paths(repo, "ls-tree", "-rz", "--name-only", base, "--", old))
+    if len(members) < 2:
+        return None
+    commits = git(repo, "rev-list", "--first-parent", "--reverse", f"{base}..{head}")
+    current = {source: source for source in members}
+    scopes = {old}
+    entries = []
+    for change in commits.decode().splitlines():
+        parents = git(repo, "rev-list", "--parents", "-n", "1", change).decode().split()
+        if len(parents) < 2:
+            continue
+        parent = parents[1]
+        pairs = cached_pairs(repo, parent, change, cache)
+        present = snapshot_files(repo, change)
+        moved, retained, unpaired, next_current = [], [], [], {}
+        for source, path in sorted(current.items()):
+            pair = pairs.get(path)
+            if pair and pair[0] in present:
+                new, similarity = pair
+                moved.append(dict(old=source, new=new, similarity=similarity))
+                next_current[source] = new
+            elif path in present:
+                retained.append(dict(old=source, path=path))
+                next_current[source] = path
+            else:
+                unpaired.append(source)
+        if not moved and not unpaired:
+            current = next_current
+            continue
+
+        grouped = {}
+        for pair in moved:
+            source, new = pair["old"], pair["new"]
+            suffix = source[len(old):] if source.startswith(old) else ""
+            if suffix and new.endswith("/" + suffix):
+                prefix = new[:-len(suffix)]
+            else:
+                prefix = new.rpartition("/")[0] + "/" if "/" in new else ""
+            directory = prefix.rstrip("/") + "/" if prefix else "./"
+            grouped.setdefault(directory, []).append(pair)
+
+        groups = []
+        scope_targets = []
+        for directory, pairs_for_directory in sorted(grouped.items()):
+            extra = (sum(path.startswith(directory) for path in present)
+                     if directory != "./" else 0) - len(pairs_for_directory)
+            proposal = ([directory] if directory != "./" and not extra
+                        and len(pairs_for_directory) >= 2
+                        else [pair["new"] for pair in pairs_for_directory])
+            scope_targets.extend(proposal)
+            groups.append(dict(directory=directory,
+                               files=pairs_for_directory,
+                               moved=len(pairs_for_directory),
+                               extra_files=extra,
+                               proposals=[f"- Watch: `{path}`" for path in proposal]))
+
+        active_paths = list(next_current.values())
+        next_scopes = {scope for scope in scopes
+                       if any(scope_covers(scope, path) for path in active_paths)
+                       or any(scope_covers(scope, source) for source in unpaired)}
+        next_scopes.update(scope_targets)
+        for path in active_paths:
+            if not any(scope_covers(scope, path) for scope in next_scopes):
+                next_scopes.add(path)
+        watch_before = sorted(scopes)
+        watch_after = sorted(next_scopes)
+        entries.append(dict(commit=change,
+                            parent=parent,
+                            subject=git(repo, "show", "-s", "--format=%s", change).decode().rstrip("\n"),
+                            moved=moved,
+                            retained=retained,
+                            unpaired=unpaired,
+                            groups=groups,
+                            watch_before=watch_before,
+                            watch_after=watch_after,
+                            scope_changes=dict(added=sorted(set(watch_after) - set(watch_before)),
+                                               removed=sorted(set(watch_before) - set(watch_after)),
+                                               retained=sorted(set(watch_before) & set(watch_after)))))
+        scopes = next_scopes
+        current = next_current
+    if not entries:
+        return None
+    return dict(old=old, start=base, end=head, total=len(members), entries=entries,
+                final_scope=sorted(scopes))
+
+
 def scan(args):
     repo = Path(os.fsdecode(git(args.repo, "rev-parse", "--show-toplevel").removesuffix(b"\n"))).resolve()
     roots = [relative(s.rstrip("/")) for s in args.adr or ["docs/adr"]]
@@ -360,7 +458,7 @@ def scan(args):
             if parent != Path("."):
                 lookup.setdefault(parent.as_posix() + "/", []).append(name)
     matches, gaps, scanned = [], [], set()
-    inventory, suggestions, replacements, splits, cache = None, [], [], [], {}
+    inventory, suggestions, replacements, splits, timelines, cache = None, [], [], [], [], {}
     for name, version, content in records(repo, roots, base, head, changes):
         scanned.add(name)
         location = dict(record=name, version=version)
@@ -426,6 +524,9 @@ def scan(args):
                             if split:
                                 splits.append(dict(location, lines=numbers, old=old,
                                                    keep_original=present, **split))
+                                timeline = directory_timeline(repo, old, base, head, cache)
+                                if timeline:
+                                    timelines.append(dict(location, lines=numbers, **timeline))
                                 targets.update(p["new"] for group in split["groups"] for p in group["files"])
                                 if not split["unpaired"]:
                                     continue
@@ -457,7 +558,8 @@ def scan(args):
                                if s["path"] not in targets)
     return dict(base=base, head=head, directories=roots, records=len(scanned),
                 counts={k: len(v) for k, v in changes.items()}, matches=matches, gaps=gaps,
-                suggestions=suggestions, replacements=replacements, splits=splits)
+                suggestions=suggestions, replacements=replacements, splits=splits,
+                timelines=timelines)
 
 
 def main():

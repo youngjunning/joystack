@@ -48,6 +48,19 @@
 3. 核对 `proposals`。非根目录至少有两个迁入文件、没有额外已跟踪普通文件且全部尚未覆盖时才建议目录。其他情况只建议尚未覆盖的具体文件，`extra_files` 提示整目录监测还会覆盖多少其他已跟踪普通文件。未来新增文件需要另行评估。
 4. `keep_original` 为真时保留旧监测。即使为假，也要先核查未配对项、实际职责和未来用途，再由维护者决定是否撤销。扫描器不写回记录。
 
+### 回看跨提交的拆分时间线
+
+当一次拆分分成多批提交时，同时传入完整起止提交：
+
+```sh
+python3 skills/joy-stack/scripts/decision_impact.py \
+  --repo "$repo" --base "$first" --head "$last"
+```
+
+如果该范围命中 `splits`，扫描器会在 `timelines` 中按第一父链返回每个实际迁移提交。每个条目包含提交和父提交、主题、逐文件 `moved` 证据、`retained` 留存项、`unpaired` 未配对项、去向 `groups`，以及 `watch_before`、`watch_after` 和 `scope_changes`。`final_scope` 是串联全部批次后的建议监测范围。
+
+时间线只串联 Git 能以 50% 相似度唯一配对的普通文件，合并提交按第一父链核对。相似度证据不能证明职责仍相同，未配对项也不能直接判定为删除。先逐批核对提交中的实际调用方，再决定是否更新 ADR 的 Watch 声明。
+
 ## 选定范围
 
 以下从已发现的 joy-stack 目录运行，`repo` 指向目标项目。脚本只需 Python 3.9+ 和 Git。
