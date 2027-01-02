@@ -20,6 +20,12 @@
 
 仓库校验通过。test_upstream_diff、test_integration_sources、test_oil_integration、test_tstack_integration、test_method_completion 和 test_joy_test 共 45 项通过，覆盖基线溯源和方法入口。正反例见仓库 docs/quality.md。未执行上游软件或真实宿主评测。
 
+## 2027-01-02 oil-ui-pro 压缩包复核
+
+对用户提供的 `oil-ui-pro` 0.39.0 压缩包完成了静态盘点，并与可得的 0.34.0 包做了路径和内容差异核对。范围覆盖入口文档、参考文档、脚本、测试和资产。包内没有许可证、NOTICE 或公开源码提交，且 README 指向购买账号登录，因此不复制包内文本、脚本和资产，不执行其安装或联网流程，也不推进 `upstreams.json` 基线。
+
+其中关于范围收敛、按请求展开比较、相同视口与状态的页面对照、独立评审和设计规范回查的方法，分别已由 `joy-shape`、`joy-build`、`joy-review` 与 `joy-verify` 覆盖。本次新增来源记录，结论为已有覆盖，不新增模块或运行依赖。详见 [oil-ui-pro 融合记录](oil-ui-pro-integration.md)。
+
 ## 2026-12-23 批次
 
 [Matt](matt-pocock-integration.md)、[pstack](pstack-integration.md)、[tstack](tstack-integration.md)、[oil](oil-dev-integration.md) 和 [Plannotator](plannotator-integration.md) 的端点均通过 Git 祖先检查。HERO 与 codex-token-skills 的远端 HEAD 等于基线。[gstack](gstack-integration.md) 首次限定到发布观测、回归与性能比较三个入口。
@@ -48,6 +54,7 @@ HERO 是本批之后单独核对的新来源：首次基线、能力卡、模块
 | pstack | Lauren Tan（poteto） | [pstack 融合记录](pstack-integration.md) | 初期工程方法参考；与 Matt/tstack 分开，最初上游 SHA 未记录 |
 | tstack | Theo Browne | [tstack 融合记录](tstack-integration.md) | joy-loop 实质改编已有 LICENSE/NOTICE；九个 Skill 的局部方法映射与契约验收另列 |
 | oil dev skills | oil-oil/oil-dev-skills 维护者 | [oil dev skills 融合记录](oil-dev-integration.md) | 六类方法已独立表述；只作来源，不安装、调用或作为可选执行/降级依赖 |
+| oil-ui-pro 0.39.0 | oil-ui-pro 压缩包（来源与许可未随包提供） | [oil-ui-pro 融合记录](oil-ui-pro-integration.md) | 公开方法与现有模块已有覆盖；不复制、不安装、不调用，不推进上游基线 |
 | Plannotator | backnotprop/plannotator 维护者 | [Plannotator 审阅方法融合](plannotator-integration.md) | 异步、定点、版本化反馈进入既有模块契约；不引入上游界面或运行时 |
 | codex-token-skills | lokikill123/codex-token-skills 维护者 | [Token 来源与适配记录](https://github.com/youngjunning/joystack/blob/main/skills/joy-token/references/sources.md) | 固定快照的方法参考，独立表述为 joy-token；不引入上游运行流程，不采用其节省比例或取消验证规则 |
 | gstack | Garry Tan | [发布验收方法](gstack-integration.md) | Verify 分项核验发布基线与性能波动，仅跟踪 canary、qa-only 和 benchmark 的相关方法 |

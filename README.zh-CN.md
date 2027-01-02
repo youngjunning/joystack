@@ -308,6 +308,7 @@ JoyStack 采用 [MIT License](LICENSE)。
 - 工程方法参考分别记录：[Matt Pocock Skills](skills/joy-stack/references/matt-pocock-integration.md)、[Lauren Tan 的 pstack](skills/joy-stack/references/pstack-integration.md)、[Theo Browne 的 tstack](skills/joy-stack/references/tstack-integration.md)。每份说明来源、核对版本、实际方法落点、未吸收部分与验证边界；最初版本未记录时如实标明，不将重新核对版本冒充历史。另见[Matt/pstack 当前能力对比](docs/research/2026-11-23-matt-pstack-current-comparison.md)，区分覆盖、缺口与尚未实施的增量建议。
 - `joy-stack` 的教学工作区改编自 Matt Pocock 的 `teach`，保留[固定来源、NOTICE 与 MIT 许可](skills/joy-stack/references/teaching/NOTICE.md)；适配只增加显式路由和 JoyStack 边界，不引入上游 runtime。
 - [oil dev skills](https://github.com/oil-oil/oil-dev-skills) 只作方法来源，不安装、调用或作为可选执行实现；能力由 JoyStack 与宿主工具提供。六类方法、固定版本与归属见[oil 融合记录](skills/joy-stack/references/oil-dev-integration.md)。完整入口见[融合记录索引](skills/joy-stack/references/integration-sources.md)。
+- 用户提供的 [oil-ui-pro 0.39.0 复核记录](skills/joy-stack/references/oil-ui-pro-integration.md)只保留有边界的来源评估。其可公开方法已由现有模块覆盖。压缩包未附许可证或公开源码基线，因此 JoyStack 不复制、不安装、不调用其包、脚本和资产，也不依赖它运行。
 - `joy-loop` 改编自 [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/11e37a74d0a6868c121cd0910ab2b3bd9873b92a) 的 `sol-loop`，保留[上游 MIT 许可](skills/joy-loop/LICENSE)；原作者与改编范围见 [NOTICE](skills/joy-loop/NOTICE.md)。
 - `joy-token` 参考 [codex-token-skills](https://github.com/lokikill123/codex-token-skills)，适用于不同模型与宿主。缓存、推理控制和计量按实际接口能力处理。固定版本、可选官方案例与测量边界见[来源记录](skills/joy-token/references/sources.md)。缓存命中、Token 总量与账单节省分别验收，不承诺未经实测的降幅。
 

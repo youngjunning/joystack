@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRY = ROOT / 'skills/joy-stack/SKILL.md'
 SOURCE_INDEX = ENTRY.parent / 'references/integration-sources.md'
 RECORD = ROOT / 'skills/joy-stack/references/oil-dev-integration.md'
+PRO_RECORD = ROOT / 'skills/joy-stack/references/oil-ui-pro-integration.md'
 
 
 class OilIntegrationContractTests(unittest.TestCase):
@@ -25,6 +26,13 @@ class OilIntegrationContractTests(unittest.TestCase):
         self.assertIn('9bcd9000cfd08ef40546420f403e04a4df1c31f2', text)
         self.assertIn('MIT', text)
         self.assertIn('保留来源、许可与方法归属', text)
+
+    def test_pro_archive_stays_bounded_to_a_source_review(self):
+        text = PRO_RECORD.read_text()
+        self.assertIn('0.39.0', text)
+        self.assertIn('没有携带许可证、NOTICE', text)
+        self.assertIn('不复制、不安装、不调用', text)
+        self.assertIn('不改变 `upstreams.json`', text)
 
 
 if __name__ == '__main__':

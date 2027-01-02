@@ -28,7 +28,8 @@ class IntegrationSourceRecordsTests(unittest.TestCase):
     def test_every_source_has_its_own_linked_record(self):
         index = (REFS / 'integration-sources.md').read_text()
         for file in ('matt-pocock-integration.md', 'pstack-integration.md',
-                     'tstack-integration.md', 'oil-dev-integration.md'):
+                     'tstack-integration.md', 'oil-dev-integration.md',
+                     'oil-ui-pro-integration.md'):
             self.assertTrue((REFS / file).is_file())
             self.assertIn(f']({file})', index)
             for readme in ('README.md', 'README.zh-CN.md'):
@@ -57,6 +58,10 @@ class IntegrationSourceRecordsTests(unittest.TestCase):
         oil = (REFS / 'oil-dev-integration.md').read_text()
         self.assertIn('不安装、不调用', oil)
         self.assertIn('不作为可选执行实现或缺失能力的降级依赖', oil)
+        oil_ui = (REFS / 'oil-ui-pro-integration.md').read_text()
+        self.assertIn('0.39.0', oil_ui)
+        self.assertIn('没有携带许可证、NOTICE', oil_ui)
+        self.assertIn('不复制、不安装、不调用', oil_ui)
 
     def test_current_comparison_is_linked_and_keeps_evidence_boundaries(self):
         relative = 'docs/research/2026-11-23-matt-pstack-current-comparison.md'
