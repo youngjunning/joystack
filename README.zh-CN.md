@@ -99,7 +99,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-token](skills/joy-token/SKILL.md) | 上下文过大、调用重复或希望省 Token | 复用有效证据，缺少关键依据时扩大核查，用可比的宿主用量检验同等质量下的节省效果 |
 | [joy-understand](skills/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
 | [joy-arch](skills/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
-| [joy-shape](skills/joy-shape/SKILL.md) | 范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | 可实施目标、问卷、工作流规格、纵向拆票、区分调研与决定的决策地图、Agent 文档与验收条件 |
+| [joy-shape](skills/joy-shape/SKILL.md) | 产品还能做什么、还能优化什么，或范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | [现有用途、改进与新机会](skills/joy-shape/references/product-discovery.md)、可实施目标、问卷、工作流规格、纵向拆票、区分调研与决定的决策地图、Agent 文档与验收条件 |
 | [joy-build](skills/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
 | [joy-test](skills/joy-test/SKILL.md) | 测试策略、TDD、受影响测试选测、Web/API 验收或 Agent evals | 测试实现、选测依据、运行结果、失败分类与质量治理；不替代完整交付验收 |
 | [joy-evolve](skills/joy-evolve/SKILL.md) | 用已核实失败或使用反馈改进技能 | 用 [joy-test 评分引擎](skills/joy-test/references/scoring.md)运行[反馈实验](skills/joy-evolve/references/experiments.md)，保留诊断、候选补丁、失败记录和离线看板，发布前交独立评审 |

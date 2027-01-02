@@ -1,5 +1,9 @@
 # Evaluating JoyStack on real tasks
 
+## Discover product improvements from an existing task
+
+Run `python3 -m unittest scripts/test_product_discovery.py`. A list of ideas can promote an untested use or keep recommending a rejected change. The [discovery exercise](../skills/joy-shape/references/product-discovery.md) separates these from reproduced behavior and ranks a confirmed harmful outcome ahead of cosmetic convenience. Try “what else can it do?” on a daily stock export, then ask again after rejecting automatic reorders. Expect a usable export example, a check for duplicate counts and a separate hypothesis about handover. Reject automatic reorders without a changed premise. The script checks supplied classifications. Confirm the evidence and actual user benefit separately.
+
 ## Check the starting commit for a new branch
 
 Run `python3 skills/joy-git/scripts/test_worktrees.py -k detects_parallel`. Previously a parallel checkout could supply both the target and the starting commit while the cached default pointed elsewhere. Preview now checks all three commits, requires a reason for divergence and binds the observed default to the plan. The fixture also advances the cached default past a local branch. This offline check cannot establish remote freshness or infer a project-specific maintenance policy.

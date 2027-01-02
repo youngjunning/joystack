@@ -1,13 +1,15 @@
 ---
 name: joy-shape
 license: MIT
-description: 将模糊目标、开放决定、规格与工作项收敛成可实施、可验收的结果；承接决策发现、工作流规格、领域/模块设计、词表与 ADR、tracker 规划、Agent 文档与原型。明确实施交 Build。 Scope plans, clarify decisions, and maintain a domain glossary and ADRs.
+description: 发现产品还能做什么、还能优化什么，辨别已有用途与新机会。将模糊目标、开放决定、规格与工作项收敛成可实施、可验收的结果；承接决策发现、工作流规格、领域/模块设计、词表与 ADR、tracker 规划、Agent 文档与原型。明确实施交 Build。 Scope plans, clarify decisions, and maintain a domain glossary and ADRs.
 metadata:
   author: 杨俊宁
   email: luozhu2021@gmail.com
 ---
 
 # JoyStack · Shape
+
+问「还能做什么」「还能优化什么」或探索下一版方向时，先走[产品机会发现](references/product-discovery.md)。从一次真实任务和下游交接发现遗漏，给出首选、反例和验证条件。多项候选可用 [opportunities.py](scripts/opportunities.py) 分开已验证用途、改进优先级、待验证假设和历史排除项。
 
 按问题只读所需分支：一句描述可能指向不同实现、多个决定需要逐轮收敛或需要异步问卷时读[决策发现](references/decision-discovery.md)；反复发生的工作需要定义触发、步骤与交接时读[重复工作流设计](references/recurring-workflows.md)；术语、状态和 glossary/ADR 的主动校准读[领域建模](references/domain-modeling.md)；接口负担、深模块、依赖和局部方案比较读[模块设计](references/module-design.md)；需要形成规格、纵向 build tickets 或 decision map 时读[tracker 规划](references/tracker-planning.md)；维护供 Agent 使用的入口、规则或 Skill 时读[Agent 文档](references/agent-documents.md)；有后果的业务、产品、技术或 AI 架构取舍交 `joy-arch` 主导，再把选定方向收敛为实施契约；需要实际按按钮或比较页面才能决定时读[原型](references/prototypes.md)。已明确的小改不展开这些参考，原产品/设计主导权不变。
 
