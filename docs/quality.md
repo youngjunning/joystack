@@ -14,6 +14,8 @@ Run [the paired cache trials](../skills/joy-test/references/decision-replay.md) 
 
 ## Find decisions affected by a change
 
+On a clean checkout, an old decision with no watches used to produce only a coverage gap. Run `python3 -m unittest scripts.test_decision_impact` to verify suggestions for exact paths, local links and unique filenames. Confirm that ambiguous names are skipped, the tree stays clean, and a confirmed directory watch suppresses covered proposals. References alone cannot establish a dependency.
+
 Run `python3 -m unittest scripts.test_decision_impact`. Rename a caller and delete its ADR in the same commit. Looking only at the current checkout misses the earlier premise. Expect the old path and line at the base revision, plus any new references at the target. Check planned paths, overlapping staged and unstaged edits, untracked inputs, ignored files and similarly named directories. [Path discovery](../skills/joy-stack/references/decision-impact.md) identifies review candidates. Confirm the assumption against the caller before judging the decision.
 
 ## Scheduled evolution

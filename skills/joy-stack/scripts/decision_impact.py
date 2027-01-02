@@ -2,9 +2,11 @@
 import argparse
 import json
 import os
+import posixpath
 from pathlib import Path
 import re
 import subprocess
+from urllib.parse import unquote
 
 
 def git(repo, *args):
@@ -102,6 +104,66 @@ def records(repo, roots, base, head, changes):
 
 WATCH = re.compile(r"^\s*(?:[-*]\s+)?Watch:\s*`([^`]+)`", re.I)
 REFERENCE = re.compile(r"`([^`]+)`|[\w./@+-]+")
+HINT = re.compile(r"\[[^\[\]]*\]\(([^()]*)\)|`([^`]+)`|[A-Za-z][\w+.-]*://\S+|[\w./@+-]+")
+
+
+def tracked_files(repo, head):
+    """Use only regular Git files from the target, never the comparison base."""
+    args = ("ls-tree", "-rz", head) if head else ("ls-files", "--stage", "-z")
+    files = set()
+    for entry in git(repo, *args).split(b"\0"):
+        if not entry:
+            continue
+        meta, raw = entry.split(b"\t", 1)
+        mode, _, stage = meta.split()
+        if mode.startswith(b"100") and (head or stage == b"0"):
+            files.add(os.fsdecode(raw))
+    if not head:
+        files -= paths(repo, "ls-files", "--deleted", "-z")
+    by_name = {}
+    for path in files:
+        by_name.setdefault(posixpath.basename(path), set()).add(path)
+    return files, by_name
+
+
+def recommend(repo, head, location, lines, inventory, watched):
+    files, by_name = inventory
+    record = location["record"]
+    found = {}
+    for number, line in enumerate(lines, 1):
+        watch = WATCH.match(line)
+        for token in HINT.finditer(line, watch.end() if watch else 0):
+            if token[1] is not None:
+                target = unquote(re.split(r"[?#]", token[1], maxsplit=1)[0])
+                if not target or target.startswith("/") or ":" in target:
+                    continue
+                path = posixpath.normpath(posixpath.join(posixpath.dirname(record), target))
+                evidence = "link"
+            else:
+                path = (token[2] or token[0]).removeprefix("./")
+                if token[2] is None:
+                    path = path.removesuffix(".")
+                    if "/" not in path and "." not in path:
+                        continue
+                evidence = "path"
+                if path not in files and token[2] and "/" not in token[2] and "." in path:
+                    options = by_name.get(path, set())
+                    if len(options) == 1:
+                        path = next(iter(options))
+                        evidence = "unique_filename"
+            if (path not in files or path == record or path in watched
+                    or any(path.startswith(w) for w in watched if w.endswith("/"))
+                    or any(c in path for c in "`\r\n")):
+                continue
+            if not head:
+                target = repo / path
+                if (target.is_symlink() or any((repo / p).is_symlink() for p in Path(path).parents)
+                        or not target.is_file()):
+                    continue
+            found.setdefault(path, set()).add((number, evidence))
+    for path, refs in sorted(found.items()):
+        yield dict(location, path=path, evidence=[dict(line=n, kind=k) for n, k in sorted(refs)],
+                   proposal=f"- Watch: `{path}`")
 
 
 def scan(args):
@@ -123,6 +185,7 @@ def scan(args):
             if parent != Path("."):
                 lookup.setdefault(parent.as_posix() + "/", []).append(name)
     matches, gaps, scanned = [], [], set()
+    inventory, suggestions = None, []
     for name, version, content in records(repo, roots, base, head, changes):
         scanned.add(name)
         location = dict(record=name, version=version)
@@ -134,14 +197,14 @@ def scan(args):
         except UnicodeDecodeError:
             gaps.append(dict(location, reason="not_utf8"))
             continue
-        declared = False
+        watched = set()
         for number, line in enumerate(lines, 1):
             watch = WATCH.match(line)
             if watch:
                 value = watch[1]
                 try:
                     relative(value.removesuffix("/"))
-                    declared = True
+                    watched.add(value.removeprefix("./"))
                 except ValueError:
                     gaps.append(dict(location, line=number, reason="invalid_watch"))
             elif re.match(r"^\s*(?:[-*]\s+)?Watch:", line, re.I):
@@ -159,10 +222,15 @@ def scan(args):
                                         kind="watch" if watch and token.start() == watch.start(1) - 1
                                         else "mention",
                                         sources=[k for k, v in changes.items() if path in v]))
-        if not declared:
+        if not watched:
             gaps.append(dict(location, reason="no_explicit_watch"))
+        if version == (head or "worktree"):
+            if inventory is None:
+                inventory = tracked_files(repo, head)
+            suggestions.extend(recommend(repo, head, location, lines, inventory, watched))
     return dict(base=base, head=head, directories=roots, records=len(scanned),
-                counts={k: len(v) for k, v in changes.items()}, matches=matches, gaps=gaps)
+                counts={k: len(v) for k, v in changes.items()}, matches=matches, gaps=gaps,
+                suggestions=suggestions)
 
 
 def main():

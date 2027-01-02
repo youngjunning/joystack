@@ -131,6 +131,58 @@ class DecisionImpact(unittest.TestCase):
         self.assertEqual([m["version"] for m in report["matches"]], ["index"])
         self.assertFalse((self.repo / ADR).exists())
 
+    def test_suggestions_on_clean_tree_and_after_confirmation(self):
+        self.write(ADR, "See `src/app.py` and src/app.py.\n"
+                        "[client](../../config/client%20a.yml#retry)\n"
+                        "Keep `app.py` and `src/other.py`\n- Watch: `src/other.py`")
+        for name in ("src/app.py", "config/client a.yml", "src/other.py"):
+            self.write(name)
+        self.freeze()
+        report = self.scan()
+        self.assertEqual(report["matches"], [])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        client, app = report["suggestions"]
+        self.assertEqual(client["proposal"], "- Watch: `config/client a.yml`")
+        self.assertEqual(client["evidence"], [{"line": 2, "kind": "link"}])
+        self.assertEqual(app["path"], "src/app.py")
+        self.assertEqual(app["evidence"], [{"line": 1, "kind": "path"},
+                                           {"line": 3, "kind": "unique_filename"}])
+        with (self.repo / ADR).open("a") as stream:
+            stream.write("\n- Watch: `src/`\n" + client["proposal"])
+        report = self.scan("--path", "src/app.py")
+        self.assertEqual(report["suggestions"], [])
+        self.assertTrue(any(m["kind"] == "watch" for m in report["matches"]))
+
+    def test_no_guesses_or_obsolete_suggestions(self):
+        self.write(ADR, "`lib.py` `deleted.py` `link.py` `local.py` `absent.py`\n"
+                        "[url](https://example.org/src/a.py) [outside](../../../src/a.py)")
+        for name in ("src/lib.py", "test/lib.py", "deleted.py", "src/a.py"):
+            self.write(name)
+        (self.repo / "link.py").symlink_to("src/a.py")
+        self.freeze()
+        (self.repo / "deleted.py").unlink()
+        self.write("local.py")
+        self.assertEqual(self.scan()["suggestions"], [])
+
+    def test_explicit_relative_path_and_watch_explanation(self):
+        self.write(ADR, "See `./app.py`\n- Watch: `src/a.yml` compare `src/client.py`")
+        for name in ("src/a.yml", "src/app.py", "src/client.py"):
+            self.write(name)
+        self.freeze()
+        self.assertEqual([s["path"] for s in self.scan()["suggestions"]], ["src/client.py"])
+
+    def test_suggestions_respect_fixed_target(self):
+        self.write(ADR, "`old.py`")
+        self.write("old.py")
+        base = self.freeze()
+        self.write(ADR, "`new.py`")
+        self.write("new.py")
+        head = self.freeze()
+        (self.repo / "new.py").unlink()
+        self.write(ADR, "`old.py`")
+        result = self.scan("--base", base, "--head", head)
+        self.assertEqual([(s["path"], s["version"]) for s in result["suggestions"]], [("new.py", head)])
+
     def test_unborn_repo_and_invalid_baselines(self):
         self.write(ADR, "- Watch: `spec/`")
         self.git("add", ADR)
