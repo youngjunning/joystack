@@ -47,6 +47,7 @@ Use only when a trial actually informed the rejection. Link existing evidence in
 
 - **Reason and eligibility** — Which alternatives passed which hard checks? State the comparison rule, tie policy and observation that would defeat the reason.
 - **Premises to watch** — List caller, configuration, dependencies, fixtures and oracle by searchable project path and revision. Include changes outside the selected implementation.
+  When the project format allows it, use one line per repository-relative path, for example `- Watch:` followed by a backtick-quoted file or directory (trailing slash) and the assumption to recheck. Hand these paths to Shape together with the decision.
 - **Rebuild and replay** — Pin both variants, common interface, environment, reset, command, case identities, complete result location and illustrative wins. Verify the rejected behavior can still be reconstructed outside production.
 - **Review history** — Record the edit, covered and missing inputs, counterexamples, replacement examples and outcome for the old rationale. Link any new reason for keeping or replacing the implementation.
 

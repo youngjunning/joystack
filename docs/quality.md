@@ -8,6 +8,10 @@ Run `python3 skills/joy-git/scripts/test_worktrees.py -k detects_parallel`. Prev
 
 Run [the paired cache trials](../skills/joy-test/references/decision-replay.md) and `python3 -m unittest scripts/test_decision_replay.py`. A check limited to the saved trace misses a new FIFO advantage. Discarding the preference on deletion of that trace also fails when a second LRU win remains. Expect `reopen` and `replace`, respectively. The tests also cover 256 small domain edits, missing observations and gate failures. The checker trusts the supplied domain and execution evidence. These synthetic traces establish neither production performance nor automatic discovery of affected decisions.
 
+## Find decisions affected by a change
+
+Run `python3 -m unittest scripts.test_decision_impact`. Rename a caller and delete its ADR in the same commit. Looking only at the current checkout misses the earlier premise. Expect the old path and line at the base revision, plus any new references at the target. Check planned paths, overlapping staged and unstaged edits, untracked inputs, ignored files and similarly named directories. [Path discovery](../skills/joy-stack/references/decision-impact.md) identifies review candidates. Confirm the assumption against the caller before judging the decision.
+
 ## Scheduled evolution
 
 Run **JoyStack evolution** on main manually or every Monday at 01:23 UTC. Download the run artifact within 14 days. To reproduce locally with authenticated gh, choose an empty directory outside the checkout and run `python3 scripts/evolution_ci.py sync "$out"` and `python3 scripts/evolution_ci.py trial "$out"` independently.
