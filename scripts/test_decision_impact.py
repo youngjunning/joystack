@@ -183,6 +183,82 @@ class DecisionImpact(unittest.TestCase):
         result = self.scan("--base", base, "--head", head)
         self.assertEqual([(s["path"], s["version"]) for s in result["suggestions"]], [("new.py", head)])
 
+    def test_staged_and_historical_rename_chain(self):
+        self.write(ADR, "Watch: `./old key` retry\nWatch: `old key` cost")
+        self.write("old key", "unique value")
+        base = self.freeze()
+        self.git("mv", "old key", "新 key")
+        before = self.git("status", "--porcelain")
+        report = self.scan()
+        self.assertEqual(self.git("status", "--porcelain"), before)
+        item, = report["replacements"]
+        self.assertEqual(item["lines"], [1, 2])
+        self.assertEqual(item["proposal"], "- Watch: `新 key`")
+        self.assertEqual(item["evidence"][0]["similarity"], 100)
+        self.assertEqual(item["evidence"][0]["end"], "worktree")
+        first = self.freeze()
+        self.git("mv", "新 key", "final")
+        last = self.freeze()
+        self.write("extra")
+        self.freeze()
+        result, = self.scan()["replacements"]
+        self.assertEqual(result["path"], "final")
+        self.assertEqual([s["end"] for s in result["evidence"]], [first, last])
+        self.write("old key", "restored")
+        self.assertFalse(self.scan()["replacements"])
+        fixed, = self.scan("--base", base, "--head", first)["replacements"]
+        self.assertEqual(fixed["path"], "新 key")
+        self.assertFalse(self.scan("--base", last, "--head", "HEAD")["replacements"])
+
+    def test_history_does_not_jump_to_reused_intermediate_name(self):
+        self.write(ADR, "Watch: `a`\nWatch: `x`")
+        self.write("a", "first")
+        self.write("x", "second")
+        self.freeze()
+        self.git("mv", "a", "b")
+        self.git("mv", "x", "y")
+        self.freeze()
+        self.git("mv", "b", "c")
+        self.git("rm", "y")
+        self.freeze()
+        self.write("b", "unrelated")
+        self.write("y", "also unrelated")
+        self.freeze()
+        self.git("mv", "b", "d")
+        self.freeze()
+        result = self.scan()
+        self.assertEqual([(s["old"], s["path"]) for s in result["replacements"]], [("a", "c")])
+        self.assertEqual([g["path"] for g in result["gaps"]], ["x"])
+
+    def test_rename_with_edits_and_directory_coverage(self):
+        self.write(ADR, "Watch: `client`\nWatch: `src/`")
+        self.write("client", "original line\n" * 20)
+        base = self.freeze()
+        self.git("mv", "client", "temp")
+        self.write("src/client", "original line\n" * 20 + "change\n")
+        (self.repo / "temp").unlink()
+        head = self.freeze()
+        item, = self.scan("--base", base, "--head", head)["replacements"]
+        self.assertTrue(item["covered"])
+        self.assertIsNone(item["proposal"])
+        self.assertLess(item["evidence"][0]["similarity"], 100)
+
+    def test_delete_copy_and_ambiguous_rename_do_not_guess(self):
+        self.write(ADR, "Watch: `gone`\nWatch: `kept`\nWatch: `ambiguous`")
+        for path in ("gone", "kept", "ambiguous"):
+            self.write(path, path)
+        self.freeze()
+        self.git("rm", "gone", "ambiguous")
+        self.write("copy", "kept")
+        self.write("a", "ambiguous")
+        self.write("b", "ambiguous")
+        self.freeze()
+        self.write("unrelated", "gone")
+        self.freeze()
+        report = self.scan()
+        self.assertEqual(report["replacements"], [])
+        self.assertEqual({g["path"] for g in report["gaps"]}, {"gone", "ambiguous"})
+
     def test_unborn_repo_and_invalid_baselines(self):
         self.write(ADR, "- Watch: `spec/`")
         self.git("add", ADR)

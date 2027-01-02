@@ -166,6 +166,64 @@ def recommend(repo, head, location, lines, inventory, watched):
                    proposal=f"- Watch: `{path}`")
 
 
+def rename_map(repo, start, end):
+    """Keep Git's pairings separate from the existing two-sided change inventory."""
+    data = git(repo, "diff", "--no-ext-diff", "--no-textconv", "--raw", "--no-abbrev",
+               "-z", "--find-renames=50%", "--diff-filter=ADR", start, *([end] if end else []), "--")
+    fields = iter(data.split(b"\0"))
+    pairs, removed, added = {}, {}, {}
+    for header in fields:
+        if not header:
+            break
+        before, after, old_id, new_id, status = header.split()
+        old = os.fsdecode(next(fields))
+        new = os.fsdecode(next(fields)) if status.startswith(b"R") else old
+        if before.startswith(b":100"):
+            removed[old_id] = removed.get(old_id, 0) + 1
+        if after.startswith(b"100"):
+            added[new_id] = added.get(new_id, 0) + 1
+        if status.startswith(b"R") and before.startswith(b":100") and after.startswith(b"100"):
+            pairs[old] = (new, int(status[1:]), old_id, new_id)
+    return {old: (new, score) for old, (new, score, a, b) in pairs.items()
+            if removed[a] == added[b] == 1}
+
+
+def trace_rename(repo, old, base, head, cache):
+    def lookup(start, end, path):
+        if (start, end) not in cache:
+            cache[start, end] = rename_map(repo, start, end)
+        return cache[start, end].get(path)
+
+    steps = []
+    path = old
+    if not base:
+        # On a clean checkout inspect the actual deletion commit, not a later
+        # unrelated addition with a similar name or content.
+        while True:
+            # After the first move only the earliest subsequent transition
+            # belongs to this file. The same name may be reused later.
+            scope = ("--reverse", steps[-1]["end"] + "..HEAD") if steps else ("-1", "HEAD")
+            history = git(repo, "log", "--first-parent", "--no-renames", "--diff-filter=ADT",
+                          "--format=%H %P", *scope, "--", path).decode().splitlines()
+            if not history or len(history[0].split()) < 2:
+                break
+            change, prior = history[0].split()[:2]
+            pair = lookup(prior, change, path)
+            if not pair:
+                if steps:
+                    return []
+                break
+            new, score = pair
+            steps.append(dict(old=path, new=new, similarity=score, start=prior, end=change))
+            path = new
+    start = base or commit(repo, "HEAD")
+    pair = lookup(start, head, path)
+    if pair:
+        new, score = pair
+        steps.append(dict(old=path, new=new, similarity=score, start=start, end=head or "worktree"))
+    return steps
+
+
 def scan(args):
     repo = Path(os.fsdecode(git(args.repo, "rev-parse", "--show-toplevel").removesuffix(b"\n"))).resolve()
     roots = [relative(s.rstrip("/")) for s in args.adr or ["docs/adr"]]
@@ -185,7 +243,7 @@ def scan(args):
             if parent != Path("."):
                 lookup.setdefault(parent.as_posix() + "/", []).append(name)
     matches, gaps, scanned = [], [], set()
-    inventory, suggestions = None, []
+    inventory, suggestions, replacements, cache = None, [], [], {}
     for name, version, content in records(repo, roots, base, head, changes):
         scanned.add(name)
         location = dict(record=name, version=version)
@@ -197,14 +255,14 @@ def scan(args):
         except UnicodeDecodeError:
             gaps.append(dict(location, reason="not_utf8"))
             continue
-        watched = set()
+        watched = {}
         for number, line in enumerate(lines, 1):
             watch = WATCH.match(line)
             if watch:
                 value = watch[1]
                 try:
                     relative(value.removesuffix("/"))
-                    watched.add(value.removeprefix("./"))
+                    watched.setdefault(value.removeprefix("./"), []).append(number)
                 except ValueError:
                     gaps.append(dict(location, line=number, reason="invalid_watch"))
             elif re.match(r"^\s*(?:[-*]\s+)?Watch:", line, re.I):
@@ -227,10 +285,32 @@ def scan(args):
         if version == (head or "worktree"):
             if inventory is None:
                 inventory = tracked_files(repo, head)
-            suggestions.extend(recommend(repo, head, location, lines, inventory, watched))
+            files, _ = inventory
+            targets = set()
+            for old, numbers in watched.items():
+                if old.endswith("/") or old in files or (not head and old in changes["untracked"]):
+                    continue
+                if not base and "has_head" not in cache:
+                    cache["has_head"] = subprocess.run(
+                        ["git", "-C", repo, "rev-parse", "--quiet", "--verify", "HEAD"],
+                        stdout=subprocess.DEVNULL).returncode == 0
+                steps = trace_rename(repo, old, base, head, cache) if base or cache["has_head"] else []
+                new = steps[-1]["new"] if steps else None
+                if (new not in files or any(c in new for c in "`\r\n")
+                        or (not head and ((repo / new).is_symlink()
+                            or any((repo / p).is_symlink() for p in Path(new).parents)
+                            or not (repo / new).is_file()))):
+                    gaps.append(dict(location, lines=numbers, path=old, reason="missing_watch_target"))
+                    continue
+                covered = new in watched or any(new.startswith(w) for w in watched if w.endswith("/"))
+                replacements.append(dict(location, lines=numbers, old=old, path=new, evidence=steps,
+                                         covered=covered, proposal=None if covered else f"- Watch: `{new}`"))
+                targets.add(new)
+            suggestions.extend(s for s in recommend(repo, head, location, lines, inventory, watched)
+                               if s["path"] not in targets)
     return dict(base=base, head=head, directories=roots, records=len(scanned),
                 counts={k: len(v) for k, v in changes.items()}, matches=matches, gaps=gaps,
-                suggestions=suggestions)
+                suggestions=suggestions, replacements=replacements)
 
 
 def main():
