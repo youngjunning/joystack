@@ -2,6 +2,8 @@
 
 [Changelog](https://joystack.youngjunning.com/changelog/) · [Technology choices](skills/joy-select/references/choices.md)
 
+For releases and production deployments, JoyStack [keeps the official site in sync](skills/joy-stack/references/stack-contract.md#官网同步). Update affected pages and changelog sources, then check the public entry point against the shipped version or deployment date. Report any gap separately from the product rollout.
+
 Public site: [joystack.youngjunning.com](https://joystack.youngjunning.com). Its source is in [`site/`](site/), and the module list is built from [`catalog.json`](catalog.json).
 
 **English** | [简体中文](README.zh-CN.md)

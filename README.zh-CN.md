@@ -2,6 +2,8 @@
 
 [更新日志](https://joystack.youngjunning.com/changelog/) · [技术选型目录](skills/joy-select/references/choices.md)
 
+项目改动发版或上线时，JoyStack 将[官网同步](skills/joy-stack/references/stack-contract.md#官网同步)纳入同一次交付。更新受影响页面和更新日志来源，发布后从正式入口核对版本或上线日期，分别报告产品发布和官网生效情况。
+
 公开站点：[joystack.youngjunning.com](https://joystack.youngjunning.com)。站点源码在 [`site/`](site/)，模块列表从 [`catalog.json`](catalog.json) 生成。
 
 [English](README.md) | **简体中文**

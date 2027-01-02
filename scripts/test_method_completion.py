@@ -83,6 +83,18 @@ class MethodCompletionTests(unittest.TestCase):
                        '真实取舍', '延续项目原目录', '并发', '授权'):
             self.assertIn(phrase, text)
 
+    def test_release_and_unversioned_deploy_route_to_live_site_checks(self):
+        for module in ('joy-stack', 'joy-build', 'joy-git', 'joy-verify'):
+            text = (MODULES / module / 'SKILL.md').read_text()
+            self.assertIn('官网同步', text)
+            self.assertIn('发版或上线', text)
+        contract = self.read('joy-stack', 'stack-contract.md').split('### 官网同步\n')[1].split('\n### ')[0]
+        for phrase in ('无版本号上线', '推送前', '没有官网', '权威来源', '独立仓库', '缺权限', '回滚', '正式域名'):
+            self.assertIn(phrase, contract)
+        check = self.read('joy-verify', 'release-readiness.md')
+        for phrase in ('官网同步验收', '旧快照', '正式首页', '更新日志'):
+            self.assertIn(phrase, check)
+
     def test_documentation_routes_preserve_scope_and_defaults(self):
         stack = (MODULES / 'joy-stack/SKILL.md').read_text()
         self.assertIn('](references/stack-contract.md#工程记录)', stack)
