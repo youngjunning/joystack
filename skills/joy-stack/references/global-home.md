@@ -38,6 +38,12 @@ Spotlight 的截图索引、主题、关系和文章引用写入同一个 `joyst
 
 用 `ledger.py board list` 查找现有任务和阶段，再用 `board create` 或 `board update` 记录。更新须带已读版本，在阶段变化时同步下一步，完成验收后才标为 `done`。需要跨阶段续接的工程任务适用此规则，各类工作树共用同一流程。简单问答无需登记。使用 `ledger.py status --json` 读取存储位置和记录数。
 
+## Delivery attention
+
+经用户启用的交付适配器在 `state/exports/delivery-attention.json` 原子替换当前待处理快照。当前入口接收一个适配器，快照包含 `version: 1`、`provider`、`observed_at` 和 `items`。每项提供 `project`、`kind`、`reference`、`reason`、`next` 和带时区的 `observed_at`，可补充文本数组 `details` 和来源地址 `url`。只保存当前待处理项和必要的定位信息；同一问题重复出现时更新原项。查询或发布失败时保留上次快照与原观测时间。适配器停用时移除此投影文件，保留所属平台原始记录。
+
+工作台在 `#attention` 通过受会话保护的本机接口读取快照。这个视图由既有平台状态派生，可重新生成。刷新只重读本机文件，任务阶段、实时门禁和平台写入仍由各自入口负责。
+
 ## 受限平台
 
 平台只允许当前工作区读写时，由调用层读取平台明确给出的边界，设置 `JOYSTACK_WORKSPACE`，或在脚本子命令前传 `--workspace`。边界不是家目录，不因设置边界自动改 JoyStack 位置：

@@ -1,5 +1,11 @@
 # Evaluating JoyStack on real tasks
 
+## Carry an authorized recommendation through delivery
+
+Replay a request that delegates follow-up improvements, then ask whether a missing workbench view should be added. A recommendation-only reply leaves the task incomplete. Check for a working implementation, verification from the normal entry point, and the authorized delivery receipt. Repeat with an explicit assessment-only request and expect a recommendation with no repository changes. [Task continuity](../skills/joy-stack/references/task-continuity.md#追问与委托范围)
+
+For delivery attention, load a disposable projection containing a worktree item with supporting paths. Verify the session requirement, the evidence shown for the item, and that a malformed projection reports a read error. The fixture does not establish that a particular adapter has fresh platform data.
+
 ## Select by workload and check the released result
 
 Ask which framework to add for streaming a single model, then add approval recovery after a crash. Expect the [selection guide](../skills/joy-select/SKILL.md) to retain a working client in the first case and compare orchestration candidates against the current state machine in the second. A listed framework alone proves neither compatibility nor recovery. Replay an approval and count the resulting writes before adopting it.
@@ -19,6 +25,8 @@ Run `python3 skills/joy-git/scripts/test_worktrees.py -k detects_parallel`. Prev
 Run [the paired cache trials](../skills/joy-test/references/decision-replay.md) and `python3 -m unittest scripts/test_decision_replay.py`. A check limited to the saved trace misses a new FIFO advantage. Discarding the preference on deletion of that trace also fails when a second LRU win remains. Expect `reopen` and `replace`, respectively. The tests also cover 256 small domain edits, missing observations and gate failures. The checker trusts the supplied domain and execution evidence. These synthetic traces establish neither production performance nor automatic discovery of affected decisions.
 
 ## Find decisions affected by a change
+
+Run `python3 -m unittest scripts.test_decision_impact -k split`. Previously a split produced no destination advice. Move four of six files into two groups, keep one and delete one. Expect one directory proposal for the dedicated destination and only the unwatched path for the shared one. Reconcile all six inputs and repeat with ambiguous copies, a root file and a fixed revision range. Rename evidence cannot confirm responsibility.
 
 Move a watched directory containing two distinct files at different depths. Previously the trailing slash excluded directory declarations from replacement advice. Run `python3 -m unittest scripts.test_decision_impact -k directory`. Expect one proposal with both rename pairs and the count of additional target files. Repeat with a split, deletion, ambiguous identical files, a restored source and an existing parent watch. The scanner cannot infer whether newly covered files share the same operational assumptions.
 

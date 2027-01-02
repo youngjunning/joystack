@@ -46,6 +46,29 @@ def ledger_path(index=None):
     return database
 
 
+def delivery_attention(index=None):
+    path = worktrees.checked_path(ledger_path(index).parent / "exports/delivery-attention.json",
+                                  "Delivery attention projection")
+    try:
+        snapshot = json.loads(path.read_text())
+    except FileNotFoundError:
+        return {"provider": None, "items": []}
+    fields = ("project", "kind", "reference", "reason", "next", "observed_at")
+    if (not isinstance(snapshot, dict) or snapshot.get("version") != 1
+            or not isinstance(snapshot.get("provider"), str)
+            or not isinstance(snapshot.get("observed_at"), str)
+            or not isinstance(snapshot.get("items"), list)
+            or any(not isinstance(row, dict) or any(not isinstance(row.get(key), str) for key in fields)
+                   or not isinstance(row.get("details", []), list)
+                   or any(not isinstance(detail, str) for detail in row.get("details", []))
+                   for row in snapshot["items"])):
+        raise ValueError("Invalid delivery attention projection")
+    return {"provider": snapshot["provider"], "observed_at": snapshot["observed_at"],
+            "items": [{key: row[key] for key in fields} | {"details": row.get("details", []),
+                       "url": row.get("url") if isinstance(row.get("url"), str) else ""}
+                      for row in snapshot["items"]]}
+
+
 def ledger_overview(index=None, query="", offset=0):
     """Read the shared ledger without creating or changing it."""
     database = ledger_path(index)
@@ -420,6 +443,14 @@ def handler_for(index=None, workspace=None, token=None):
                         project=values.get("project", [""])[0], owner=values.get("owner", [""])[0]))
                 except (ValueError, sqlite3.Error, OSError) as exc:
                     self._json(400, {"error": str(exc)})
+            elif request.path == "/api/delivery-attention":
+                if self.headers.get("X-JoyStack-Token") != token:
+                    self._json(403, {"error": "Invalid session"})
+                    return
+                try:
+                    self._json(200, delivery_attention(index))
+                except (ValueError, OSError):
+                    self._json(400, {"error": "交付待处理快照无法读取"})
             elif request.path == "/api/timeline":
                 if self.headers.get("X-JoyStack-Token") != token:
                     self._json(403, {"error": "Invalid session"})

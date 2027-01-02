@@ -314,6 +314,24 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.fetch("/api/close")[0], 404)
         self.assertEqual(self.fetch("/api/close", "POST", {})[0], 404)
 
+    def test_delivery_attention_is_private_and_reads_current_projection(self):
+        endpoint = "/api/delivery-attention"
+        self.assertEqual(self.fetch(endpoint, token=False)[0], 403)
+        self.assertIsNone(self.fetch(endpoint)[1]["provider"])
+        export = self.index.parent / "exports/delivery-attention.json"
+        export.parent.mkdir(parents=True)
+        observed = "2027-01-02T03:00:00+00:00"
+        item = dict(project="Example", kind="Worktree", reference="topic · abc", reason="Pending scope",
+                    next="Read the diff", observed_at=observed, details=["src/example.py"], private="hidden")
+        export.write_text(json.dumps(dict(version=1, provider="Example delivery", observed_at=observed,
+                                          items=[item])))
+        status, snapshot = self.fetch(endpoint)
+        self.assertEqual(status, 200)
+        self.assertEqual(snapshot["items"][0]["details"], ["src/example.py"])
+        self.assertNotIn("private", snapshot["items"][0])
+        export.write_text("{}")
+        self.assertEqual(self.fetch(endpoint)[0], 400)
+
     def test_board_read_and_edit_requires_session_and_fresh_version(self):
         self.assertEqual(self.fetch("/api/board", token=False)[0], 403)
         self.assertEqual(self.fetch("/api/board")[1]["tasks"], [])

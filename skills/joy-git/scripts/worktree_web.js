@@ -173,15 +173,60 @@ async function refreshEvidence(more = false) {
   }
 }
 
+let attentionRefreshId = 0;
+async function refreshAttention(discover = false) {
+  const id = ++attentionRefreshId;
+  try {
+    const data = await request('/api/delivery-attention');
+    if (id !== attentionRefreshId) return;
+    const title = data.provider ? `${data.provider} 待处理` : '交付待处理';
+    $('tab-attention').textContent = title;
+    $('tab-attention').hidden = !data.provider && $('attention-view').hidden;
+    $('attention-title').textContent = title;
+    showStatus('attention-message', data.provider
+      ? `${data.items.length ? `${data.items.length} 项待处理` : '当前快照无待处理项'} · 快照生成于 ${data.observed_at}`
+      : '尚未接入交付适配器。');
+    const articles = data.items.map(item => {
+      const article = element('article', 'section-head');
+      const body = element('div');
+      body.append(element('h3', '', `${item.project} · ${item.kind}`),
+        element('p', 'sub', `${item.reference} · 观察于 ${item.observed_at}`),
+        element('p', '', item.reason), element('p', '', `下一步：${item.next}`));
+      if (item.details.length) {
+        const list = element('ul');
+        for (const detail of item.details) list.append(element('li', '', detail));
+        body.append(list);
+      }
+      if (/^https?:\/\//i.test(item.url)) {
+        const link = element('a', '', '打开来源');
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        body.append(link);
+      }
+      article.append(body);
+      return article;
+    });
+    $('attention-items').replaceChildren(...articles);
+  } catch (error) {
+    if (id !== attentionRefreshId) return;
+    if (discover) $('tab-attention').hidden = false;
+    const retained = $('attention-items').childElementCount ? '。以下为上次成功读取的记录。' : '';
+    showStatus('attention-message', `${error.message}${retained}`, true);
+  }
+}
+
 function selectView(view) {
   const board = view === 'board';
   const timeline = view === 'timeline';
   const evidence = view === 'evidence';
+  const attention = view === 'attention';
   $('board-view').hidden = !board;
   $('timeline-view').hidden = !timeline;
   $('evidence-view').hidden = !evidence;
-  $('worktree-view').hidden = board || timeline || evidence;
-  for (const [id, active] of [['tab-board', board], ['tab-timeline', timeline], ['tab-worktrees', !board && !timeline && !evidence], ['tab-evidence', evidence]]) {
+  $('attention-view').hidden = !attention;
+  $('worktree-view').hidden = view !== 'worktrees';
+  for (const [id, active] of [['tab-board', board], ['tab-timeline', timeline], ['tab-worktrees', view === 'worktrees'], ['tab-evidence', evidence], ['tab-attention', attention]]) {
     $(id).classList.toggle('quiet', !active);
     if (active) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
@@ -189,6 +234,7 @@ function selectView(view) {
   if (evidence) refreshEvidence();
   if (board) refreshBoard();
   if (timeline) refreshTimeline();
+  if (attention) refreshAttention();
   if (view === 'worktrees') refresh();
   history.replaceState(null, '', view === 'board' ? location.pathname : `#${view}`);
 }
@@ -705,8 +751,9 @@ $('add-link').addEventListener('click', () => addLink());
 for (const [value, label] of Object.entries(stateNames)) $('filter-state').add(new Option(label, value));
 $('filters').addEventListener('submit', event => { event.preventDefault(); refresh(); });
 $('filters').addEventListener('reset', () => queueMicrotask(refresh));
-$('refresh').addEventListener('click', () => $('board-view').hidden ? ($('timeline-view').hidden ? ($('evidence-view').hidden ? refresh() : refreshEvidence()) : refreshTimeline()) : refreshBoard());
+$('refresh').addEventListener('click', () => $('attention-view').hidden ? ($('board-view').hidden ? ($('timeline-view').hidden ? ($('evidence-view').hidden ? refresh() : refreshEvidence()) : refreshTimeline()) : refreshBoard()) : refreshAttention());
 $('tab-board').addEventListener('click', () => selectView('board'));
+$('tab-attention').addEventListener('click', () => selectView('attention'));
 $('tab-timeline').addEventListener('click', () => selectView('timeline'));
 $('timeline-filter').addEventListener('submit', event => {
   event.preventDefault();
@@ -815,8 +862,14 @@ function styleFilterSelect(select) {
   sync();
 }
 for (const id of ['board-project', 'board-owner', 'timeline-project', 'filter-state']) styleFilterSelect($(id));
+function viewFromHash() {
+  const view = location.hash.slice(1);
+  return ['timeline', 'evidence', 'worktrees', 'attention'].includes(view) ? view : 'board';
+}
 fetch('/api/session').then(response => response.json()).then(data => {
   sessionToken = data.token;
-  selectView(location.hash === '#timeline' ? 'timeline' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board');
+  const view = viewFromHash();
+  selectView(view);
+  if (view !== 'attention') refreshAttention(true);
 }).catch(error => {showStatus('message', error.message, true);});
-window.addEventListener('hashchange', () => selectView(location.hash === '#timeline' ? 'timeline' : location.hash === '#evidence' ? 'evidence' : location.hash === '#worktrees' ? 'worktrees' : 'board'));
+window.addEventListener('hashchange', () => selectView(viewFromHash()));
