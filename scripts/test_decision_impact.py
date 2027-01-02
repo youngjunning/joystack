@@ -290,13 +290,78 @@ class DecisionImpact(unittest.TestCase):
     def test_directory_split_partial_and_deletion(self):
         self.seed_directory()
         self.git("mv", "old/sub", "elsewhere")
-        self.assertFalse(self.scan()["replacements"])
+        partial, = self.scan()["splits"]
+        self.assertEqual(partial["retained"], ["old/a"])
+        self.assertTrue(partial["keep_original"])
+        self.assertEqual(partial["groups"][0]["proposals"], ["- Watch: `elsewhere/b`"])
         self.git("mv", "old", "new")
-        self.assertFalse(self.scan()["replacements"])
+        split, = self.scan()["splits"]
+        self.assertEqual([g["directory"] for g in split["groups"]], ["elsewhere/", "new/"])
+        self.assertFalse(split["keep_original"])
         self.git("rm", "-rf", "elsewhere")
         report = self.scan()
+        self.assertEqual(report["splits"][0]["unpaired"], ["old/sub/b"])
         self.assertFalse(report["replacements"])
         self.assertIn("unconfirmed_directory_move", [g["reason"] for g in report["gaps"]])
+
+    def test_split_group_evidence_coverage_and_history(self):
+        self.write(ADR, "Watch: `old/` inputs\nWatch: `shared/c`")
+        for key in "abcdef":
+            self.write("old/" + key, "unique " + key)
+        self.write("shared/other")
+        base = self.freeze()
+        (self.repo / "专用 dir").mkdir()
+        for key in "abcd":
+            self.git("mv", "old/" + key, ("专用 dir/" if key in "ab" else "shared/") + key)
+        self.git("rm", "old/e")
+        head = self.freeze()
+        report, = self.scan()["splits"]
+        self.assertEqual(report["retained"], ["old/f"])
+        self.assertEqual(report["unpaired"], ["old/e"])
+        shared, dedicated = report["groups"]
+        self.assertEqual(shared["extra_files"], 1)
+        self.assertEqual(shared["proposals"], ["- Watch: `shared/d`"])
+        self.assertEqual(dedicated["proposals"], ["- Watch: `专用 dir/`"])
+        self.assertEqual(dedicated["files"][0]["evidence"][0]["end"], head)
+        self.assertEqual(report["total"], sum(g["moved"] for g in report["groups"]) + 2)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.git("mv", "shared/d", "shared/renamed")
+        current, = self.scan()["splits"]
+        self.assertEqual(current["groups"][0]["proposals"], ["- Watch: `shared/renamed`"])
+        fixed, = self.scan("--base", base, "--head", head)["splits"]
+        self.assertEqual(fixed["groups"], report["groups"])
+
+    def test_split_preserves_nested_paths_moved_to_repository_root(self):
+        self.seed_directory()
+        self.write("old/third", "third")
+        base = self.freeze()
+        self.git("mv", "old/a", "a")
+        self.git("mv", "old/sub", "sub")
+        self.git("mv", "old/third", "third")
+        self.assertFalse(self.scan()["splits"])
+        (self.repo / "other").mkdir()
+        self.git("mv", "third", "other/third")
+        head = self.freeze()
+        split, = self.scan("--base", base, "--head", head)["splits"]
+        root, other = split["groups"]
+        self.assertEqual(root["directory"], "./")
+        self.assertEqual(root["proposals"], ["- Watch: `a`", "- Watch: `sub/b`"])
+        self.assertEqual(other["directory"], "other/")
+
+    def test_split_ambiguous_files_and_root_destination(self):
+        self.seed_directory()
+        self.write("old/duplicate", "same")
+        self.freeze()
+        self.git("mv", "old/a", "a")
+        self.git("mv", "old/sub", "lib")
+        self.git("rm", "old/duplicate")
+        self.write("lib/x", "same")
+        self.write("lib/y", "same")
+        self.freeze()
+        item, = self.scan()["splits"]
+        self.assertEqual(item["unpaired"], ["old/duplicate"])
+        self.assertEqual(item["groups"][0]["proposals"], ["- Watch: `a`"])
+        self.assertEqual(item["groups"][1]["proposals"], ["- Watch: `lib/b`"])
 
     def test_directory_history_skips_unrelated_deletions(self):
         self.seed_directory()

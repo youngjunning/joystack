@@ -289,6 +289,58 @@ def trace_rename(repo, old, base, head, cache):
     return steps
 
 
+def directory_split(repo, old, base, head, cache, files, watched, changes):
+    """Account for a single source snapshot. Never infer a move from a basename."""
+    start = base or commit(repo, "HEAD")
+    historical = False
+    if not base:
+        local = changes["staged"] | changes["unstaged"]
+        if not any(p.startswith(old) and p not in files for p in local):
+            history = git(repo, "log", "--first-parent", "--no-renames", "--diff-filter=D",
+                          "-1", "--format=%H %P", "HEAD", "--", old).decode().split()
+            if len(history) < 2:
+                return None
+            start = history[1]
+            historical = True
+    members = paths(repo, "ls-tree", "-rz", "--name-only", start, "--", old)
+    if len(members) < 2:
+        return None
+    grouped, retained, unpaired = {}, [], []
+    for source in sorted(members):
+        if source in files:
+            retained.append(source)
+            continue
+        steps = trace_rename(repo, source, None if historical else start, head, cache)
+        new = steps[-1]["new"] if steps else None
+        if (new not in files or steps[0]["start"] != start or any(c in new for c in "`\r\n")
+                or (not head and ((repo / new).is_symlink()
+                    or any((repo / p).is_symlink() for p in Path(new).parents)
+                    or not (repo / new).is_file()))):
+            unpaired.append(source)
+            continue
+        suffix = source[len(old):]
+        if new == suffix or new.endswith("/" + suffix):
+            prefix = new[:-len(suffix)]
+        else:
+            prefix = new.rpartition("/")[0]
+        directory = prefix.rstrip("/") + "/" if prefix else ""
+        covered = new in watched or any(new.startswith(w) for w in watched if w.endswith("/"))
+        grouped.setdefault(directory, []).append(dict(old=source, new=new, evidence=steps,
+                                                       covered=covered))
+    if not grouped or (len(grouped) == 1 and not retained and not unpaired):
+        return None
+    groups = []
+    for directory, pairs in sorted(grouped.items()):
+        extra = sum(f.startswith(directory) for f in files) - len(pairs)
+        proposed = [pair["new"] for pair in pairs if not pair["covered"]]
+        if directory and not extra and len(proposed) == len(pairs) >= 2:
+            proposed = [directory]
+        groups.append(dict(directory=directory or "./", files=pairs, moved=len(pairs),
+                           extra_files=extra, proposals=[f"- Watch: `{p}`" for p in proposed]))
+    return dict(start=start, end=head or "worktree", total=len(members), groups=groups,
+                retained=retained, unpaired=unpaired)
+
+
 def scan(args):
     repo = Path(os.fsdecode(git(args.repo, "rev-parse", "--show-toplevel").removesuffix(b"\n"))).resolve()
     roots = [relative(s.rstrip("/")) for s in args.adr or ["docs/adr"]]
@@ -308,7 +360,7 @@ def scan(args):
             if parent != Path("."):
                 lookup.setdefault(parent.as_posix() + "/", []).append(name)
     matches, gaps, scanned = [], [], set()
-    inventory, suggestions, replacements, cache = None, [], [], {}
+    inventory, suggestions, replacements, splits, cache = None, [], [], [], {}
     for name, version, content in records(repo, roots, base, head, changes):
         scanned.add(name)
         location = dict(record=name, version=version)
@@ -354,15 +406,6 @@ def scan(args):
             targets = set()
             for old, numbers in watched.items():
                 directory = old.endswith("/")
-                if directory:
-                    if any(f.startswith(old) for f in files):
-                        continue
-                    if head:
-                        if git(repo, "ls-tree", head, "--", old.rstrip("/")):
-                            continue
-                    elif (any(f.startswith(old) for f in changes["untracked"])
-                          or git(repo, "ls-files", "-z", "--", old.rstrip("/"))):
-                        continue
                 if old in files or (not head and old in changes["untracked"]):
                     continue
                 if not base and "has_head" not in cache:
@@ -370,8 +413,24 @@ def scan(args):
                         ["git", "-C", repo, "rev-parse", "--quiet", "--verify", "HEAD"],
                         stdout=subprocess.DEVNULL).returncode == 0
                 if directory:
-                    move = directory_move(repo, old, base, head, cache, files) if base or cache["has_head"] else None
+                    present = (any(f.startswith(old) for f in files)
+                               or any(f.startswith(old) for f in changes.get("untracked", ()))
+                               or bool(git(repo, "ls-tree", head, "--", old.rstrip("/")) if head
+                                       else git(repo, "ls-files", "-z", "--", old.rstrip("/"))))
+                    move = None
+                    if (base or cache["has_head"]) and not present:
+                        move = directory_move(repo, old, base, head, cache, files)
                     if not move:
+                        if base or cache["has_head"]:
+                            split = directory_split(repo, old, base, head, cache, files, watched, changes)
+                            if split:
+                                splits.append(dict(location, lines=numbers, old=old,
+                                                   keep_original=present, **split))
+                                targets.update(p["new"] for group in split["groups"] for p in group["files"])
+                                if not split["unpaired"]:
+                                    continue
+                        if present:
+                            continue
                         gaps.append(dict(location, lines=numbers, path=old, reason="unconfirmed_directory_move"))
                         continue
                     new, steps = move
@@ -398,7 +457,7 @@ def scan(args):
                                if s["path"] not in targets)
     return dict(base=base, head=head, directories=roots, records=len(scanned),
                 counts={k: len(v) for k, v in changes.items()}, matches=matches, gaps=gaps,
-                suggestions=suggestions, replacements=replacements)
+                suggestions=suggestions, replacements=replacements, splits=splits)
 
 
 def main():
