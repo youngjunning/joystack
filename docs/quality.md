@@ -14,6 +14,8 @@ Run [the paired cache trials](../skills/joy-test/references/decision-replay.md) 
 
 ## Find decisions affected by a change
 
+Move a watched directory containing two distinct files at different depths. Previously the trailing slash excluded directory declarations from replacement advice. Run `python3 -m unittest scripts.test_decision_impact -k directory`. Expect one proposal with both rename pairs and the count of additional target files. Repeat with a split, deletion, ambiguous identical files, a restored source and an existing parent watch. The scanner cannot infer whether newly covered files share the same operational assumptions.
+
 Rename a watched file twice and leave the declaration unchanged. Previously a clean checkout gave no migration advice. Run `python3 -m unittest scripts.test_decision_impact` to verify both links, a staged move, an edited move, fixed snapshots and a restored path. Expect no duplicate proposal for a covered destination and no guessed replacement for identical added files. Git similarity cannot establish equivalent responsibilities.
 
 On a clean checkout, an old decision with no watches used to produce only a coverage gap. Run `python3 -m unittest scripts.test_decision_impact` to verify suggestions for exact paths, local links and unique filenames. Confirm that ambiguous names are skipped, the tree stays clean, and a confirmed directory watch suppresses covered proposals. References alone cannot establish a dependency.

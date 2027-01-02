@@ -259,6 +259,97 @@ class DecisionImpact(unittest.TestCase):
         self.assertEqual(report["replacements"], [])
         self.assertEqual({g["path"] for g in report["gaps"]}, {"gone", "ambiguous"})
 
+    def seed_directory(self):
+        self.write(ADR, "Watch: `old/` scope")
+        self.write("old/a", "first")
+        self.write("old/sub/b", "second")
+        self.write("older/a", "outside")
+        return self.freeze()
+
+    def test_directory_staged_history_and_fixed_range(self):
+        base = self.seed_directory()
+        self.git("mv", "old", "新 name")
+        staged, = self.scan()["replacements"]
+        self.assertEqual(staged["proposal"], "- Watch: `新 name/`")
+        self.assertEqual(staged["moved"], 2)
+        first = self.freeze()
+        self.git("mv", "新 name", "final")
+        self.write("final/extra")
+        last = self.freeze()
+        item, = self.scan()["replacements"]
+        self.assertEqual(item["path"], "final/")
+        self.assertEqual(item["extra_files"], 1)
+        self.assertEqual([e["end"] for e in item["evidence"]], [first, last])
+        self.assertEqual([f["old"] for f in item["evidence"][0]["files"]], ["old/a", "old/sub/b"])
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.write("old/restore")
+        self.assertFalse(self.scan()["replacements"])
+        fixed, = self.scan("--base", base, "--head", first)["replacements"]
+        self.assertEqual(fixed["path"], "新 name/")
+
+    def test_directory_split_partial_and_deletion(self):
+        self.seed_directory()
+        self.git("mv", "old/sub", "elsewhere")
+        self.assertFalse(self.scan()["replacements"])
+        self.git("mv", "old", "new")
+        self.assertFalse(self.scan()["replacements"])
+        self.git("rm", "-rf", "elsewhere")
+        report = self.scan()
+        self.assertFalse(report["replacements"])
+        self.assertIn("unconfirmed_directory_move", [g["reason"] for g in report["gaps"]])
+
+    def test_directory_history_skips_unrelated_deletions(self):
+        self.seed_directory()
+        self.git("mv", "old", "new")
+        self.freeze()
+        self.write("new/temporary", "unrelated")
+        self.freeze()
+        self.git("rm", "new/temporary")
+        self.freeze()
+        item, = self.scan()["replacements"]
+        self.assertEqual((item["path"], item["extra_files"]), ("new/", 0))
+        self.git("mv", "new", "final")
+        self.freeze()
+        item, = self.scan()["replacements"]
+        self.assertEqual([step["new"] for step in item["evidence"]], ["new/", "final/"])
+
+    def test_directory_staged_move_after_earlier_deletion(self):
+        self.seed_directory()
+        self.write("old/obsolete", "obsolete")
+        self.freeze()
+        self.git("rm", "old/obsolete")
+        self.freeze()
+        self.git("mv", "old", "current")
+        item, = self.scan()["replacements"]
+        self.assertEqual(item["path"], "current/")
+
+    def test_directory_reused_after_deletion_and_ambiguous_files(self):
+        self.seed_directory()
+        self.git("mv", "old", "new")
+        self.freeze()
+        self.git("rm", "-r", "new")
+        self.freeze()
+        self.write("new/a", "different")
+        self.write("new/sub/b", "also different")
+        self.freeze()
+        self.assertFalse(self.scan()["replacements"])
+        self.write("old/a", "duplicate")
+        self.write("old/b", "duplicate")
+        self.freeze()
+        self.git("mv", "old", "another")
+        self.assertFalse(self.scan()["replacements"])
+
+    def test_directory_existing_parent_watch_and_single_file(self):
+        self.seed_directory()
+        self.write(ADR, "Watch: `old/`\nWatch: `older/`\nWatch: `dest/`")
+        (self.repo / "dest").mkdir()
+        self.git("mv", "old", "dest/new")
+        self.git("mv", "older", "single")
+        item, = self.scan()["replacements"]
+        self.assertTrue(item["covered"])
+        self.assertIsNone(item["proposal"])
+        self.assertEqual(item["path"], "dest/new/")
+
     def test_unborn_repo_and_invalid_baselines(self):
         self.write(ADR, "- Watch: `spec/`")
         self.git("add", ADR)

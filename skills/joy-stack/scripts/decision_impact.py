@@ -188,11 +188,76 @@ def rename_map(repo, start, end):
             if removed[a] == added[b] == 1}
 
 
+def cached_pairs(repo, start, end, cache):
+    if (start, end) not in cache:
+        cache[start, end] = rename_map(repo, start, end)
+    return cache[start, end]
+
+
+def directory_move(repo, old, base, head, cache, files):
+    """Require a complete prefix substitution, never a vote among a few files."""
+    path, steps = old, []
+    while True:
+        start, end = base or commit(repo, "HEAD"), head
+        if not base and (steps or not git(repo, "ls-tree", start, "--", path.rstrip("/"))):
+            # Follow the first removal after each move so a reused name cannot
+            # silently take over the original directory's identity.
+            scope = ("--reverse", steps[-1]["end"] + "..HEAD") if steps else ("-1", "HEAD")
+            history = git(repo, "log", "--first-parent", "--no-renames", "--diff-filter=DT",
+                          "--format=%H %P", *scope, "--", path).decode().splitlines()
+            moved = {item["new"] for item in steps[-1]["files"]} if steps else set()
+            for row in history:
+                if len(row.split()) < 2:
+                    return None
+                change, prior = row.split()[:2]
+                if moved:
+                    # Removing an unrelated file added after the move does
+                    # not invalidate the identity of the original members.
+                    removed = paths(repo, "diff", "--no-renames", "--diff-filter=DT",
+                                    "--name-only", "-z", prior, change, "--", path)
+                    if moved.isdisjoint(removed):
+                        continue
+                end, start = change, prior
+                break
+            else:
+                if moved and moved <= files:
+                    break
+        members = paths(repo, "ls-tree", "-rz", "--name-only", start, "--", path)
+        if len(members) < 2:
+            return None
+        pairs = cached_pairs(repo, start, end, cache)
+        destination, evidence = None, []
+        for source in sorted(members):
+            if source not in pairs:
+                return None
+            new, score = pairs[source]
+            suffix = source[len(path):]
+            if not new.endswith("/" + suffix):
+                return None
+            prefix = new[:-len(suffix)]
+            if destination is not None and prefix != destination:
+                return None
+            destination = prefix
+            evidence.append(dict(old=source, new=new, similarity=score))
+        if end and git(repo, "ls-tree", end, "--", path.rstrip("/")):
+            return None
+        steps.append(dict(old=path, new=destination, start=start, end=end or "worktree",
+                          files=evidence))
+        path = destination
+        if base or not end:
+            break
+    if any(c in path for c in "`\r\n") or path == old:
+        return None
+    for item in steps[-1]["files"]:
+        new = item["new"]
+        if new not in files or (not head and ((repo / new).is_symlink()
+                or any((repo / p).is_symlink() for p in Path(new).parents)
+                or not (repo / new).is_file())):
+            return None
+    return path, steps
+
+
 def trace_rename(repo, old, base, head, cache):
-    def lookup(start, end, path):
-        if (start, end) not in cache:
-            cache[start, end] = rename_map(repo, start, end)
-        return cache[start, end].get(path)
 
     steps = []
     path = old
@@ -208,7 +273,7 @@ def trace_rename(repo, old, base, head, cache):
             if not history or len(history[0].split()) < 2:
                 break
             change, prior = history[0].split()[:2]
-            pair = lookup(prior, change, path)
+            pair = cached_pairs(repo, prior, change, cache).get(path)
             if not pair:
                 if steps:
                     return []
@@ -217,7 +282,7 @@ def trace_rename(repo, old, base, head, cache):
             steps.append(dict(old=path, new=new, similarity=score, start=prior, end=change))
             path = new
     start = base or commit(repo, "HEAD")
-    pair = lookup(start, head, path)
+    pair = cached_pairs(repo, start, head, cache).get(path)
     if pair:
         new, score = pair
         steps.append(dict(old=path, new=new, similarity=score, start=start, end=head or "worktree"))
@@ -288,12 +353,35 @@ def scan(args):
             files, _ = inventory
             targets = set()
             for old, numbers in watched.items():
-                if old.endswith("/") or old in files or (not head and old in changes["untracked"]):
+                directory = old.endswith("/")
+                if directory:
+                    if any(f.startswith(old) for f in files):
+                        continue
+                    if head:
+                        if git(repo, "ls-tree", head, "--", old.rstrip("/")):
+                            continue
+                    elif (any(f.startswith(old) for f in changes["untracked"])
+                          or git(repo, "ls-files", "-z", "--", old.rstrip("/"))):
+                        continue
+                if old in files or (not head and old in changes["untracked"]):
                     continue
                 if not base and "has_head" not in cache:
                     cache["has_head"] = subprocess.run(
                         ["git", "-C", repo, "rev-parse", "--quiet", "--verify", "HEAD"],
                         stdout=subprocess.DEVNULL).returncode == 0
+                if directory:
+                    move = directory_move(repo, old, base, head, cache, files) if base or cache["has_head"] else None
+                    if not move:
+                        gaps.append(dict(location, lines=numbers, path=old, reason="unconfirmed_directory_move"))
+                        continue
+                    new, steps = move
+                    covered = any(new.startswith(w) for w in watched if w.endswith("/"))
+                    count = len(steps[-1]["files"])
+                    replacements.append(dict(location, lines=numbers, old=old, path=new, kind="directory",
+                                             evidence=steps, moved=count, covered=covered,
+                                             extra_files=sum(f.startswith(new) for f in files) - count,
+                                             proposal=None if covered else f"- Watch: `{new}`"))
+                    continue
                 steps = trace_rename(repo, old, base, head, cache) if base or cache["has_head"] else []
                 new = steps[-1]["new"] if steps else None
                 if (new not in files or any(c in new for c in "`\r\n")
