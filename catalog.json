@@ -21,7 +21,7 @@
     "name": "joy-select",
     "category": "engineering",
     "path": "skills/joy-select",
-    "summary": "技术选型，对照项目现状和同类候选，核查约束、迁移成本及故障恢复，给出选择依据、复评条件和配套技能。覆盖 Mastra、AI SDK、数据库、队列、HTTP 服务、UI 与测试"
+    "summary": "技术选型，对照项目现状和同类候选，核查约束、能力、故障恢复和退出条件。确认替代方案更好时直接迁移，迁移工作量只用于排期、拆分与回滚准备。覆盖 Mastra、AI SDK、数据库、队列、HTTP 服务、UI 与测试"
   },
   {
     "name": "joy-arch",

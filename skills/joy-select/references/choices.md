@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | TypeScript Agent 编排 | 需要多步工具调用和中断恢复时，优先评估 [Mastra](https://mastra.ai/docs) 与 [LangGraph JS](https://docs.langchain.com/oss/javascript/langgraph/overview)，对照现有状态机 | 批准后、写入前终止进程，重启并重复发送批准。检查仅执行一次且能回读结果。现有状态机已满足时保留 | `mastra` |
 | 模型调用与流式响应 | 多提供方统一接口评估 [AI SDK](https://ai-sdk.dev/docs) 与直接使用提供方 SDK | 单一模型只需流式输出时先测现有客户端。中途取消后检查上游是否停止、错误是否可见 | `ai-sdk` |
-| UI 组件与交互 | 交给 `joyally-design` 维护领域选择，缺失时遵循项目设计系统 | 用现有组件验证键盘、主题、错误恢复，避免为单个控件引入第二套体系 | `joyally-design` |
+| UI 组件与交互 | 交给 `joyally-design` 维护领域选择，优先比较 Base UI 与当前基础库 | 用同一组复杂表单、搜索选择、多选、键盘、主题和错误恢复场景验证。确认候选更好后直接迁移，迁移工作量只影响拆票与回滚准备，不能作为否决依据 | `joyally-design` |
 | 关系数据与访问层 | 数据库比较 [PostgreSQL](https://www.postgresql.org/docs/) 与 [MySQL](https://dev.mysql.com/doc/)。已定数据库时只比较 [Prisma](https://www.prisma.io/docs) 与现有驱动 | 在副本验证大表迁移、查询计划和恢复。访问层改造不默认换库 | `joy-pg`、`joy-mysql`、`joy-prisma` |
 | 后台任务 | 有 Redis 运维能力且需要延迟重试时，比较 [BullMQ](https://docs.bullmq.io/) 与现有任务执行器 | 外部写入后、确认前杀掉 worker。重投不得重复扣款。禁止新增 Redis 时排除该方案 | `joy-bullmq` |
 | HTTP 服务 | 对照现有路由，分别评估 [Hono](https://hono.dev/docs/) 和 [NestJS](https://docs.nestjs.com/) 在目标运行时的适配成本 | 同一路由验证鉴权失败、冷启动、取消和部署包大小。单接口优先复用已有服务 | `joy-build` |

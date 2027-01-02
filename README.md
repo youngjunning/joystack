@@ -162,7 +162,7 @@ JoyStack uses the [HERO scope review](skills/joy-stack/references/hero-integrati
 - **Report evidence separately.** Tests, builds, commits, pushes, deployments, and real business outcomes are confirmed independently. Success at one step does not prove the next step is complete.
 - **Deliver within authorization.** Platform permissions are the upper bound; project rules and the user's current request govern specific actions. Authorized automatic delivery proceeds normally. Installing Skills does not grant permission to commit, push, merge, delete, or publish.
 
-See the [suite contract](skills/joy-stack/references/stack-contract.md) for detailed inputs, outputs, and handoff conditions.
+See the [suite contract](skills/joy-stack/references/stack-contract.md) for detailed inputs, outputs, and handoff conditions. When a like-for-like comparison confirms a better replacement, migration effort is planning information rather than a veto. Move directly to migration with regression, rollback, and target-environment checks.
 
 ## Worktree management
 
