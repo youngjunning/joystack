@@ -1,5 +1,9 @@
 # Evaluating JoyStack on real tasks
 
+## Check the starting commit for a new branch
+
+Run `python3 skills/joy-git/scripts/test_worktrees.py -k detects_parallel`. Previously a parallel checkout could supply both the target and the starting commit while the cached default pointed elsewhere. Preview now checks all three commits, requires a reason for divergence and binds the observed default to the plan. The fixture also advances the cached default past a local branch. This offline check cannot establish remote freshness or infer a project-specific maintenance policy.
+
 ## Revisit a cache policy
 
 Run [the paired cache trials](../skills/joy-test/references/decision-replay.md) and `python3 -m unittest scripts/test_decision_replay.py`. A check limited to the saved trace misses a new FIFO advantage. Discarding the preference on deletion of that trace also fails when a second LRU win remains. Expect `reopen` and `replace`, respectively. The tests also cover 256 small domain edits, missing observations and gate failures. The checker trusts the supplied domain and execution evidence. These synthetic traces establish neither production performance nor automatic discovery of affected decisions.

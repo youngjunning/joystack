@@ -630,6 +630,24 @@ def create(args, index):
     validate_create_admission(args, args.inventory_snapshot)
     base = revision(repo["common_dir"], args.base or args.target)
     target_commit = revision(repo["common_dir"], args.target)
+    # Offline preview only. Bind the observed remote default to the plan so
+    # a fetch between preview and apply cannot silently change the decision.
+    default = git(repo["common_dir"], "symbolic-ref", "-q", "refs/remotes/origin/HEAD", check=False)
+    if default.returncode not in (0, 1):
+        raise Error("Cannot inspect cached origin/HEAD")
+    trunk = text(default) or None
+    tip = None
+    if trunk:
+        resolved = git(repo["common_dir"], "rev-parse", "--verify", "--quiet",
+                       "--end-of-options", trunk + "^{commit}", check=False)
+        if resolved.returncode not in (0, 1):
+            raise Error("Cannot resolve cached default branch")
+        tip = text(resolved) or None
+    unknown = not tip and bool(trunk or text(git(repo["common_dir"], "remote")))
+    reason = (args.base_reason or "").strip()
+    if (unknown or base != target_commit or (tip and tip != target_commit)) and not reason:
+        raise Error(f"New branch base {base}, target {target_commit}, cached default {trunk} {tip} "
+                    "cannot be verified as equal. Refresh the intended trunk or document the basis with --base-reason")
     args.handback_preflight = creation_handback_preflight(
         repo, observed_worktrees, base, args.target, target_commit)
     # Git expands checkout shorthand such as @{-1}; check/write the same ref.
@@ -658,6 +676,8 @@ def create(args, index):
             "repository_common_dir": repo["common_dir"], "admission_source": absolute(args.repo),
             "path": str(path), "branch": args.branch,
             "base_commit": base, "target": args.target, "target_commit": target_commit, "task": args.task,
+            "cached_default": trunk, "cached_default_commit": tip, "base_reason": reason or None,
+            "default_unverified": unknown,
             "reason": args.reason, "root_reason": args.root_reason, "session": args.session,
             "admission": args.admission, "admission_evidence": args.admission_evidence,
             "in_place_blocker": args.in_place_blocker,
@@ -1208,6 +1228,7 @@ def parser():
         if name == "create":
             command.add_argument("--repo", required=True)
             command.add_argument("--branch", required=True)
+            command.add_argument("--base-reason", help="Project or user requirement for a different base or target")
             command.add_argument("--admission", required=True, choices=ADMISSION_TYPES,
                                  help="Concrete condition that makes a separate checkout necessary")
             command.add_argument("--admission-evidence", required=True,

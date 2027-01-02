@@ -281,6 +281,32 @@ class WorktreeTests(unittest.TestCase):
         self.assertIn("plan changed", denied.stderr.lower())
         self.assertFalse(self.index.exists())
 
+    def test_create_detects_parallel_base_and_stale_local_trunk(self):
+        self.run_git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.run_git(self.repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        self.run_git(self.repo, "checkout", "-b", "parallel")
+        self.run_git(self.repo, "commit", "--allow-empty", "-m", "parallel change")
+        for args in [dict(base="HEAD"), dict(target="parallel")]:
+            self.assertIn("--base-reason", self.cli(*self.create_args(**args), ok=False).stderr)
+        plan = self.cli(*self.create_args())
+        self.assertEqual(plan["base_commit"], self.run_git(self.repo, "rev-parse", "origin/main"))
+        alt = self.create_args(**{"base-reason": "Project requires the frozen maintenance branch"})
+        approved = self.confirm_args(alt)
+        self.run_git(self.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+        self.assertIn("--base-reason", self.cli(*self.create_args(), ok=False).stderr)
+        self.assertIn("plan changed", self.cli(*approved, "--apply", ok=False).stderr)
+        self.assertFalse((self.root / "managed").exists())
+
+    def test_create_unverified_remote_requires_basis(self):
+        self.run_git(self.repo, "remote", "add", "origin", str(self.repo))
+        for dangling in (False, True):
+            if dangling:
+                self.run_git(self.repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/old")
+            self.assertIn("--base-reason", self.cli(*self.create_args(), ok=False).stderr)
+            plan = self.cli(*self.create_args(**{"base-reason": "Project specifies main"}))
+            self.assertTrue(plan["default_unverified"])
+            self.assertEqual(bool(plan["cached_default"]), dangling)
+
     def test_create_applies_and_registers_exact_base(self):
         plan = self.cli(*self.confirmed_create_args(), "--apply")
         path = Path(plan["path"])
