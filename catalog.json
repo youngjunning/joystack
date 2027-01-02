@@ -18,6 +18,12 @@
     "summary": "还原当前事实和影响，用一手资料核查市场、竞品和技术实现，在获准项目中保存有来源的调研报告，并在回答失配时重建共同上下文"
   },
   {
+    "name": "joy-select",
+    "category": "engineering",
+    "path": "skills/joy-select",
+    "summary": "技术选型，对照项目现状和同类候选，核查约束、迁移成本及故障恢复，给出选择依据、复评条件和配套技能。覆盖 Mastra、AI SDK、数据库、队列、HTTP 服务、UI 与测试"
+  },
+  {
     "name": "joy-arch",
     "category": "engineering",
     "path": "skills/joy-arch",

@@ -1,9 +1,12 @@
 """Exercise a clean site build without touching the preview directory."""
 from html.parser import HTMLParser
+from http.client import IncompleteRead
+import os
 from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,6 +29,20 @@ class Page(HTMLParser):
 
 
 class Site(unittest.TestCase):
+    @patch.dict(os.environ, VERCEL="1")
+    def test_truncated_response_does_not_block_deployment(self):
+        build = runpy.run_path(str(ROOT / "site/build.py"))["build"]
+        request = MagicMock()
+        request.return_value.__enter__.return_value.read.side_effect = IncompleteRead(b'[', 255)
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            build.__globals__.update(OUT=out, urlopen=request)
+            build()
+            request.assert_called_once()
+            self.assertEqual((out / "releases.json").read_text(), "[]")
+            self.assertTrue((out / "changelog/index.html").is_file())
+
+    @patch.dict(os.environ, VERCEL="0")
     def test_clean_build(self):
         build = runpy.run_path(str(ROOT / "site/build.py"))["build"]
         with tempfile.TemporaryDirectory() as directory:
@@ -33,7 +50,11 @@ class Site(unittest.TestCase):
             build.__globals__["OUT"] = out
             build()
             pages = {url: Page(out / url.strip("/") / "index.html")
-                     for url in ("/", "/modules/", "/workflow/", "/contract/")}
+                     for url in ("/", "/modules/", "/workflow/", "/contract/", "/changelog/")}
+            for url in ("/", "/changelog/"):
+                self.assertIn("/releases.mjs", pages[url].links)
+            self.assertIn("releases", pages["/changelog/"].ids)
+            self.assertIn("joy-select", pages["/modules/"].ids)
             for url, page in pages.items():
                 for link in page.links:
                     path, _, anchor = link.partition("#")

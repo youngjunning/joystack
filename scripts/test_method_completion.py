@@ -9,6 +9,7 @@ from validate import ROOT, validate_skill_bundle
 
 MODULES = ROOT / 'skills'
 BRANCHES = {
+    'joy-select': ('choices.md',),
     'joy-arch': ('decision-template.md', 'market-and-technical-research.md',
                  'hybrid-architecture.md'),
     'joy-review': ('review-axes.md',),

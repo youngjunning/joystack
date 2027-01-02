@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Build the public JoyStack site using only repository data."""
+"""Build the public site, optionally caching published releases on Vercel."""
 from html import escape
+from http.client import HTTPException
 import json
+import os
+from urllib.request import urlopen
 from pathlib import Path
 import shutil
 
@@ -10,7 +13,8 @@ OUT = SITE / "_build"
 SOURCE = "https://github.com/youngjunning/joystack"
 MODULES = {row["name"]: row for row in json.loads((SITE.parent / "catalog.json").read_text())
            if row["category"] == "engineering"}
-NAV = {"/": "总览", "/workflow/": "工作流", "/modules/": "能力模块", "/contract/": "工程契约"}
+NAV = {"/": "总览", "/workflow/": "工作流", "/modules/": "能力模块", "/contract/": "工程契约", "/changelog/": "更新日志"}
+RELEASES = "https://api.github.com/repos/youngjunning/joystack/releases?per_page=30"
 SCENARIOS = [
     ("功能开发", "给订单页加一个导出按钮，验证后提交。", [
         ("understand", "确认范围", "查清筛选条件、数据权限与已有导出接口。"),
@@ -46,6 +50,7 @@ def page(path, body):
 <meta name="description" content="给编程 Agent 安装 JoyStack，按任务组合开发、排障、评审和验证技能。">
 <link rel="canonical" href="https://joystack.youngjunning.com{path}">
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script src="/site.js" defer></script>
+{'<script type="module" src="/releases.mjs"></script>' if path in ('/', '/changelog/') else ''}
 {'<script type="module" src="/hero.js"></script><script type="module" src="/lab.js"></script>' if path == '/' else ''}</head>
 <body><a class="skip" href="#main">跳到正文</a>
 <header><div class="wrap bar"><a class="brand" href="/"><img src="/mark.svg" width="33" height="33" alt="">JoyStack</a>
@@ -76,7 +81,7 @@ def home():
 <p>给 Codex 等编程助手装上 JoyStack。你说「修好这个 Bug」，它会先复现问题，再修复代码，最后给你能重跑的回归测试。</p>
 <div class="launch"><a class="run" href="#lab"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 1L15 8 3 15Z" fill="currentColor"/></svg>试跑真实案例</a>
 <div id="install"><span aria-hidden="true">$</span><code>npx skills add youngjunning/joystack</code><button hidden aria-label="复制安装命令"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5Q3 3 3 5v8q0 2 2 2h1"/></svg></button><output></output></div>
-</div><div class="hint">支持项目级安装 <span>·</span> 沿用现有模型与权限 <span>·</span> <a href="#start">快速上手 ↓</a></div></section>
+</div><div class="hint">支持项目级安装 <span>·</span> <a id="latest" href="/changelog/">更新日志</a> <span>·</span> <a href="#start">快速上手 ↓</a></div></section>
 <section id="lab" class="lab wrap" aria-label="浏览器回归实验">
 <div class="chrome"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><span>joy-git / regression</span><a href="{scripts}/worktree_delivery_links.mjs">源码 ↗</a></div>
 <div class="labbody"><div class="story"><div class="tag">并发编辑 · 真实回归案例</div>
@@ -121,7 +126,22 @@ def modules():
 {rows}<p hidden id="empty">没有匹配的模块，请尝试其他关键词。</p><a class="more" href="/contract/">阅读工程契约 →</a></section>'''
 
 
+def snapshot():
+    if os.getenv("VERCEL") != "1":
+        return []
+    try:
+        with urlopen(RELEASES, timeout=6) as response:
+            return [{key: row[key] for key in ("tag_name", "published_at", "body")}
+                    for row in json.load(response) if not row["draft"] and not row["prerelease"]]
+    except (HTTPException, OSError, ValueError, KeyError, TypeError) as error:
+        print("Release snapshot unavailable:", error)
+        return []
+
+
 def build():
+    changelog = heading("CHANGELOG", "更新日志", "按发布时间查看近期正式版本，点击版本号可阅读 GitHub Release 原文。")
+    changelog += f'''<section class="wrap history"><p id="release-status" role="status"></p>
+<div id="releases"></div><a class="more" href="{SOURCE}/releases">查看全部历史版本 ↗</a></section>'''
     contract = heading("ENGINEERING CONTRACT", "工程契约", "用五个问题核对一次交付，让下一位接手者能继续工作。")
     contract += '<section class="rules wrap">' + "".join(
         f'<article><small>0{i}</small><h2>{name}</h2><div><h3>{q}</h3><p>{text}</p></div></article>'
@@ -131,9 +151,11 @@ def build():
     OUT.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(SITE.parent / "skills/joy-git/scripts/worktree_delivery_links.mjs",
                     OUT / "worktree_delivery_links.mjs")
-    for asset in ("style.css", "site.js", "mark.svg", "lab.js", "hero.js"):
+    (OUT / "releases.json").write_text(json.dumps(snapshot(), ensure_ascii=False))
+    for asset in ("style.css", "site.js", "mark.svg", "lab.js", "hero.js", "releases.mjs"):
         shutil.copyfile(SITE / asset, OUT / asset)
-    for path, body in {"/": home(), "/workflow/": workflow, "/modules/": modules(), "/contract/": contract}.items():
+    for path, body in {"/": home(), "/workflow/": workflow, "/modules/": modules(), "/contract/": contract,
+                       "/changelog/": changelog}.items():
         target = OUT / path.strip("/")
         target.mkdir(exist_ok=True)
         (target / "index.html").write_text(page(path, body))

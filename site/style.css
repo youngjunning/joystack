@@ -57,6 +57,15 @@ li code { display:block; font-size:14px; margin:8px 0; color:var(--orange) }
 li p { font-size:15px }
 .more,.band a { display:inline-block; font-weight:600; border-bottom:2px solid var(--orange); padding:5px 0; flex:none }
 .more { margin-top:30px }
+.history { padding:42px 0 80px; overflow-wrap:anywhere }
+.history article { padding:30px 0; border-bottom:1px solid var(--line); max-width:54rem }
+.history h2 { display:flex; align-items:baseline; gap:20px; font:600 24px var(--mono) }
+.history time { font:14px var(--mono); color:var(--sub) }
+.history ul { padding-left:1.2em; line-height:1.85 }
+.history li::marker,.history article a { color:var(--orange) }
+.history article p { margin:12px 0; color:var(--sub); font-size:15px }
+.history a:hover { text-decoration:underline }
+@media(max-width:360px) { .bar nav a { font-size:12px } }
 .band { border-top:1px solid var(--line); padding:48px 0 64px }
 .band h2 { font-size:25px; margin-bottom:8px }
 footer { background:#141418; border-top:1px solid var(--line) }

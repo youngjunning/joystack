@@ -1,5 +1,7 @@
 # JoyStack
 
+[Changelog](https://joystack.youngjunning.com/changelog/) · [Technology choices](skills/joy-select/references/choices.md)
+
 Public site: [joystack.youngjunning.com](https://joystack.youngjunning.com). Its source is in [`site/`](site/), and the module list is built from [`catalog.json`](catalog.json).
 
 **English** | [简体中文](README.zh-CN.md)
@@ -95,6 +97,7 @@ Leave room to explore when learning, researching, designing, making architecture
 | [joy-stack](skills/joy-stack/SKILL.md) | Multi-project design, underspecified work, an interruption, verification, continuation, or an explicit long-term teaching workspace | Selects modules, gives the project release order, resumes open work, or maintains the learning mission, lessons, practice, and evidence |
 | [joy-token](skills/joy-token/SKILL.md) | Oversized context, repeated calls, or an explicit savings request | Reuses valid evidence, investigates gaps, and compares host usage at equal quality |
 | [joy-understand](skills/joy-understand/SKILL.md) | Behavior, causes, impact, or conversational alignment is unclear | Current facts, sources, inferences, unknowns, and restored shared context |
+| [joy-select](skills/joy-select/SKILL.md) | Choose or replace a framework, service or dependency | Compare the baseline with peers, test recovery, identify exit costs and route to implementation skills |
 | [joy-arch](skills/joy-arch/SKILL.md) | A consequential business, product, technical, or AI architecture choice is open | Comparable options, a system boundary, and an outcome that can be verified |
 | [joy-shape](skills/joy-shape/SKILL.md) | Product opportunities, scope, open decisions, specifications/tickets, recurring workflows, or acceptance criteria are unresolved | [Evidence-based opportunities](skills/joy-shape/references/product-discovery.md), an implementable goal, questionnaire, workflow spec, vertical tickets/decision map separating research from decisions, agent docs, and acceptance criteria |
 | [joy-build](skills/joy-build/SKILL.md) | The implementation goal is clear | A small, feedback-ready change with local verification |

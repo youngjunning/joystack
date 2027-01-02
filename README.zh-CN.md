@@ -1,5 +1,7 @@
 # JoyStack
 
+[更新日志](https://joystack.youngjunning.com/changelog/) · [技术选型目录](skills/joy-select/references/choices.md)
+
 公开站点：[joystack.youngjunning.com](https://joystack.youngjunning.com)。站点源码在 [`site/`](site/)，模块列表从 [`catalog.json`](catalog.json) 生成。
 
 [English](README.md) | **简体中文**
@@ -98,6 +100,7 @@ Agent 根据可用 Skills 选择所需能力。缺少模块、工具、权限或
 | [joy-stack](skills/joy-stack/SKILL.md) | 跨项目设计、目标模糊、收到插话、需要验证与续接，或明确建立长期教学工作区 | 选择必要模块、给出项目发布顺序、恢复开放任务，或维护学习使命、短课、练习与学习证据 |
 | [joy-token](skills/joy-token/SKILL.md) | 上下文过大、调用重复或希望省 Token | 复用有效证据，缺少关键依据时扩大核查，用可比的宿主用量检验同等质量下的节省效果 |
 | [joy-understand](skills/joy-understand/SKILL.md) | 不清楚系统行为、原因、影响范围，或回答没有对齐问题 | 当前事实、来源、推断、未知项与重建后的共同上下文 |
+| [joy-select](skills/joy-select/SKILL.md) | 技术选型、框架对比、推荐或替换依赖 | 对照现状核查硬约束和恢复能力，给出复评条件和配套技能 |
 | [joy-arch](skills/joy-arch/SKILL.md) | 业务、产品、技术或 AI 架构有实质取舍 | 同口径比较方案，决定系统边界和可验收的方向 |
 | [joy-shape](skills/joy-shape/SKILL.md) | 产品还能做什么、还能优化什么，或范围、开放决定、规格/拆票、重复工作流或验收尚未明确 | [现有用途、改进与新机会](skills/joy-shape/references/product-discovery.md)、可实施目标、问卷、工作流规格、纵向拆票、区分调研与决定的决策地图、Agent 文档与验收条件 |
 | [joy-build](skills/joy-build/SKILL.md) | 已有清楚的实现目标 | 最小可反馈的改动与局部验证 |
